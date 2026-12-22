@@ -2,8 +2,9 @@
 
 @font-face {
   font-family: "Polytype ideographic overlay";
-  src: local("STSongti-SC-Regular"), local("NotoSansCJKsc-Regular"), local("SourceHanSansSC-Regular");
+  src: local("STHeitiSC-Medium"), local("NotoSansCJKsc-Medium"), local("SourceHanSansSC-Medium");
   unicode-range: U+2FFB;
+  size-adjust: 110%;
 }
 
 .markdown-measuring {
