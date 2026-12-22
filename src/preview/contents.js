@@ -151,15 +151,37 @@ function shortLines(paragraph) {
   return lines;
 }
 
-/** Recognize an existing contents section and reserve a fixed number column before layout. */
-export function preparePrintedContents(content) {
+function generateContents(title, headings) {
+  const targets = [...headings.links.values()].filter(({ heading, key }) => key && heading.matches("h1, h2") && !contentsNames.has(key));
+  if (!targets.length) return [];
+  const document = targets[0].heading.ownerDocument;
+  const heading = document.createElement("h1");
+  heading.textContent = title;
+  const list = document.createElement("ul");
+  list.className = "printed-toc-list";
+  list.dataset.generatedContents = "";
+  for (const target of targets) {
+    const item = document.createElement("li");
+    item.dataset.level = target.heading.tagName[1];
+    item.textContent = visibleHeading(target.heading);
+    makeEntry(item, target, item.textContent.length);
+    list.append(item);
+  }
+  return [heading, list];
+}
+
+/** Reserve the number column before layout, giving a source contents section priority. */
+export function preparePrintedContents(content, generatedTitle) {
   const headings = headingIndex(content);
   const result = [];
   let match;
   let hasEntries = false;
+  let hasContentsHeading = false;
   for (const element of content) {
     if (element.matches(headingTag)) {
-      match = contentsNames.has(compare(visibleHeading(element))) ? entryMatcher(headings) : undefined;
+      const contentsHeading = contentsNames.has(compare(visibleHeading(element)));
+      hasContentsHeading ||= contentsHeading;
+      match = contentsHeading ? entryMatcher(headings) : undefined;
     } else if (element.matches(listTag)) {
       const rows = listRows(element);
       const linksOnly = !match && rows.length > 0 && rows.every(({ nodes }) => {
@@ -188,6 +210,13 @@ export function preparePrintedContents(content) {
       match = undefined;
     }
     result.push(element);
+  }
+  if (generatedTitle && !hasEntries && !hasContentsHeading) {
+    const generated = generateContents(generatedTitle, headings);
+    if (generated.length) {
+      result[0].dataset.startPage = "";
+      return { content: [...generated, ...result], hasEntries: true };
+    }
   }
   return { content: result, hasEntries };
 }

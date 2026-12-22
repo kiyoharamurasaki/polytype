@@ -95,7 +95,7 @@ function groupParts(element) {
 }
 
 /** Find the longest legal first fragment that fits. Text and its inline markup are cloned together. */
-export function splitToFit(element, fits) {
+export function splitToFit(element, fits, hasMultipleLines, allowOneLine = false) {
   if (element.querySelector(":scope > .printed-toc-entry")) return null;
   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
     ? paragraphParts(element)
@@ -112,9 +112,30 @@ export function splitToFit(element, fits) {
   }
   if (low < 0) return null;
 
-  let index = low;
-  while (index >= 0 && parts.withinWord?.(index)) index--;
-  if (index < 0) index = low; // A single word may itself need to span pages.
+  function wordBoundary(index) {
+    let boundary = index;
+    while (boundary >= 0 && parts.withinWord?.(boundary)) boundary--;
+    return boundary < 0 ? index : boundary; // A single word may itself need to span pages.
+  }
+
+  let index = wordBoundary(low);
+  if (element.matches("p") && hasMultipleLines) {
+    const enough = boundary => {
+      const continuation = parts.part(boundary, false);
+      return continuation && hasMultipleLines(continuation);
+    };
+    if (!enough(index)) {
+      let earlier = -1;
+      let tooShort = index;
+      while (earlier + 1 < tooShort) {
+        const middle = Math.floor((earlier + tooShort) / 2);
+        if (enough(middle)) earlier = middle;
+        else tooShort = middle;
+      }
+      if (earlier >= 0) index = wordBoundary(earlier);
+      else if (!allowOneLine) return null;
+    }
+  }
   const first = parts.part(index, true);
   return first ? [first, parts.part(index, false)] : null;
 }

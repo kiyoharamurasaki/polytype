@@ -64,11 +64,13 @@ function makePage(root, index, options) {
   if (options.tocDigits) css.setProperty("--toc-number-width", options.tocDigits + "ch");
   page.innerHTML = '<div class="ta"><div class="tb"></div><aside class="fn"></aside></div>';
   root.append(page);
-  return { page, body: page.querySelector(".tb"), notes: page.querySelector(".fn") };
+  return { page, body: page.querySelector(".tb"), notes: page.querySelector(".fn"), noteKeys: [] };
 }
 
 function drawNotes(page, definitions, fitLongNote) {
-  const keys = new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote));
+  const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
+  if (keys.length === page.noteKeys.length && keys.every((key, index) => key === page.noteKeys[index])) return;
+  page.noteKeys = keys;
   const content = [];
   for (const key of keys) {
     const definition = definitions.get(key);
@@ -113,7 +115,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
       deadline = performance.now() + 25;
     }
     if (page.page.classList.contains("markdown-page-overflow") ||
-        (original.tagName === "H1" && page.body.childElementCount)) page = newPage();
+        (original.matches("h1, [data-start-page]") && page.body.childElementCount)) page = newPage();
     let element = original;
     while (element && !append(element)) {
       const fits = candidate => {
@@ -124,8 +126,16 @@ async function fillPages(root, content, notes, options, isCurrent) {
         }
         return fits;
       };
-      const parts = splitToFit(element, fits) ??
-        (!page.body.childElementCount && splitInsideBlock(element, fits));
+      const emptyPage = !page.body.childElementCount;
+      const hasMultipleLines = continuation => {
+        page.body.append(continuation);
+        const lineHeight = parseFloat(getComputedStyle(continuation).lineHeight);
+        const enough = continuation.offsetHeight >= lineHeight * 1.5;
+        continuation.remove();
+        return enough;
+      };
+      const parts = splitToFit(element, fits, hasMultipleLines, emptyPage) ??
+        (emptyPage && splitInsideBlock(element, fits));
       if (parts) {
         page.body.append(parts[0]);
         drawNotes(page, notes, options.fitLongNote);
@@ -171,7 +181,7 @@ export function clearMarkdownPages(container) {
  * images maps manuscript-relative paths to user-supplied File or Blob objects.
  */
 export async function paginateMarkdown(container, manuscript, {
-  images = new Map(), width = 210, height = 297, margins = [27, 25, 37, 26], twoSided = true,
+  images = new Map(), width = 210, height = 297, margins = [27, 25, 37, 26], twoSided = true, contentsTitle = "",
 } = {}) {
   const request = {};
   renders.set(container, request);
@@ -189,7 +199,7 @@ export async function paginateMarkdown(container, manuscript, {
       return element;
     });
   });
-  const { content, hasEntries } = preparePrintedContents(blocks);
+  const { content, hasEntries } = preparePrintedContents(blocks, contentsTitle);
   for (const element of content) {
     const block = manuscript.blocks[element.dataset.sourceBlock];
     if (element.matches("p") && element.textContent === block?.sourceText) {

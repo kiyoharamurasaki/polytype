@@ -47,6 +47,8 @@ a { color: inherit; }
 @media screen and (min-width: 960px) {
   .site-header { position: relative; }
   .document-actions { position: absolute; left: 50%; transform: translateX(-50%); max-width: calc(100% - 800px); }
+  /* 原稿名の真下に開く（作者の報告、2026-12-22：名前は中央なのにメニューが左に出ていた） */
+  #srcpane.document-popover { left: 50%; transform: translateX(-50%); }
 }
 #document-name { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; overflow-wrap: anywhere; text-align: start; font-size: 14px; font-weight: 600; }
 /* 原稿の名前は枠で囲み、押すとメニューが開くことを見せる */
@@ -89,6 +91,8 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 /* 2行の説明は、黄色い点の付いた箇条書き（作者、2026-12-22）。並びは中央、行頭は左でそろえる */
 .welcome-features { justify-self: center; padding: 0 0 0 1.2em; list-style: disc; text-align: start; font-size: 14px; font-weight: 400; line-height: 1.7; color: var(--tx-2); }
 .welcome-features li + li { margin-block-start: 0; }
+/* 題の下の1行（キャッチコピー、作者、2026-12-22）。どの言語の画面でも英語のまま。共有用の画像（og.png）と同じ言い方 */
+.welcome-tagline { margin: -6px 0 14px; font-size: 15px; font-weight: 400; letter-spacing: .02em; color: var(--tx-2); }
 .welcome-content .drop-area { width: 100%; box-sizing: border-box; }
 .welcome-content .sample-links { justify-content: center; }
 /* 中央に大きく出すので、最初の画面ではヘッダーのロゴを隠す */
@@ -182,6 +186,8 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .template-paper { position: relative; display: block; aspect-ratio: var(--paper-ratio, .707); height: 47px; background: var(--sheet); flex: none; }
 .template-paper::before { content: ""; position: absolute; inset: var(--margin-top, 12%) var(--margin-outer, 12%) var(--margin-bottom, 12%) var(--margin-inner, 12%); background: repeating-linear-gradient(to bottom, var(--flexoki-base-300) 0 1px, transparent 1px 5px); }
 .preset .template-paper { height: 62px; margin-block-end: 4px; box-shadow: 0 1px 4px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
+/* 綴じるテンプレート（data-binder）の紙には、とじ側に2つ穴を描く（作者、2026-12-22） */
+.template-paper[data-binder]::after { content: ""; position: absolute; inset: 0 auto 0 2px; width: 5px; background: radial-gradient(circle 1.6px at 50% 30%, var(--bg) 95%, transparent), radial-gradient(circle 1.6px at 50% 70%, var(--bg) 95%, transparent); }
 .template-links { display: flex; flex-direction: column; border-block: 1px solid var(--bg-2); padding-block: 6px; color: var(--tx-2); }
 .template-links .btn, .document-menu .btn { text-align: start; }
 /* 大見出しの組は横線で区切る（作者、2026-12-22） */
@@ -190,9 +196,9 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 #controls fieldset > legend { border-top: 1px solid var(--ui-3); padding-top: 10px; }
 #controls legend { width: 100%; padding: 0; }
 #controls fieldset p { margin: 0 0 4px; font-size: 12px; color: var(--tx-2); }
-/* The heading opens and closes its group; the arrow lines up with the ones in the boxes below. */
-#controls legend .btn { width: 100%; padding: 4px 10px 4px 0; font-size: 13px; font-weight: 600; text-align: start; background: var(--chevron-down) right 10px center no-repeat; }
-#controls legend .btn[aria-expanded="true"] { background-image: var(--chevron-up); }
+#controls legend { font-size: 13px; font-weight: 600; }
+/* 組の名前の記号（# ** > [] `）は等幅で少し薄く、言葉と間をあける */
+#controls legend code { margin-inline-end: 5px; font: 400 12px/1 var(--font-mono); color: var(--tx-2); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 6px; min-height: 36px; }
 .row label { line-height: 1.25; color: var(--tx-2); overflow-wrap: anywhere; hyphens: manual; }
 .in { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -247,9 +253,10 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
 .segmented .btn[aria-pressed="true"], .page-navigation [aria-current], .menu-item[aria-checked="true"], #print-form fieldset label:has(:checked) { color: var(--tx); box-shadow: inset 0 0 0 1px var(--accent); }
 .more-settings { margin-block-start: 12px; color: var(--tx-2); }
-.more-settings summary { padding: 5px 0; list-style: none; background: var(--chevron-down) right 10px center no-repeat; }
+/* 「詳細」は組の見出しと見分けられるよう、小さく薄く、言葉のすぐ右に点を置く（作者と決めた形、2026-12-22） */
+.more-settings summary { display: inline-block; padding: 4px 14px 4px 0; list-style: none; font-size: 12px; color: var(--tx-3); cursor: default; background: radial-gradient(circle 2px at calc(100% - 4px) 50%, currentColor 95%, transparent); }
 .more-settings summary::-webkit-details-marker { display: none; }
-.more-settings[open] > summary { background-image: var(--chevron-up); }
+/* 「詳細」の点は開いても閉じても同じ（作者、2026-12-22：「・」を常に出し、押すと開閉） */
 .typeface-select { font-family: var(--selected-font), var(--font-ui); }
 .alignment-icon::before {
   content: "";
@@ -290,7 +297,7 @@ dialog select { height: 30px; padding-inline-start: 10px; border: 0; border-radi
 dialog textarea { display: block; width: 100%; padding: 8px; resize: vertical; }
 dialog ::placeholder { color: var(--tx-2); opacity: 1; }
 /* チェックボックスは黄色にしない（作者、2026-12-22）。キーボードで来たときだけ枠を出す */
-dialog input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--tx-2); }
+dialog input[type="checkbox"], #controls input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--tx-2); }
 /* Safari は窓を開いたときにチェックボックスへ黄色い枠を出すので、窓の中のチェックボックスには枠を付けない（作者、2026-12-22） */
 dialog input[type="checkbox"]:focus { outline: none; }
 dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border-radius: var(--radius-s); background: var(--bg-2); font: 12px/1.7 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -324,9 +331,18 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #print-form fieldset label:has(:focus-visible) { outline: 1px solid var(--accent); outline-offset: 1px; }
 #print-form [type="radio"] { position: absolute; inset: 0; margin: 0; min-height: 0; opacity: 0; cursor: pointer; }
 #print-range { grid-column: 2 / -1; min-width: 0; width: 100%; }
+/* 範囲の切り替えは、単位（mm / in）と同じ1本のつまみにする。下の入力欄の場所は先に取っておき、選んでも窓の高さが動かないようにする（作者、2026-12-22） */
+#print-form fieldset::before { content: ""; grid-row: 1; grid-column: 2 / -1; align-self: stretch; border-radius: var(--radius-s); background: var(--bg-2); }
+#print-form fieldset label { grid-row: 1; background: transparent; }
+#print-form fieldset label:nth-of-type(1) { grid-column: 2; }
+#print-form fieldset label:nth-of-type(2) { grid-column: 3; }
+#print-range[hidden] { display: block !important; visibility: hidden; }
 #print-error { margin: 10px 0 0; }
 
 .document-popover { inset: 52px auto auto 146px; margin: 0; width: 300px; max-width: calc(100vw - 24px); padding: 12px; border-radius: var(--radius-l); }
+@media screen and (min-width: 768px) {
+  #export-menu.document-popover { inset-inline: auto 16px; }
+}
 .document-popover p { margin: 0 8px 4px; color: var(--tx-2); }
 #normalize-info { color: var(--tx); }
 #normalize-info .btn { min-height: 0; padding: 0 4px; color: var(--accent); }
@@ -344,7 +360,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #restart { justify-self: center; min-height: 30px; padding-inline: 16px; background: var(--ui); }
 #status { position: fixed; inset: auto 12px 36px auto; max-width: min(90vw, 32rem); padding: 8px 12px; border-radius: var(--radius-s); background: var(--bg); box-shadow: 0 0 0 1px var(--ui-3), 0 8px 24px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
 #status[data-error], #print-error { color: var(--danger); }
-.mobile-notice, .mobile-adjust, .mobile-sheet-header, #mobile-export { display: none; }
+.mobile-notice, .mobile-adjust, .mobile-sheet-header { display: none; }
 #mobile-finish { margin-top: 6px; border-radius: 0; border-top: 1px solid var(--ui); }
 
 @media screen and (max-width: 767px) {
@@ -357,12 +373,11 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
   .mobile-notice:not([hidden]) { display: flex; align-items: center; justify-content: space-between; padding-inline: 14px 4px; background: var(--ui); min-height: 52px; }
   .btn, summary, select, input { min-height: 44px; }
   /* 36px to look at, 44px to touch. */
-  #print-button { position: relative; min-height: 36px; font-size: 13px; }
-  #print-button::after { content: ""; position: absolute; inset: -4px 0; }
+  #export-button { position: relative; min-height: 36px; font-size: 13px; }
+  #export-button::after { content: ""; position: absolute; inset: -4px 0; }
   .site-actions { flex: none; }
   #document-name { font-size: 13px; }
   #document-name :is(svg, .chevron) { display: none; }
-  #mobile-export { display: block; }
   .document-popover { inset: 56px 12px auto; width: auto; }
   #reading-mode label { min-height: 44px; }
   #language-menu { inset: 56px 12px auto auto; }

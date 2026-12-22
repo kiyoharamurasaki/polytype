@@ -2,7 +2,9 @@ import { paginateMarkdown, clearMarkdownPages } from "./paginate.js";
 import { createCoverSheets, fitCoverText } from "./cover.js";
 import { pageMarkdown } from "./page-source.js";
 import { createZoom } from "./zoom.js";
-import { headingLevels, paperSizes } from "../settings.js";
+import { headingColors, headingLevels, paperSizes } from "../settings.js";
+
+const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "pna", "pnb"]);
 
 function typography(root, settings) {
   const s = settings;
@@ -26,7 +28,10 @@ function typography(root, settings) {
     "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-gap": s.ds + "pt",
     "note-rule-start": s.dp === "right" ? "auto" : "0", "page-number-bottom": s.pnb + "mm",
   };
-  for (const [name, value] of Object.entries(values)) root.style.setProperty("--" + name, value);
+  for (const [name, value] of Object.entries(values)) {
+    const property = "--" + name;
+    if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
+  }
 }
 
 function addPageFurniture(page, pageNumber, settings) {
@@ -63,6 +68,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   let selectedSheet;
   let selectedAt;
   let renderedManuscript;
+  let layout;
   let coverSource;
   let settings;
   let revision = 0;
@@ -277,18 +283,32 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     clear() {
       revision++; pages = []; frontSheets = []; spreads = []; active = 0;
       selectedSheet = selectedAt = renderedManuscript = coverSource = undefined;
+      layout = undefined;
       clearMarkdownPages(root);
       zoom.apply();
       updateContents();
     },
-    async render(manuscript, newSettings, images, language, front) {
+    async render(manuscript, newSettings, images, language, front, contentsTitle) {
       const version = ++revision;
       settings = newSettings;
       root.lang = language;
       typography(root, newSettings);
+      const coverKey = JSON.stringify(front);
+      if (layout && renderedManuscript === manuscript && layout.images === images &&
+          layout.language === language && layout.coverKey === coverKey && layout.contentsTitle === contentsTitle &&
+          Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
+        if (newSettings.pna !== layout.settings.pna) {
+          for (const number of root.querySelectorAll(".pn")) number.style.textAlign = newSettings.pna;
+        }
+        layout.settings = newSettings;
+        return;
+      }
+      layout = undefined;
       const [width, height] = paperSizes[newSettings.paper];
       const { mt, mb, mi, mo, ts } = newSettings;
-      const rendered = await paginateMarkdown(root, manuscript, { images, width, height, margins: [mt, mb, mi, mo], twoSided: ts === "yes" });
+      const rendered = await paginateMarkdown(root, manuscript, {
+        images, width, height, margins: [mt, mb, mi, mo], twoSided: ts === "yes", contentsTitle,
+      });
       if (version !== revision || !rendered) return;
       pages = rendered;
       renderedManuscript = manuscript;
@@ -302,6 +322,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       }
       pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings));
       arrange(showCover);
+      layout = { images, language, coverKey, contentsTitle, settings: newSettings };
     },
   };
 }

@@ -26,7 +26,7 @@ const swatches = {
   qc: textSwatches,
   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
 };
-const settingSymbols = { em: "**", ec: "**", quote: ">", qa: ">", qc: ">", blue: "[] `" };
+const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], linksCode: ["[]", "`"] };
 const previous = loadSession();
 const state = {
   language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
@@ -42,6 +42,8 @@ const state = {
   guides: previous.guides !== false,
   side: previous.side !== false,
   mobileNotice: previous.mobileNotice !== false,
+  expandedDetails: Object.fromEntries(groups.filter(([, , extra]) => extra)
+    .map(([key]) => [key, previous.expandedDetails?.[key] === true])),
 };
 
 let manuscriptHandle;
@@ -58,7 +60,7 @@ let filePurpose = "any";
 let reopenInProgress = false;
 let openPromise;
 let statusTimer;
-const collapsedGroups = new Set(["notes", "colors"]);
+let sendingToKindle = false;
 const undoStyles = [];
 const redoStyles = [];
 
@@ -121,6 +123,9 @@ function withCover(label, frontCount) {
 
 function translateUI() {
   showHeader(state.language, state.theme);
+  for (const meta of document.querySelectorAll('meta[name="description"], meta[property="og:description"]')) {
+    meta.content = t("siteDescription");
+  }
   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
   document.querySelectorAll("[data-label]").forEach(e => {
@@ -199,16 +204,17 @@ function updatePreview(reset = false) {
   }
   cancelAnimationFrame(frame);
   const version = ++showRevision;
-  for (const id of ["print-button", "page-source", "view-source"]) $(id).disabled = true;
+  for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = true;
   frame = requestAnimationFrame(async () => {
     try {
       const source = state.manuscript;
       const cover = source.cover && (manuscriptBook
         ? { title: "Plurality", author: translate(source.lang, "pluralityAuthors") }
         : coverInformation(parsed.blocks, source.name, document));
-      await workbench.render(parsed, state.settings, images, source.lang, cover);
+      await workbench.render(parsed, state.settings, images, source.lang, cover, source.toc ? translate(source.lang, "toc") : "");
       if (version === showRevision && active) {
-        for (const id of ["print-button", "page-source", "view-source"]) $(id).disabled = false;
+        for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = false;
+        if ($("print-dialog").open) syncPrintDialog();
         showImageAttention(workbench.hasMissingImages);
         if ($("source-dialog").open) showPageSource();
       }
@@ -304,9 +310,24 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
   const id = "setting-" + field.key;
   label.htmlFor = id;
   const name = settingLabel(field);
-  const symbol = settingSymbols[field.key];
-  label.textContent = symbol ?? name;
-  if (symbol) label.title = name;
+  label.textContent = name;
+  if (field.type === "checkbox") {
+    const option = document.createElement("label");
+    option.className = "in";
+    const control = document.createElement("input");
+    control.type = "checkbox";
+    control.id = id;
+    control.checked = Boolean(value);
+    control.addEventListener("change", () => onChange(control.checked));
+    const action = document.createElement("span");
+    label.id = id + "-label";
+    action.id = id + "-action";
+    action.textContent = t("insert");
+    control.setAttribute("aria-labelledby", label.id + " " + action.id);
+    option.append(control, action);
+    row.append(label, option);
+    return row;
+  }
   const line = document.createElement("span");
   line.className = "in";
   if (swatches[field.key]) {
@@ -358,7 +379,6 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
   }
   const control = document.createElement(field.type === "select" ? "select" : "input");
   control.id = id;
-  if (symbol) control.setAttribute("aria-label", name);
   if (field.type === "select") {
     for (const [key, text] of Object.entries(selectOptions(field))) control.add(new Option(t(text), key));
   } else control.type = field.type;
@@ -417,79 +437,58 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
 }
 
 function drawControls() {
-  const expanded = $("more-settings")?.open ?? false;
-  const headingsExpanded = $("heading-details")?.open ?? false;
-  const main = ["paper", "ts", "unit", "binding", "mi", "mo", "mt", "mb", "font", "weight", "size", "lh", "indent",
-    "align", "fn", "dl", "dw", "tc", "blue"];
-  function fieldset(key, fields, advanced = false) {
+  const controls = $("controls");
+  for (const details of controls.querySelectorAll("details[data-group]")) {
+    state.expandedDetails[details.dataset.group] = details.open;
+  }
+  function fieldset([key, fields, extra]) {
     const group = document.createElement("fieldset");
     const legend = document.createElement("legend");
-    const toggle = document.createElement("button");
     const rows = document.createElement("div");
-    const id = key + (advanced ? "-advanced" : "");
-    rows.id = "settings-group-" + id;
-    rows.hidden = collapsedGroups.has(id);
-    if (key === "headings") {
+    rows.id = "settings-group-" + key;
+    rows.append(...fields.map(field => adjustmentRow(field)));
+    if (extra) {
       const details = document.createElement("details");
-      details.id = "heading-details";
+      details.id = (key === "headings" ? "heading" : key) + "-details";
       details.className = "more-settings";
-      details.open = headingsExpanded;
+      details.dataset.group = key;
+      details.open = state.expandedDetails[key];
+      details.addEventListener("toggle", () => {
+        if (!details.isConnected || state.expandedDetails[key] === details.open) return;
+        state.expandedDetails[key] = details.open;
+        remember();
+      });
       const summary = document.createElement("summary");
       summary.textContent = t("headingDetails");
-      details.append(summary, ...fields.filter(field => field.heading >= 3).map(field => adjustmentRow(field)));
-      rows.append(...fields.filter(field => field.heading <= 2).map(field => adjustmentRow(field)), details);
-    } else {
-      rows.append(...fields.map(field => adjustmentRow(field)));
+      details.append(summary, ...extra.map(field => adjustmentRow(field)));
+      rows.append(details);
     }
-    if (key === "paperGroup") {
-      rows.append(adjustmentRow({ key: "cover", label: "cover", type: "select", options: { no: "coverOff", yes: "coverOn" } },
-        state.manuscript?.cover ? "yes" : "no", value => {
+    if (key === "bookbinding") {
+      for (const setting of ["cover", "toc"]) {
+        rows.append(adjustmentRow({ key: setting, label: setting, type: "checkbox" }, state.manuscript?.[setting], enabled => {
           if (!state.manuscript) return;
-          state.manuscript.cover = value === "yes";
+          state.manuscript[setting] = enabled;
           remember();
           updatePreview();
         }));
+      }
     }
-    toggle.className = "btn";
-    toggle.type = "button";
-    toggle.textContent = t(key);
-    toggle.setAttribute("aria-controls", rows.id);
-    toggle.setAttribute("aria-expanded", String(!rows.hidden));
-    toggle.addEventListener("click", () => {
-      rows.hidden = !rows.hidden;
-      if (rows.hidden) collapsedGroups.add(id);
-      else collapsedGroups.delete(id);
-      toggle.setAttribute("aria-expanded", String(!rows.hidden));
-    });
-    legend.append(toggle);
+    for (const symbol of groupSymbols[key] ?? []) {
+      const mark = document.createElement("code");
+      mark.textContent = symbol;
+      legend.append(mark, " ");
+    }
+    legend.append(t(key));
     group.append(legend, rows);
     return group;
   }
-  const more = document.createElement("details");
-  more.id = "more-settings";
-  more.className = "more-settings";
-  more.open = expanded;
-  const summary = document.createElement("summary");
-  summary.textContent = t("moreSettings");
-  more.append(summary);
-  const visible = [];
-  for (const [key, fields] of groups) {
-    if (key === "headings") {
-      visible.push(fieldset(key, fields));
-      continue;
-    }
-    const primary = fields.filter(field => main.includes(field.key)).sort((a, b) => main.indexOf(a.key) - main.indexOf(b.key));
-    const extra = fields.filter(field => !main.includes(field.key));
-    if (primary.length) visible.push(fieldset(key, primary));
-    if (extra.length) more.append(fieldset(key, extra, true));
-  }
-  $("controls").replaceChildren(...visible, more);
+  controls.replaceChildren(...groups.map(fieldset));
 }
 
 function drawTemplateName() {
   const preset = presets[state.template];
   const baseline = state.styleName ? state.styleBaseline : preset.settings;
-  const changes = baseline ? groups.flatMap(([group, fields]) => fields
+  const changes = baseline ? groups.flatMap(([group, fields, extra = []]) => [...fields, ...extra]
     .filter(({ key }) => baseline[key] !== state.settings[key])
     .map(field => ({ group, field, previous: baseline[field.key] }))) : [];
   $("template-name").textContent = state.styleName || t(preset.name);
@@ -513,7 +512,7 @@ function drawStyleDifferences(changes) {
   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
   list.replaceChildren(...changes.map(({ group, field, previous }) => {
     const item = document.createElement("li");
-    const label = ["titles", "pageNumber"].includes(group)
+    const label = group === "pageNumber" || (field.type === "color" && !field.heading)
       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
     const values = displaySetting(field, previous) + " → " + displaySetting(field, state.settings[field.key]);
     const reset = document.createElement("button");
@@ -591,7 +590,7 @@ function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID
 
 function revisedManuscript(text, name, prior) {
   const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang });
-  return { ...source, modeOverride: prior.modeOverride, cover: prior.cover };
+  return { ...source, modeOverride: prior.modeOverride, cover: prior.cover, toc: prior.toc };
 }
 
 function setManuscript(source, handle, keepImages = false, book) {
@@ -606,7 +605,8 @@ function setManuscript(source, handle, keepImages = false, book) {
   manuscriptBook = book;
   state.manuscript = source;
   showImageAttention(false);
-  $("setting-cover").value = source.cover ? "yes" : "no";
+  $("setting-cover").checked = source.cover === true;
+  $("setting-toc").checked = source.toc === true;
   parsed = null;
   active = true;
   $("finished").hidden = true;
@@ -724,8 +724,10 @@ async function pick(purpose, reopen = false) {
 async function addImages(files) {
   const id = state.manuscript?.id;
   if (!id) return;
-  for (const file of files) images.set(file.webkitRelativePath || file.name, file);
-  if (!await writeImages(id, images)) message("saveError", true);
+  const updated = new Map(images);
+  for (const file of files) updated.set(file.webkitRelativePath || file.name, file);
+  images = updated;
+  if (!await writeImages(id, updated)) message("saveError", true);
   if (id === state.manuscript?.id) updatePreview();
 }
 
@@ -767,12 +769,14 @@ function closeDocument() {
   active = false;
   if ($("source-dialog").open) $("source-dialog").close();
   $("srcpane").hidePopover();
+  $("export-menu").hidePopover();
   workbench.clear();
   visibleScreen();
 }
 
 function openDialog(id) {
   $("srcpane").hidePopover();
+  $("export-menu").hidePopover();
   const dialog = $(id);
   if (!dialog.open) dialog.showModal();
 }
@@ -950,6 +954,7 @@ async function changeLanguage(language) {
       const sample = await checkSample(language);
       if (state.language === language && state.manuscript === current) {
         sample.cover = current.cover;
+        sample.toc = current.toc;
         if (active) setManuscript(sample);
         else { state.manuscript = sample; remember(); }
         return;
@@ -1030,8 +1035,7 @@ function openExport() {
   $("export-filename").value = exportFilename();
   openDialog("outsec");
 }
-$("export-button").addEventListener("click", openExport);
-$("mobile-export").addEventListener("click", openExport);
+$("export-style").addEventListener("click", openExport);
 $("style-name").addEventListener("input", () => { $("export-filename").value = exportFilename(); });
 $("export-form").addEventListener("submit", event => {
   event.preventDefault();
@@ -1039,15 +1043,32 @@ $("export-form").addEventListener("submit", event => {
   downloadStyle(exportFilename(), generateULSS(state.settings, { name, author: $("style-author").value }));
   $("outsec").close();
 });
-$("print-button").addEventListener("click", () => {
+function syncPrintDialog() {
+  const kindlePaper = state.settings.paper === "Kindle";
   $("print-summary").textContent = [state.settings.paper, t(state.settings.ts === "yes" ? "duplex" : "simplex"),
     withCover(q().pages(workbench.pages.length), workbench.frontSheets.length)].join(" · ");
-  $("print-error").hidden = true;
   $("print-sides-hint").textContent = t(state.settings.ts === "yes" ? "printDuplex" : "printSimplex");
-  for (const hint of $("print-dialog").querySelectorAll("[data-kindle-hint]")) hint.hidden = state.settings.paper !== "Kindle";
-  $("print-cover").checked = false;
+  for (const hint of $("print-dialog").querySelectorAll("[data-kindle-hint]")) hint.hidden = !sendingToKindle && !kindlePaper;
+  $("print-kindle-paper").hidden = !sendingToKindle || kindlePaper;
   syncPrintRange();
+}
+
+function openPrint(kindle = false) {
+  sendingToKindle = kindle;
+  const title = $("print-title");
+  title.dataset.text = kindle ? "sendToKindle" : "print";
+  title.textContent = t(title.dataset.text);
+  $("print-error").hidden = true;
+  $("print-cover").checked = false;
+  syncPrintDialog();
   openDialog("print-dialog");
+}
+$("print-button").addEventListener("click", () => openPrint());
+$("kindle-button").addEventListener("click", () => openPrint(true));
+$("print-kindle-paper").addEventListener("click", () => {
+  $("print-error").hidden = true;
+  $("print-kindle-paper").hidden = true;
+  saveSetting("paper", "Kindle");
 });
 
 function syncPrintRange() {
@@ -1059,6 +1080,7 @@ function syncPrintRange() {
 $("print-form").addEventListener("change", syncPrintRange);
 $("print-form").addEventListener("submit", event => {
   event.preventDefault();
+  if ($("print-submit").disabled) return;
   const selected = !$("print-range").disabled;
   const pages = workbench.pages;
   const frontSheets = workbench.frontSheets;
@@ -1143,6 +1165,7 @@ if (state.manuscript) {
       try {
         const sample = await checkSample(state.language);
         sample.cover = restored.cover;
+        sample.toc = restored.toc;
         if (loadRevision === version) setManuscript(sample);
       } catch {
         if (loadRevision === version) setManuscript(restored, undefined, true);

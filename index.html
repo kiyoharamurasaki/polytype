@@ -6,7 +6,16 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Polytype.</title>
-  <link rel="icon" type="image/svg+xml" href="./src/images/icon-small.svg">
+  <meta name="description" content="Markdown（.md）を組版して PDF にできます。Ulysses のスタイル（.ulss）も仕上がりを見ながら編集できます。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Polytype">
+  <meta property="og:description" content="Markdown（.md）を組版して PDF にできます。Ulysses のスタイル（.ulss）も仕上がりを見ながら編集できます。">
+  <meta property="og:url" content="https://polytype.ink/">
+  <meta property="og:image" content="https://polytype.ink/src/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="canonical" href="https://polytype.ink/">
+  <link rel="icon" type="image/svg+xml" href="./src/images/icon-mark-small.svg">
   <link rel="stylesheet" href="./src/styles/tokens.css">
   <link rel="stylesheet" href="./src/styles/app.css">
   <link rel="stylesheet" href="./src/styles/markdown-preview.css">
@@ -38,14 +47,19 @@
           <button class="btn" type="button" data-check-sample="de"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="de">Deutsch</span>)</button>
           <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
           <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
-          <button class="btn mobile-document-command" type="button" id="mobile-export" data-text="export">.ulss を書き出す</button>
           <button class="btn mobile-document-command" type="button" id="mobile-finish" data-text="finish">終了</button>
         </div>
       </section>
     </div>
     <div class="site-actions">
-      <button class="btn optional-header" id="export-button" type="button" data-workspace hidden data-text="export">.ulss を書き出す</button>
-      <button class="btn primary" id="print-button" type="button" data-workspace hidden data-text="print">印刷・PDF</button>
+      <button class="btn primary" id="export-button" type="button" popovertarget="export-menu" data-workspace hidden data-text="exportMenu">書き出し</button>
+      <section id="export-menu" class="document-popover" popover aria-labelledby="export-button">
+        <div class="document-menu">
+          <button class="btn" id="print-button" type="button" aria-haspopup="dialog" data-text="print">印刷・PDF</button>
+          <button class="btn" id="kindle-button" type="button" aria-haspopup="dialog" data-text="sendToKindle">Kindle に送る</button>
+          <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss を書き出す</button>
+        </div>
+      </section>
       <div id="header-preferences" class="language-menu optional-header"></div>
     </div>
   </header>
@@ -169,6 +183,7 @@
     <h2 id="print-title" data-text="print">印刷・PDF</h2>
     <p id="print-summary"></p>
     <form id="print-form">
+      <button class="btn" id="print-kindle-paper" type="button" data-text="useKindlePaper" hidden>Kindle 用の用紙に変更</button>
       <fieldset>
         <legend data-text="range">範囲</legend>
         <label><input type="radio" name="print-range" value="all" checked> <span data-text="allPages">すべて</span></label>
@@ -184,7 +199,7 @@
         <li data-kindle-hint data-text="kindleMail" hidden></li>
       </ul>
       <p id="print-error" aria-live="polite" hidden></p>
-      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="printNow">印刷する</button></div>
+      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" id="print-submit" data-text="printNow">印刷する</button></div>
     </form>
   </dialog>
   <dialog id="finish-dialog" aria-labelledby="finish-title">

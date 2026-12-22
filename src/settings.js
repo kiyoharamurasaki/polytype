@@ -25,52 +25,64 @@ export const headingColors = headingLevels.map(level => "hc" + level);
 const headingSizes = [[20, 12, 40, 1], [13, 10, 30, 1], [11, 9, 24, 1],
   [10.5, 7, 24, .5], [10.5, 7, 24, .5], [10.5, 7, 24, .5]];
 const headingSpacing = [36, 18, 12, 24, 24, 24];
+const headingFields = levels => levels.flatMap(level => [
+  num("h" + level, "headingLevel", ...headingSizes[level - 1], "pt"),
+  num("h" + level + "t", "beforeHeading", headingSpacing[level - 1], 0, level === 1 ? 120 : 60, 2, "pt"),
+  color("hc" + level, "colors"),
+].map(field => ({ ...field, heading: level })));
 
 export const groups = [
   ["paperGroup", [
     choice("paper", "paper", "A4", Object.fromEntries(Object.keys(paperSizes).map(name => [name, name]))),
     choice("ts", "sides", "yes", { yes: "duplex", no: "simplex" }),
     choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
+  ]],
+  ["bookbinding", [
     choice("binding", "binding", "none", { none: "unbound", file: "holePunch" }),
   ]],
   ["margins", [
-    num("mt", "top", 27, 5, 60, 1, "mm"), num("mb", "bottom", 25, 5, 60, 1, "mm"),
     num("mi", "inside", 37, 5, 60, 1, "mm"), num("mo", "outside", 26, 5, 60, 1, "mm"),
+    num("mt", "top", 27, 5, 60, 1, "mm"), num("mb", "bottom", 25, 5, 60, 1, "mm"),
   ]],
   ["body", [
     choice("font", "font", "Hiragino Mincho ProN", null),
     choice("weight", "weight", "400", null),
     num("size", "size", 10.5, 7, 16, .5, "pt"), num("lh", "lineHeight", 175, 100, 250, 5, "%"),
-    num("indent", "indent", 1, 0, 3, .5, "em"), num("pgap", "paragraphGap", 0, 0, 24, 1, "pt"),
+    num("indent", "indent", 1, 0, 3, .5, "em"),
     choice("align", "alignment", "justified", { justified: "justify", left: "left" }),
+  ], [
+    num("pgap", "paragraphGap", 0, 0, 24, 1, "pt"),
     choice("hyph", "hyphens", "yes", yesNo),
+    color("tc", "colors"),
   ]],
-  ["titles", [
-    num("h1b", "afterSpace", 8, 0, 40, 1, "pt"), choice("h1a", "alignment", "center", { center: "center", left: "left" }),
+  ["headings", headingFields(headingLevels.slice(0, 2)), [
+    ...headingFields(headingLevels.slice(2)),
+    num("h1b", "titleAfterSpace", 8, 0, 40, 1, "pt"),
+    choice("h1a", "titleAlignment", "center", { center: "center", left: "left" }),
   ]],
-  ["headings", headingLevels.flatMap((level, index) => [
-    num("h" + level, "headingLevel", ...headingSizes[index], "pt"),
-    num("h" + level + "t", "beforeHeading", headingSpacing[index], 0, level === 1 ? 120 : 60, 2, "pt"),
-    color("hc" + level, "colors"),
-  ].map(field => ({ ...field, heading: level })))],
-  ["emphasisQuote", [
-    choice("em", "emphasis", "bold", { bold: "bold", italic: "italic", normal: "normal" }),
+  ["emphasis", [
+    choice("em", "emphasisShape", "bold", { bold: "bold", italic: "italic", normal: "normal" }),
+    color("ec", "colors"),
+  ]],
+  ["quoteGroup", [
     choice("quote", "quote", "normal", { normal: "normal", italic: "italic" }),
-    choice("qa", "quoteAlign", "inherit", { inherit: "sameAsBody", left: "left" }),
+    choice("qa", "alignment", "inherit", { inherit: "sameAsBody", left: "left" }),
+    color("qc", "colors"),
   ]],
+  ["linksCode", [color("blue", "colors")]],
   ["notes", [
-    num("fn", "size", 8, 6, 12, .5, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
-    num("fnt", "aboveRule", 6, 0, 20, 1, "mm"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
-    num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
+    num("fn", "size", 8, 6, 12, .5, "pt"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
+  ], [
+    num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
+    num("fnt", "aboveRule", 6, 0, 20, 1, "mm"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
-  ["colors", [color("tc", "body"), color("ec", "emphasis"), color("qc", "quoteColor"), color("blue", "linksCode")]],
   ["pageNumber", [
     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
   ]],
 ];
 
-export const definitions = new Map(groups.flatMap(([, fields]) => fields.map(field => [field.key, field])));
+export const definitions = new Map(groups.flatMap(([, fields, extra = []]) => [...fields, ...extra].map(field => [field.key, field])));
 export const defaults = Object.freeze(Object.fromEntries([...definitions.values()].map(field => [field.key, field.value])));
 
 export function settingValue(key, value, fallback = defaults[key]) {

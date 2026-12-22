@@ -63,6 +63,9 @@
   text-align: var(--body-align, justify);
 }
 
+/* The note gap is measured from the end of the body, even on a short page. */
+.markdown-page .ta:has(> .fn:not(:empty)) > .tb { flex: 0 1 auto; }
+
 .markdown-page .tb > p {
   margin: 0;
   text-indent: var(--body-indent, 1em);
@@ -104,7 +107,7 @@
 .markdown-page .tb li.task-list-item { list-style: none; }
 .markdown-page .tb :is(li, dd) p { margin: 0; }
 .markdown-page .tb .printed-toc-list { padding-inline-start: 0; }
-.markdown-page .tb .printed-toc-list :is(ul, ol) { padding-inline-start: 1em; }
+.markdown-page .tb .printed-toc-list :is(ul, ol, li[data-level="2"]) { padding-inline-start: 1em; }
 .markdown-page .tb .printed-toc-list li:has(> .printed-toc-entry, > p > .printed-toc-entry) { list-style: none; }
 .markdown-page .tb .printed-toc-entry {
   display: grid;
