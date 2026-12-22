@@ -109,6 +109,9 @@ export function restoreSettings(input) {
 
 export const presets = {
   binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
+  binderA5: { name: "binderA5Preset", description: "binderA5Description", settings: {
+    ...defaults, paper: "A5", mi: 22, mo: 14, mt: 17, mb: 16, size: 9, lh: 175, fn: 7, h1: 16, h2: 11,
+  } },
   basic: { name: "basicPreset", description: "basicDescription", settings: { ...defaults, mi: defaults.mo } },
 };
 

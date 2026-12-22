@@ -26,7 +26,7 @@ const swatches = {
   qc: textSwatches,
   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
 };
-const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], linksCode: ["[]", "`"] };
+const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
 const previous = loadSession();
 const state = {
   language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
@@ -61,6 +61,7 @@ let reopenInProgress = false;
 let openPromise;
 let statusTimer;
 let sendingToKindle = false;
+let peekSheet;
 const undoStyles = [];
 const redoStyles = [];
 
@@ -72,6 +73,7 @@ const workbench = createWorkbench({
   pageButtons: $("page-buttons"), previous: $("previous-page"), next: $("next-page"),
   count: $("page-count"), zoomValue: $("zoom-value"),
   zoomModes: { width: $("zoom-fit"), full: $("zoom-real") },
+  onPageClick: showSourcePeek,
 }, mobile, t, (count, frontCount) => withCover(q().totalPages(count), frontCount));
 const library = createStyleLibrary({
   t, language: () => state.language,
@@ -188,6 +190,7 @@ function describeDocument() {
 
 function updatePreview(reset = false) {
   if (!state.manuscript || !active) return;
+  closeSourcePeek();
   if (reset || !parsed) {
     const { source, original, mode } = state.manuscript;
     let sourceExcerpt;
@@ -531,6 +534,7 @@ function drawStyleDifferences(changes) {
 }
 
 function drawTemplatePaper(paper, settings) {
+  paper.toggleAttribute("data-binder", settings.binding === "file" || (settings.ts === "yes" && settings.mi > settings.mo));
   const [width, height] = paperSizes[settings.paper];
   for (const [key, value] of Object.entries({
     "paper-ratio": width / height,
@@ -767,6 +771,7 @@ function closeDocument() {
   ++loadRevision;
   cancelAnimationFrame(frame);
   active = false;
+  closeSourcePeek();
   if ($("source-dialog").open) $("source-dialog").close();
   $("srcpane").hidePopover();
   $("export-menu").hidePopover();
@@ -775,6 +780,7 @@ function closeDocument() {
 }
 
 function openDialog(id) {
+  closeSourcePeek();
   $("srcpane").hidePopover();
   $("export-menu").hidePopover();
   const dialog = $(id);
@@ -895,14 +901,48 @@ $("paste-form").addEventListener("submit", event => {
   const version = ++loadRevision;
   void acceptText(text, "", { version }).catch(() => message("documentError", true));
 });
-function showPageSource(step = 0) {
+function sourcePageLabel(sheet) {
+  if (sheet.dataset.front === "cover") return t("cover");
+  if (sheet.dataset.front === "blank") return t("coverBack");
+  return q().page(sheet.dataset.pageNumber);
+}
+
+function showSourcePeek(sheet) {
+  if ($("page-source").disabled) return;
+  const peek = $("page-source-peek");
+  const text = $("page-source-peek-text");
+  peekSheet = sheet;
+  $("page-source-peek-title").textContent = sourcePageLabel(sheet);
+  text.lang = state.manuscript.lang;
+  text.textContent = workbench.sourceFor(sheet) || t("noPageSource");
+  if (!peek.matches(":popover-open")) peek.showPopover();
+  peek.scrollTop = 0;
+
+  const bounds = sheet.getBoundingClientRect();
+  const { width, height } = peek.getBoundingClientRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  const gap = 8;
+  const right = bounds.right + gap;
+  const left = bounds.left - width - gap;
+  const maxLeft = clientWidth - width - gap;
+  const x = right <= maxLeft ? right : left >= gap ? left : maxLeft;
+  peek.style.setProperty("--peek-left", Math.max(gap, x) + "px");
+  peek.style.setProperty("--peek-top", Math.max(gap, Math.min(bounds.top, clientHeight - height - gap)) + "px");
+}
+
+function closeSourcePeek() {
+  $("page-source-peek").hidePopover();
+  peekSheet = undefined;
+}
+
+function showPageSource(step = 0, from = workbench.currentSheet()) {
   const sheets = [...workbench.frontSheets, ...workbench.pages];
-  const index = sheets.indexOf(workbench.currentSheet()) + step;
+  const index = sheets.indexOf(from) + step;
   const sheet = sheets[index];
   if (!sheet) return;
   if (step) workbench.showSheet(sheet);
-  const label = sheet.dataset.front === "cover" ? t("cover") : sheet.dataset.front === "blank" ? t("coverBack") : q().page(sheet.dataset.pageNumber);
-  $("source-page-number").value = label;
+  $("source-page-number").value = sourcePageLabel(sheet);
+  $("src").lang = state.manuscript.lang;
   $("src").textContent = workbench.sourceFor(sheet) || t("noPageSource");
   $("src").scrollTop = 0;
   $("source-previous").disabled = index === 0;
@@ -914,6 +954,12 @@ for (const id of ["page-source", "view-source"]) {
     openDialog("source-dialog");
   });
 }
+$("page-source-peek-open").addEventListener("click", () => {
+  showPageSource(0, peekSheet);
+  openDialog("source-dialog");
+});
+$("view").addEventListener("scroll", closeSourcePeek, { passive: true });
+window.addEventListener("resize", closeSourcePeek);
 $("source-previous").addEventListener("click", () => showPageSource(-1));
 $("source-next").addEventListener("click", () => showPageSource(1));
 $("source-dialog").addEventListener("close", () => { $("src").textContent = ""; });

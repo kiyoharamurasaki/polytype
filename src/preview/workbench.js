@@ -60,7 +60,7 @@ function addBindingGuides(page, edge, settings) {
 }
 
 export function createWorkbench(elements, mobile, t, pageLabel) {
-  const { root, view, wrap, toc, pageButtons, previous, next, count, zoomValue, zoomModes } = elements;
+  const { root, view, wrap, toc, pageButtons, previous, next, count, zoomValue, zoomModes, onPageClick } = elements;
   let pages = [];
   let frontSheets = [];
   let spreads = [];
@@ -249,16 +249,21 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   view.addEventListener("scroll", track, { passive: true });
   view.addEventListener("click", event => {
     const sheet = event.target.closest(".page");
-    if (sheet && spreads[active]?.node.contains(sheet)) {
+    if (sheet?.parentElement.matches(".spread") && root.contains(sheet)) {
       selectedSheet = sheet;
       selectedAt = view.scrollTop;
     }
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest(".printed-toc-entry");
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const heading = document.getElementById(link.getAttribute("href").slice(1));
-    if (!heading || !root.contains(heading)) return;
-    event.preventDefault();
-    showHeading(heading);
+    if (link) {
+      const heading = document.getElementById(link.getAttribute("href").slice(1));
+      if (!heading || !root.contains(heading)) return;
+      event.preventDefault();
+      showHeading(heading);
+    } else if (sheet && sheet === selectedSheet && event.button === 0 && !event.target.closest("a, button") &&
+        document.getSelection()?.isCollapsed !== false) {
+      onPageClick(sheet);
+    }
   });
   mobile.addEventListener("change", () => arrange());
   previous.addEventListener("click", () => go(active - 1));

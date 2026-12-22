@@ -214,6 +214,13 @@ test("開始画面で貼り付け、原稿メニューで三言語の組版チ�
   await page.goto(origin + "/index.html");
   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
   assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
+  const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
+  for (const language of ["English", "Deutsch", "日本語"]) {
+    await page.locator("#language").click();
+    await page.getByRole("menuitemradio", { name: language, exact: true }).click();
+    assert.equal(await tagline.textContent(), "Markdown + .ulss → print");
+    assert.equal(await page.locator(".welcome-tagline + .welcome-features > li").count(), 2);
+  }
   await page.locator("#welcome-paste").click();
   assert.equal(await page.locator("#paste-dialog").isVisible(), true);
   await page.locator("#paste-dialog [data-dismiss]").click();
@@ -238,6 +245,47 @@ test("開始画面で貼り付け、原稿メニューで三言語の組版チ�
   await page.locator("#finish-form .destructive").click();
   await page.locator("#restart").click();
   assert.equal(await page.locator("#welcome").isVisible(), true);
+});
+
+test("用紙を押すと原文の小窓が開き、同じページを広い窓でも読める", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const first = "# 第一頁\n\n最初の紙面です。";
+  const second = "# 第二頁\n\n**原稿の記号**はそのまま見えます。[^note]\n\n[^note]: 注の本文です。";
+  await page.locator("#file-input").setInputFiles({ name: "原文の確認.md", mimeType: "text/markdown", buffer: Buffer.from(first + "\n\n" + second) });
+  const secondHeading = page.locator("#pages").getByRole("heading", { name: "第二頁", exact: true });
+  await secondHeading.waitFor();
+  const peek = page.locator(".page-source-peek");
+  await secondHeading.click();
+  await peek.waitFor();
+  assert.equal(await peek.locator("pre").textContent(), second);
+  assert.equal(await peek.locator("pre strong").count(), 0);
+  assert.ok(await peek.evaluate(popover => {
+    const bounds = popover.getBoundingClientRect();
+    return bounds.width <= 320 && bounds.height <= innerHeight * .4 && bounds.left >= 0 && bounds.right <= innerWidth &&
+      bounds.top >= 0 && bounds.bottom <= innerHeight;
+  }));
+  await page.keyboard.press("Escape");
+  assert.equal(await peek.isVisible(), false);
+  await secondHeading.click();
+  await peek.locator("#page-source-peek-open").click();
+  assert.equal(await peek.isVisible(), false);
+  assert.equal(await page.locator("#src").textContent(), second);
+  await page.locator("#source-dialog [data-dismiss]").click();
+  await secondHeading.click();
+  await page.locator("#page-count").click();
+  assert.equal(await peek.isVisible(), false);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const visibleHeading = page.locator("#pages .spread[data-active] h1");
+  await visibleHeading.click();
+  await peek.waitFor();
+  assert.ok(await peek.evaluate(element => element.getBoundingClientRect().right <= innerWidth));
 });
 
 test("短いページでも脚注の線の上を指定した間隔にできる", async t => {
@@ -281,8 +329,13 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "[] ` リンクとコード", "注と区切り線", "ページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "注と区切り線", "ページ番号"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
+  const guides = page.locator("#guides-toggle");
+  assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
+  await guides.click();
+  assert.equal(await guides.getAttribute("aria-pressed"), "false");
+  await guides.click();
   assert.deepEqual(await page.locator("#settings-group-paperGroup .row > label:first-child").allTextContents(), ["大きさ", "印刷", "単位"]);
   assert.deepEqual(await page.locator("#settings-group-bookbinding .row > label:first-child").allTextContents(), ["綴じ方", "表紙", "目次"]);
   const bodyDetails = page.locator("#body-details");
@@ -335,6 +388,18 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     return [parseFloat(style.fontSize), Math.round(parseFloat(style.marginTop))];
   }), [16, 43]);
   await page.keyboard.press("Meta+z");
+  await page.keyboard.press("Meta+z");
+  await page.locator("#template-name").click();
+  const presets = page.locator("#presets .preset");
+  const a5 = presets.filter({ hasText: "和文 Binder A5" });
+  const basic = presets.filter({ hasText: "和文 Basic" });
+  assert.equal(await a5.locator(".template-paper[data-binder]").count(), 1);
+  assert.equal(await basic.locator(".template-paper[data-binder]").count(), 0);
+  await a5.click();
+  for (const [key, value] of Object.entries({ paper: "A5", ts: "yes", binding: "none", mi: "22", mo: "14", mt: "17", mb: "16",
+    size: "9", lh: "175", fn: "7", h1: "16", h2: "11" })) assert.equal(await page.locator("#setting-" + key).inputValue(), value);
+  assert.equal(await page.locator("#templates summary .template-paper[data-binder]").count(), 1);
+  await page.waitForFunction(() => document.querySelector("#pages .page")?.style.getPropertyValue("--paper-width") === "148mm");
   await page.keyboard.press("Meta+z");
   await page.locator("#template-name").click();
   await page.locator("#presets .preset", { hasText: "和文 Basic" }).click();
@@ -897,7 +962,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.waitForFunction(() => document.querySelector("#pages .page")?.style.getPropertyValue("--paper-top") === "30mm");
 
   await page.locator("#template-name").click();
-  assert.equal(await page.locator("#presets .preset").count(), 2);
+  assert.equal(await page.locator("#presets .preset").count(), 3);
   await page.locator("#my-styles").click();
   await page.locator("#save-current-style").click();
   await page.locator("#saved-style-name").fill("手元のスタイル");
@@ -1011,10 +1076,10 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await page.locator("#style-language").inputValue(), "de");
   assert.match(await page.locator("#style-empty").textContent(), /keine Stile für Deutsch/u);
   await page.locator("#style-language").selectOption("");
-  assert.equal(await page.locator("#style-results li").count(), 3);
+  assert.equal(await page.locator("#style-results li").count(), 4);
   page.once("dialog", confirmation => confirmation.accept());
   await page.getByRole("button", { name: "Stil löschen", exact: true }).click();
-  assert.equal(await page.locator("#style-results li").count(), 2);
+  assert.equal(await page.locator("#style-results li").count(), 3);
   await page.locator("#library-dialog [data-dismiss]").click();
 
   await page.evaluate(async () => {

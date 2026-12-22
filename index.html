@@ -72,6 +72,7 @@
   <main id="welcome">
     <div class="welcome-content">
       <h1 class="welcome-title">Polytype<span>.</span></h1>
+      <p class="welcome-tagline" lang="en">Markdown + .ulss → print</p>
       <ul class="welcome-features">
         <li data-text="welcomeMarkdown">Markdown（.md）をレイアウトして PDF にする</li>
         <li data-text="welcomeUlysses">Ulysses のスタイル（.ulss）を見ながら編集する</li>
@@ -106,7 +107,7 @@
           <button class="btn" type="button" id="zoom-fit" data-text="fit" aria-pressed="false">幅に合わせる</button>
         </div>
         <output id="page-count" aria-live="polite"></output>
-        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8v8H8z"/></svg></button>
+        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
         <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="togglePanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
       </div>
       <div class="preview-body">
@@ -159,6 +160,11 @@
       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn" data-text="open">開く</button></div>
     </form>
   </dialog>
+  <section id="page-source-peek" class="document-popover page-source-peek" popover aria-labelledby="page-source-peek-title">
+    <p id="page-source-peek-title"></p>
+    <pre id="page-source-peek-text" tabindex="0"></pre>
+    <button class="btn text-link" id="page-source-peek-open" type="button" aria-haspopup="dialog" data-text="expandPageSource">ページの原文を開く</button>
+  </section>
   <dialog id="source-dialog" aria-labelledby="source-title">
     <h2 id="source-title" data-text="viewSource">ページの原文</h2>
     <pre id="src" tabindex="0"></pre>

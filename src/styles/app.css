@@ -354,6 +354,15 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #reading-mode:disabled { opacity: .5; }
 .document-menu { display: flex; flex-direction: column; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--ui); color: var(--tx-2); }
 .document-menu .btn { min-height: 28px; }
+/* メニューの最初に来るとき（書き出しメニュー）は、上の線と空きを付けない。書き出しメニューは中身が短いので幅も狭く */
+.document-popover > .document-menu:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#export-menu.document-popover { width: 200px; padding: 6px; }
+.page-source-peek.document-popover {
+  inset: var(--peek-top, 8px) auto auto var(--peek-left, 8px);
+  width: min(320px, calc(100vw - 16px));
+  max-height: 40dvh;
+}
+.page-source-peek pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #finished h1 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
 #finished p { max-width: 380px; margin: 0 auto 20px; color: var(--tx-2); }
