@@ -1,0 +1,34 @@
+html:has(> .about-page) { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+.about-page {
+  height: auto;
+  min-height: 100dvh;
+  overflow: auto;
+}
+
+/* The header is the same as on the main screen (app.css). A plain page: UI type, no Markdown marks. */
+.about-page .site-header { justify-content: space-between; }
+.about-page main { flex: 1; display: flex; justify-content: center; padding: 64px 24px 96px; }
+.about-page article { width: 640px; max-width: 100%; font-size: 15px; line-height: 1.9; }
+.about-page h1 { margin: 0; font: 600 32px/1.2 var(--font-display); }
+.about-page h1::before { content: ""; display: block; width: 68px; height: 100px; margin-block-end: 24px; background: url("../images/icon-mark.svg") left center / contain no-repeat; }  /* 枠なし（作者、2026-12-22） */
+.about-page h1 span { color: var(--accent); }
+.about-page h2 { margin: 48px 0 12px; font-size: 17px; line-height: 1.5; }
+.about-subtitle { color: var(--tx-2); margin: 6px 0 32px; }
+.about-page li { margin-block-end: 10px; padding-inline-start: 6px; }
+.about-page li::marker { color: var(--tx-2); }
+.about-page ol { padding-inline-start: 22px; }
+.about-page dl { display: grid; grid-template-columns: minmax(100px, 140px) 1fr; gap: 8px 12px; }
+.about-page dt, .about-coffee { color: var(--tx-2); }
+.about-page dd { margin: 0; }
+.about-page article a {
+  color: var(--accent);
+  text-decoration-thickness: .5px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  text-underline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .about-page main { padding-block-start: 32px; }
+}
+
+/* 寄付の一言は、リンクがなくても「コーヒーを一杯」だけを黄色に（作者、2026-12-22） */
+.about-coffee .coffee-word, .about-coffee a { color: var(--accent); }

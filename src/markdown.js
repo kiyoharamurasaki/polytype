@@ -1,0 +1,283 @@
+import MarkdownIt from "../vendor/markdown-it/markdown-it.mjs";
+import { deflist, emoji, footnote, mark, sub, sup, taskLists, tex } from "../vendor/markdown-it/plugins.mjs";
+import katex from "../vendor/katex/katex.mjs";
+import { softBreak, manuscriptRules, wrapBlockRule, wrapRule } from "./markdown/rules.js";
+import { ulyssesRules } from "./markdown/ulysses.js";
+
+const emojiNames = [
+  "joy", "smile", "grin", "wink", "thinking", "+1", "thumbsup", "clap", "pray", "eyes",
+  "heart", "star", "sparkles", "tada", "fire", "rocket", "bulb", "memo", "book", "books",
+  "pencil2", "bookmark", "paperclip", "printer", "page_facing_up", "warning", "white_check_mark",
+  "x", "question", "coffee", "tea", "sunny", "moon", "cat", "dog", "butterfly",
+];
+
+function validateLink(url) {
+  if (/[\u0000-\u0020\u007F\\]/u.test(url) || url.startsWith("//")) return false;
+  const scheme = /^[a-z][a-z0-9+.-]*:/iu.exec(url);
+  return !scheme || /^(https?|mailto):$/iu.test(scheme[0]);
+}
+
+function noteDefinitions(md) {
+  md.inline.ruler.disable("footnote_inline");
+  wrapBlockRule(md, "footnote_def", definition => (state, start, end, silent) => {
+    const first = state.tokens.length;
+    const matched = definition(state, start, Math.min(end, start + 1), silent);
+    if (matched && !silent) {
+      const definition = state.tokens[first];
+      definition.map = [start, state.line];
+      state.env.noteLines?.set(definition.meta.label, definition.map);
+    }
+    return matched;
+  });
+  md.renderer.rules.footnote_ref = (tokens, index) => {
+    const { key, number, label } = tokens[index].meta;
+    return key ? `<sup data-footnote="${key}">${number}</sup>` : md.utils.escapeHtml(`[^${label}]`);
+  };
+}
+
+function textOnly(renderer, token, options, env) {
+  return renderer.renderInlineAsText(token.children ?? [], options, env);
+}
+
+function configureOutput(md) {
+  const { renderer } = md;
+  renderer.rules.mark_open = renderer.rules.mark_close = () => "";
+  renderer.rules.hr = () => '<div class="paragraph-divider"></div>\n';
+  renderer.rules.fence = (tokens, index) =>
+    `<pre><code>${md.utils.escapeHtml(tokens[index].content)}</code></pre>\n`;
+  renderer.rules.image = (tokens, index, options, env) =>
+    `［画像：${md.utils.escapeHtml(textOnly(renderer, tokens[index], options, env))}］`;
+
+  md.core.ruler.after("github-task-lists", "printable_tasks", state => {
+    for (const token of state.tokens) {
+      const checkbox = token.children?.[0];
+      if (checkbox?.type !== "html_inline" || !checkbox.content.startsWith('<input class="task-list-item-checkbox"')) continue;
+      checkbox.type = "text";
+      checkbox.content = checkbox.content.includes("checked=") ? "☑" : "☐";
+    }
+  });
+}
+
+function createParser(ulysses) {
+  const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+  md.validateLink = validateLink;
+  md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+  md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });
+  md.use(emoji, { enabled: emojiNames, shortcuts: {} });
+  md.use(tex, {
+    render: (code, displayMode) => katex.renderToString(code, {
+      displayMode, throwOnError: false, trust: false, maxExpand: 1000, maxSize: 20,
+    }),
+  });
+  for (const [rule, type] of [["backticks", "code_inline"], ["math_inline_dollar", "math_inline"]]) {
+    wrapRule(md.inline.ruler, rule, parse => (state, silent) => {
+      const start = state.pos;
+      const before = state.tokens.length;
+      const matched = parse(state, silent);
+      const spans = state.env.literalSource === state.src && state.env.literalSpans;
+      if (spans && !silent && matched && state.tokens.length > before && state.tokens.at(-1).type === type) {
+        spans.push([start, state.pos]);
+      }
+      return matched;
+    });
+  }
+  md.use(manuscriptRules, { ulysses });
+  md.use(noteDefinitions);
+  if (ulysses) md.use(ulyssesRules);
+  md.core.ruler.after("inline", "unlinked_images", state => {
+    for (const { children } of state.tokens) {
+      if (!children) continue;
+      for (let i = children.length - 3; i >= 0; i--) {
+        if (children[i].type === "link_open" &&
+            children[i + 1].type === "image" && children[i + 2].type === "link_close") {
+          const image = children[i + 1];
+          image.meta = { inlineOnly: true };
+          children.splice(i, 3, image);
+        }
+      }
+    }
+  });
+  md.use(configureOutput);
+  return md;
+}
+
+const parsers = { ulysses: createParser(true), markdown: createParser(false) };
+function parserFor(mode) {
+  if (mode !== "ulysses" && mode !== "markdown") throw new RangeError("Unknown manuscript mode: " + mode);
+  return parsers[mode];
+}
+
+export function detectManuscriptMode(source) {
+  if (/::|\|\||\+\+|^\s*%%/mu.test(source)) {
+    const flags = {};
+    parsers.ulysses.parse(source, flags);
+    if (flags.ulyssesSyntax) return "ulysses";
+  }
+  const tokens = parsers.markdown.parse(source, {});
+  const lines = source.replace(/\r\n?/gu, "\n").split("\n");
+  const paragraphs = tokens.flatMap((token, index) => token.type === "paragraph_open" && token.level === 0
+    ? [{ lines: token.map, inline: tokens[index + 1].children }] : []);
+  const blankBetween = paragraphs.some((paragraph, index) => index > 0 &&
+    lines.slice(paragraphs[index - 1].lines[1], paragraph.lines[0]).some(line => !line.trim()));
+  if (!blankBetween && paragraphs.some(paragraph => paragraph.inline.some(token => token.type === "softbreak"))) {
+    return "ulysses";
+  }
+  return "markdown";
+}
+
+function extractDefinitions(tokens, md, env) {
+  const definitions = new Map();
+  const start = tokens.findIndex(token => token.type === "footnote_block_open");
+  if (start < 0) return { body: tokens, definitions };
+  for (let i = start + 1; i < tokens.length - 1;) {
+    const open = tokens[i++];
+    const content = [];
+    while (tokens[i].type !== "footnote_close") {
+      if (tokens[i].type !== "footnote_anchor") content.push(tokens[i]);
+      i++;
+    }
+    definitions.set(open.meta.id, md.renderer.render(content, md.options, env));
+    i++;
+  }
+  return { body: tokens.slice(0, start), definitions };
+}
+
+function labelReferences(tokens, definitions, { bookChapter, noteLines }, sourceExcerpt) {
+  const notes = new Map();
+  let section = 0;
+  let numbers = new Map();
+  for (const token of tokens) {
+    if (token.type === "heading_open" && token.tag === "h1" && token.level === 0) {
+      section++;
+      numbers = new Map();
+    }
+    for (const child of token.children ?? []) {
+      if (child.type !== "footnote_ref") continue;
+      const { id, label } = child.meta;
+      if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+      const number = numbers.get(id);
+      const key = (bookChapter ? bookChapter + "-" : "") + section + "-" + number;
+      Object.assign(child.meta, { key, number });
+      const lines = noteLines.get(label);
+      notes.set(key, { number, html: definitions.get(id) ?? "", ...(lines && { sourceText: sourceExcerpt(lines) }) });
+    }
+  }
+  return notes;
+}
+
+function renderBlock(tokens, md, env) {
+  const first = tokens[0];
+  const children = tokens[1]?.children?.filter(token => token.type !== "hidden_comment") ?? [];
+  const caption = env.bookChapter && children[1]?.type === "softbreak" ? children.slice(2) : [];
+  const image = first.type === "paragraph_open" && (children.length === 1 || caption.length) &&
+      children[0].type === "image" && !children[0].meta?.inlineOnly ? children[0] : null;
+  if (image) {
+    const alt = textOnly(md.renderer, image, md.options, env);
+    const title = image.attrGet("title") ?? "";
+    const path = image.attrGet("src");
+    const escape = md.utils.escapeHtml;
+    return {
+      type: "figure", lines: first.map,
+      html: `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>${caption.length ? md.renderer.renderInline(caption, md.options, env) : escape(env.bookChapter ? title : alt || title)}</figcaption></figure>\n`,
+    };
+  }
+  return {
+    type: first.type.replace(/_open$/u, ""),
+    lines: first.map,
+    ...(first.type === "heading_open" && { level: Number(first.tag[1]), markup: first.markup }),
+    html: md.renderer.render(tokens, md.options, env),
+  };
+}
+
+/** Parse manuscript text into top-level blocks and a map of page-local note references. */
+export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExcerpt } = {}) {
+  const md = parserFor(mode);
+  if (!sourceExcerpt) {
+    const lines = source.split(/\r\n?|\n|\u2029/u);
+    sourceExcerpt = ([start, end]) => lines.slice(start, end).join("\n");
+  }
+  const env = { bookChapter, noteLines: new Map() };
+  const { body, definitions } = extractDefinitions(md.parse(source, env), md, env);
+  const notes = labelReferences(body, definitions, env, sourceExcerpt);
+  const blocks = [];
+  for (let start = 0; start < body.length;) {
+    let end = start + 1;
+    let depth = body[start].nesting;
+    while (depth > 0 && end < body.length) depth += body[end++].nesting;
+    const block = renderBlock(body.slice(start, end), md, env);
+    if (block.html) {
+      if (block.lines) block.sourceText = sourceExcerpt(block.lines);
+      blocks.push(block);
+    }
+    start = end;
+  }
+  return { blocks, notes };
+}
+
+const protectedBlocks = new Set([
+  "fence", "code_block", "math_block", "table_open", "blockquote_open",
+  "bullet_list_open", "ordered_list_open", "dl_open", "footnote_reference_open",
+]);
+
+function splitManuscriptLine(md, line) {
+  const breaks = [...line.matchAll(softBreak)];
+  if (!breaks.length) return [line];
+  const literalSpans = [];
+  md.inline.parse(line, md, { literalSource: line, literalSpans }, []);
+  const parts = [];
+  let start = 0;
+  let span = 0;
+  for (const { index } of breaks) {
+    while (literalSpans[span]?.[1] <= index) span++;
+    if (literalSpans[span]?.[0] <= index) continue;
+    parts.push(line.slice(start, index));
+    start = index + 1;
+  }
+  parts.push(line.slice(start));
+  return parts;
+}
+
+/** Prepare a pasted Ulysses manuscript while preserving structural Markdown whitespace. */
+export function normalizeManuscript(source, {
+  mode = "ulysses", removeBlankLines = true, removeFullWidthIndent = true, sourceLines,
+} = {}) {
+  const md = parserFor(mode);
+  const text = source.replace(/\r\n?|\u2029/gu, "\n");
+  const lines = text.split("\n");
+  const tokens = [];
+  md.block.parse(text, md, {}, tokens);
+  const protectedLines = new Set();
+  for (const token of tokens) {
+    if (!token.map || !protectedBlocks.has(token.type)) continue;
+    for (let line = token.map[0]; line < token.map[1]; line++) protectedLines.add(line);
+  }
+
+  let softBreaks = 0;
+  const clean = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (protectedLines.has(i)) {
+      clean.push(line);
+      sourceLines?.push(line);
+      continue;
+    }
+    if (mode === "ulysses" && removeBlankLines && /^[ \t\u3000]*$/u.test(line) &&
+        !protectedLines.has(i - 1) && !protectedLines.has(i + 1)) continue;
+
+    const parts = splitManuscriptLine(md, line);
+    softBreaks += parts.length - 1;
+    for (let j = 0; j < parts.length; j++) {
+      let part = parts[j];
+      if (j > 0 && mode === "markdown") {
+        clean.push("");
+        sourceLines?.push("");
+      }
+      sourceLines?.push(part);
+      if (removeFullWidthIndent) part = part.replace(/^\u3000+/u, "");
+      if (!/ {2,}$/u.test(part)) part = part.replace(/[ \t]+$/u, "");
+      clean.push(part);
+    }
+  }
+  const result = clean.join("\n");
+  return { text: result, changed: result !== source, softBreaks };
+}

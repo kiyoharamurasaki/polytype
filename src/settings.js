@@ -1,0 +1,107 @@
+export const paperSizes = {
+  A3: [297, 420], A4: [210, 297], A5: [148, 210], "B5 (ISO)": [176, 250],
+  "B4 (JIS)": [257, 364], "B5 (JIS)": [182, 257],
+  Letter: [215.9, 279.4], Legal: [215.9, 355.6], "Half Letter": [139.7, 215.9], Tabloid: [279.4, 431.8],
+  Kindle: [107, 142],
+};
+
+export const kindleLayout = { mt: 6, mb: 6, mi: 6, mo: 6, ts: "no", binding: "none" };
+
+export const fonts = {
+  "Hiragino Mincho ProN": [400, 600], "Hiragino Sans": [400, 600],
+  YuMincho: [400, 500, 600], YuGothic: [400, 500, 700], "Noto Serif JP": [400, 600, 700], "Noto Sans JP": [400, 500, 700],
+  Baskerville: [400, 600, 700], Palatino: [400, 700], Georgia: [400, 700],
+  "Times New Roman": [400, 700], "Helvetica Neue": [400, 500, 700], "Avenir Next": [400, 500, 600, 700],
+};
+
+const num = (key, label, value, min, max, step, unit) => ({ key, label, value, min, max, step, unit, type: "number" });
+const choice = (key, label, value, options) => ({ key, label, value, options, type: "select" });
+const color = (key, label, value = "#000000") => ({ key, label, value, type: "color" });
+const yesNo = { yes: "yes", no: "no" };
+const alignments = { left: "left", center: "center", right: "right" };
+export const headingLevels = [1, 2, 3, 4, 5, 6];
+export const headingColors = headingLevels.map(level => "hc" + level);
+
+const headingSizes = [[20, 12, 40, 1], [13, 10, 30, 1], [11, 9, 24, 1],
+  [10.5, 7, 24, .5], [10.5, 7, 24, .5], [10.5, 7, 24, .5]];
+const headingSpacing = [36, 18, 12, 24, 24, 24];
+
+export const groups = [
+  ["paperGroup", [
+    choice("paper", "paper", "A4", Object.fromEntries(Object.keys(paperSizes).map(name => [name, name]))),
+    choice("ts", "sides", "yes", { yes: "duplex", no: "simplex" }),
+    choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
+    choice("binding", "binding", "none", { none: "unbound", file: "holePunch" }),
+  ]],
+  ["margins", [
+    num("mt", "top", 27, 5, 60, 1, "mm"), num("mb", "bottom", 25, 5, 60, 1, "mm"),
+    num("mi", "inside", 37, 5, 60, 1, "mm"), num("mo", "outside", 26, 5, 60, 1, "mm"),
+  ]],
+  ["body", [
+    choice("font", "font", "Hiragino Mincho ProN", null),
+    choice("weight", "weight", "400", null),
+    num("size", "size", 10.5, 7, 16, .5, "pt"), num("lh", "lineHeight", 175, 100, 250, 5, "%"),
+    num("indent", "indent", 1, 0, 3, .5, "em"), num("pgap", "paragraphGap", 0, 0, 24, 1, "pt"),
+    choice("align", "alignment", "justified", { justified: "justify", left: "left" }),
+    choice("hyph", "hyphens", "yes", yesNo),
+  ]],
+  ["titles", [
+    num("h1b", "afterSpace", 8, 0, 40, 1, "pt"), choice("h1a", "alignment", "center", { center: "center", left: "left" }),
+  ]],
+  ["headings", headingLevels.flatMap((level, index) => [
+    num("h" + level, "headingLevel", ...headingSizes[index], "pt"),
+    num("h" + level + "t", "beforeHeading", headingSpacing[index], 0, level === 1 ? 120 : 60, 2, "pt"),
+    color("hc" + level, "colors"),
+  ].map(field => ({ ...field, heading: level })))],
+  ["emphasisQuote", [
+    choice("em", "emphasis", "bold", { bold: "bold", italic: "italic", normal: "normal" }),
+    choice("quote", "quote", "normal", { normal: "normal", italic: "italic" }),
+    choice("qa", "quoteAlign", "inherit", { inherit: "sameAsBody", left: "left" }),
+  ]],
+  ["notes", [
+    num("fn", "size", 8, 6, 12, .5, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
+    num("fnt", "aboveRule", 6, 0, 20, 1, "mm"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
+    num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
+    choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
+  ]],
+  ["colors", [color("tc", "body"), color("ec", "emphasis"), color("qc", "quoteColor"), color("blue", "linksCode")]],
+  ["pageNumber", [
+    choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
+  ]],
+];
+
+export const definitions = new Map(groups.flatMap(([, fields]) => fields.map(field => [field.key, field])));
+export const defaults = Object.freeze(Object.fromEntries([...definitions.values()].map(field => [field.key, field.value])));
+
+export function settingValue(key, value, fallback = defaults[key]) {
+  const field = definitions.get(key);
+  if (!field) return fallback;
+  if (field.type === "number") {
+    if (value == null || String(value).trim() === "") return fallback;
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.min(field.max, Math.max(field.min, number)) : fallback;
+  }
+  if (key === "font") return typeof value === "string" && value.trim() && !/[\u0000-\u001f]/u.test(value) ? value.trim() : fallback;
+  if (key === "weight") return /^(?:[1-9]00)$/u.test(value) ? String(value) : fallback;
+  if (field.type === "color") return /^#[\da-f]{6}$/iu.test(value) ? String(value).toLowerCase() : fallback;
+  return Object.hasOwn(field.options, value) ? value : fallback;
+}
+
+export function restoreSettings(input) {
+  return Object.fromEntries([...definitions.keys()].map(key => {
+    const fallback = headingColors.includes(key) ? settingValue(key, input?.hc) :
+      ["h4", "h5", "h6"].includes(key) ? settingValue(key, settingValue("size", input?.size)) : defaults[key];
+    return [key, settingValue(key, input?.[key], fallback)];
+  }));
+}
+
+export const presets = {
+  binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
+  basic: { name: "basicPreset", description: "basicDescription", settings: { ...defaults, mi: defaults.mo } },
+};
+
+export const languageFonts = { ja: "Hiragino Mincho ProN", en: "Baskerville", de: "Palatino" };
+
+export function paperUnit(name) {
+  return name in { Letter: true, Legal: true, "Half Letter": true, Tabloid: true } ? "in" : "mm";
+}

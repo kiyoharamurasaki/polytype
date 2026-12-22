@@ -1,0 +1,234 @@
+import { splitInsideBlock, splitToFit } from "./split.js";
+import { numberPrintedContents, preparePrintedContents } from "./contents.js";
+
+const sampleFigure = new URL("../../samples/figure-1.svg", import.meta.url);
+const externalImagePath = /^[a-z][a-z0-9+.-]*:|^\/\//iu;
+const renders = new WeakMap();
+const imageURLs = new WeakMap();
+
+function findImage(path, images) {
+  if (path === "sample:figure-1") return sampleFigure.href;
+  if (externalImagePath.test(path)) return null;
+  try {
+    const relative = decodeURIComponent(path).replace(/^\.\//u, "");
+    const file = images.get(relative) ?? images.get(relative.split("/").at(-1));
+    return file instanceof Blob ? file : null;
+  } catch {
+    return null;
+  }
+}
+
+async function loadFigure(figure, images, urls, bundledImages) {
+  const { imagePath, imageAlt, imageTitle } = figure.dataset;
+  const source = bundledImages?.get(imagePath) ?? findImage(imagePath, images);
+  const doc = figure.ownerDocument;
+  if (source) {
+    const image = doc.createElement("img");
+    image.alt = imageAlt || imageTitle;
+    if (imageTitle) image.title = imageTitle;
+    if (typeof source === "string") {
+      image.src = source; // Only bundled figures resolve to URLs.
+    } else {
+      const url = URL.createObjectURL(source);
+      urls.push(url);
+      image.src = url;
+    }
+    try {
+      await image.decode();
+      figure.prepend(image);
+      if (!figure.querySelector("figcaption").textContent) figure.querySelector("figcaption").remove();
+      return;
+    } catch {
+      // A missing or unreadable image doesn't prevent the manuscript from laying out.
+    }
+  }
+  const message = doc.createElement("p");
+  message.textContent = "画像を読み込めません：" + imagePath;
+  figure.prepend(message);
+  if (!externalImagePath.test(imagePath)) figure.dataset.missingLocalImage = "";
+}
+
+function makePage(root, index, options) {
+  const doc = root.ownerDocument;
+  const page = doc.createElement("section");
+  page.className = "page markdown-page";
+  const [top, bottom, inner, outer] = options.margins;
+  const mirrored = options.twoSided && index % 2 === 0;
+  const css = page.style;
+  css.setProperty("--paper-width", options.width + "mm");
+  css.setProperty("--paper-height", options.height + "mm");
+  css.setProperty("--paper-top", top + "mm");
+  css.setProperty("--paper-bottom", bottom + "mm");
+  css.setProperty("--paper-left", (mirrored ? outer : inner) + "mm");
+  css.setProperty("--paper-right", (mirrored ? inner : outer) + "mm");
+  if (options.tocDigits) css.setProperty("--toc-number-width", options.tocDigits + "ch");
+  page.innerHTML = '<div class="ta"><div class="tb"></div><aside class="fn"></aside></div>';
+  root.append(page);
+  return { page, body: page.querySelector(".tb"), notes: page.querySelector(".fn") };
+}
+
+function drawNotes(page, definitions, fitLongNote) {
+  const keys = new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote));
+  const content = [];
+  for (const key of keys) {
+    const definition = definitions.get(key);
+    if (!definition) continue;
+    const note = page.page.ownerDocument.createElement("div");
+    note.className = "footnote";
+    note.innerHTML = `<span>${definition.number}</span><div>${definition.html}</div>`;
+    content.push(note);
+  }
+  page.notes.replaceChildren(...content);
+  if (!fitLongNote) return;
+  page.notes.style.removeProperty("zoom");
+  if (content.length === 1) {
+    const line = parseFloat(getComputedStyle(page.body).lineHeight);
+    const gap = parseFloat(getComputedStyle(page.notes).marginBlockStart);
+    const available = page.body.parentElement.clientHeight - 2 * line - gap;
+    if (available > 0 && page.notes.offsetHeight > available) page.notes.style.zoom = available / page.notes.offsetHeight;
+  }
+}
+
+async function fillPages(root, content, notes, options, isCurrent) {
+  const pages = [];
+  const newPage = () => {
+    const page = makePage(root, pages.length + 1, options);
+    pages.push(page.page);
+    return page;
+  };
+  let page = newPage();
+  const append = element => {
+    page.body.append(element);
+    drawNotes(page, notes, options.fitLongNote);
+    if (page.body.scrollHeight <= page.body.clientHeight + 1) return true;
+    element.remove();
+    drawNotes(page, notes, options.fitLongNote);
+    return false;
+  };
+  let deadline = performance.now() + 25;
+  for (const original of content) {
+    if (performance.now() >= deadline) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (!isCurrent()) return null;
+      deadline = performance.now() + 25;
+    }
+    if (page.page.classList.contains("markdown-page-overflow") ||
+        (original.tagName === "H1" && page.body.childElementCount)) page = newPage();
+    let element = original;
+    while (element && !append(element)) {
+      const fits = candidate => {
+        const fits = append(candidate);
+        if (fits) {
+          candidate.remove();
+          drawNotes(page, notes, options.fitLongNote);
+        }
+        return fits;
+      };
+      const parts = splitToFit(element, fits) ??
+        (!page.body.childElementCount && splitInsideBlock(element, fits));
+      if (parts) {
+        page.body.append(parts[0]);
+        drawNotes(page, notes, options.fitLongNote);
+        element = parts[1];
+        if (element) page = newPage();
+      } else if (page.body.childElementCount) {
+        const last = page.body.lastElementChild;
+        // When possible, keep a section heading with the next block.
+        const carry = page.body.childElementCount > 1 && last.matches("h2, h3, h4, h5, h6") ? last : null;
+        if (carry) {
+          carry.remove();
+          drawNotes(page, notes, options.fitLongNote);
+        }
+        page = newPage();
+        if (carry) page.body.append(carry);
+      } else {
+        // A single indivisible row, figure caption, or note may exceed the paper.
+        // Keep it accessible and mark this page so the caller can report the overflow.
+        page.page.classList.add("markdown-page-overflow");
+        page.body.append(element);
+        drawNotes(page, notes, options.fitLongNote);
+        break;
+      }
+    }
+  }
+  return pages;
+}
+
+function revokeURLs(urls = []) {
+  for (const url of urls) URL.revokeObjectURL(url);
+}
+
+/** Release files associated with a rendered preview when closing it. */
+export function clearMarkdownPages(container) {
+  renders.delete(container);
+  revokeURLs(imageURLs.get(container));
+  imageURLs.delete(container);
+  container.replaceChildren();
+}
+
+/**
+ * Lay out a parsed manuscript. Load src/styles/markdown-preview.css before calling.
+ * images maps manuscript-relative paths to user-supplied File or Blob objects.
+ */
+export async function paginateMarkdown(container, manuscript, {
+  images = new Map(), width = 210, height = 297, margins = [27, 25, 37, 26], twoSided = true,
+} = {}) {
+  const request = {};
+  renders.set(container, request);
+  const doc = container.ownerDocument;
+  const urls = [];
+  const staging = doc.createElement("div");
+  staging.className = "markdown-measuring";
+  const options = { width, height, margins, twoSided, fitLongNote: Boolean(manuscript.bundledImages) };
+  const measurement = makePage(staging, 1, options);
+  const template = doc.createElement("template");
+  const blocks = manuscript.blocks.flatMap((block, index) => {
+    template.innerHTML = block.html;
+    return [...template.content.children].map(element => {
+      element.dataset.sourceBlock = index;
+      return element;
+    });
+  });
+  const { content, hasEntries } = preparePrintedContents(blocks);
+  for (const element of content) {
+    const block = manuscript.blocks[element.dataset.sourceBlock];
+    if (element.matches("p") && element.textContent === block?.sourceText) {
+      element.dataset.sourceStart = 0;
+      element.dataset.sourceEnd = block.sourceText.length;
+    }
+  }
+  measurement.body.append(...content);
+  let installed = false;
+  try {
+    const figures = [...measurement.body.querySelectorAll("figure[data-image-path]")];
+    // Keep remote URLs in manuscript data inert, and finish decoding before measurement.
+    await Promise.all(figures.map(figure => loadFigure(figure, images, urls, manuscript.bundledImages)));
+    if (renders.get(container) !== request) return null;
+    container.append(staging);
+    await doc.fonts.ready;
+    if (renders.get(container) !== request) return null;
+    measurement.page.remove();
+
+    const isCurrent = () => renders.get(container) === request;
+    const attempts = hasEntries ? 3 : 1;
+    if (hasEntries) options.tocDigits = 3;
+    let pages;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      staging.replaceChildren();
+      pages = await fillPages(staging, content, manuscript.notes, options, isCurrent);
+      if (!pages || !isCurrent()) return null;
+      const digits = String(pages.length).length;
+      if (!hasEntries || digits <= options.tocDigits) break;
+      options.tocDigits = digits;
+    }
+    if (hasEntries) numberPrintedContents(pages);
+    container.replaceChildren(...pages);
+    revokeURLs(imageURLs.get(container));
+    imageURLs.set(container, urls);
+    installed = true;
+    return pages;
+  } finally {
+    staging.remove();
+    if (!installed) revokeURLs(urls);
+  }
+}

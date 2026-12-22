@@ -1,0 +1,54 @@
+# Polytype.
+
+Polytype について
+
+Polytype は、ブラウザで動く組版の道具です。Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。
+
+十年ほど Ulysses で書いてきて、その Ulysses が好きだから作りました。Ulysses で書いた原稿を、もっと気持ちよく紙に刷りたくて。
+
+## 使い方
+
+1. **原稿かスタイルを入れる。** .md か .ulss のファイルをドロップするか選ぶか、⌘V で貼り付けます。原稿なのかスタイルなのかは、中身を見て判断します。原稿はお使いのエディタで直し、ここでは開き直すだけです。
+2. **テンプレートを選ぶ。** 刷って綴じるのか、PDF で読むのか。目的に近いものから始めます。.ulss を入れたときは、そのスタイルから始まります。
+3. **調整して、刷る。** 紙の大きさ、余白、文字、色を整えて、印刷するか PDF に。.ulss に書き出せば、Ulysses でも同じ組版で使えます。
+
+## Ulysses のスタイルを持ってくるには
+
+1. Ulysses の 設定 › スタイル でスタイルを選び、「スタイルを書き出す」を押します。
+2. 「Ulysses スタイルパッケージ（.ulstyle）」か「スタイルシートファイル（.ulss）」で保存します。
+3. 保存したファイルを Polytype で開きます。Ulysses の「編集」で開いたコードを、まるごとコピーして貼り付けても読み込めます。
+
+## Ulysses にスタイルを入れるには
+
+1. Polytype の「.ulss を書き出す」でスタイルを保存します。
+2. Mac の Finder で、保存した .ulss ファイルを開きます。
+3. Ulysses の書き出しプレビューで PDF を選び、書き出しスタイルの一覧から追加したスタイルを選びます。
+
+## 原稿はサーバーに送りません
+
+原稿、画像、PDF、設定は、すべてこのブラウザの中だけで扱います。作業を再開できるように原稿と設定をこのブラウザに保存します。
+
+## 謝辞
+
+配色
+: [Flexoki](https://stephango.com/flexoki) （Steph Ango、MIT ライセンス）
+
+見本の文章
+: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/) （いずれも CC0）
+
+Markdown の解釈
+: [markdown-it](https://github.com/markdown-it/markdown-it) （MIT ライセンス）
+
+数式
+: [KaTeX](https://katex.org/) （MIT ライセンス）
+
+Ulysses
+: Polytype は Ulysses の公式の道具ではありません。.ulss の書き方は公開されている資料に沿っています。
+
+## ライセンス
+
+Polytype は [MIT ライセンス](./LICENSE)です。作った人は Kiyohara Murasaki です。
+
+Polytype は無料です。気に入ったら、[コーヒーを一杯](#coffee)。
+
+[特定商取引法に基づく表記](./legal.html)

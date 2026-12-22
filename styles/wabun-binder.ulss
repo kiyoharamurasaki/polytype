@@ -1,0 +1,244 @@
+// @license MIT
+
+// @name 和文 Binder
+
+// @author Kiyohara Murasaki
+
+// @generator Polytype 0.1
+
+// @polytype-paper A4
+
+// @polytype-unit mm
+
+// @polytype-binding none
+
+// @polytype-weight 400
+
+document-settings {
+  two-sided: yes
+  page-binding: left
+  section-break: heading-1
+  footnote-enumeration: per-section
+  footnote-placement: end-of-page
+  footnote-style: decimal
+  page-inset-top: 27mm
+  page-inset-bottom: 25mm
+  page-inset-inner: 37mm
+  page-inset-outer: 26mm
+}
+
+defaults {
+  font-family: "Hiragino Mincho ProN"
+  font-size: 10.5pt
+  text-alignment: justified
+  font-color: #000000
+  line-height: 175%
+  hyphenation: yes
+}
+
+paragraph {
+  first-line-indent: 1em
+}
+
+paragraph + paragraph {
+  margin-top: 0pt
+}
+
+heading-all + paragraph {
+  first-line-indent: 0em
+}
+
+heading-all {
+  line-height: 150%
+  keep-with-following: true
+  text-alignment: left
+}
+
+heading-1 {
+  font-color: #000000
+  font-size: 20pt
+  margin-top: 36pt
+  margin-bottom: 8pt
+  font-weight: bold
+  text-alignment: center
+}
+
+heading-2 {
+  font-color: #000000
+  font-size: 13pt
+  margin-top: 18pt
+  margin-bottom: 13pt
+  font-weight: bold
+}
+
+heading-3 {
+  font-color: #000000
+  font-size: 11pt
+  margin-top: 12pt
+  margin-bottom: 11pt
+  font-weight: bold
+}
+
+heading-4 {
+  font-color: #000000
+  font-size: 10.5pt
+  margin-top: 24pt
+  font-weight: bold
+}
+
+heading-5 {
+  font-color: #000000
+  font-size: 10.5pt
+  margin-top: 24pt
+  font-weight: bold
+}
+
+heading-6 {
+  font-color: #000000
+  font-size: 10.5pt
+  margin-top: 24pt
+  font-weight: bold
+}
+
+area-header {
+  content: none
+}
+
+area-footer {
+  content: page-number
+  bottom-spacing: 12mm
+  text-alignment: center
+}
+
+area-footnotes {
+  font-size: 8pt
+  line-height: 12pt
+  top-spacing: 6mm
+  divider-length: 50mm
+  divider-width: 0.5pt
+  divider-position: left
+  divider-spacing: 4pt
+}
+
+block-all {
+  margin-top: 12pt
+  margin-bottom: 12pt
+  margin-left: 3em
+  margin-right: 3em
+}
+
+block-quote {
+  font-slant: normal
+  font-color: #000000
+}
+
+block-quote paragraph {
+  first-line-indent: 0em
+}
+
+list-all paragraph {
+  first-line-indent: 0em
+}
+
+list-all {
+  margin-left: 3em
+  margin-top: 12pt
+}
+
+list-ordered {
+  enumeration-format: "%d."
+  text-inset: 2.5em
+}
+
+list-unordered {
+  enumeration-format: "-"
+  text-inset: 2em
+}
+
+paragraph-figure {
+  text-alignment: center
+}
+
+paragraph-divider {
+  visibility: hidden
+  page-break: none
+}
+
+$cool-blue = #000000
+
+block-code {
+  font-family: "Menlo"
+  font-color: $cool-blue
+  font-size: 9.5pt
+}
+
+block-code paragraph {
+  first-line-indent: 0em
+  text-alignment: left
+  hyphenation: no
+}
+
+inline-code {
+  font-family: "Menlo"
+  font-color: $cool-blue
+  font-weight: normal
+  font-slant: normal
+}
+
+inline-strong {
+  font-weight: bold
+}
+
+inline-emphasis {
+  font-color: #000000
+  font-weight: bold
+}
+
+inline-citation {
+  font-color: #000000
+  font-weight: bold
+}
+
+inline-link {
+  font-color: $cool-blue
+  underline: single
+  underline-color: $cool-blue
+}
+
+block-quote inline-link {
+  font-color: $cool-blue
+  underline: single
+  underline-color: $cool-blue
+}
+
+block-comment {
+  visibility: hidden
+}
+
+block-raw {
+  visibility: hidden
+}
+
+inline-comment {
+  visibility: hidden
+}
+
+inline-delete {
+  visibility: hidden
+}
+
+inline-raw {
+  visibility: hidden
+}
+
+ulysses-tag {
+  visibility: hidden
+}
+
+inline-link ulysses-tag {
+  visibility: hidden
+}
+
+list-all ulysses-tag {
+  visibility: hidden
+}

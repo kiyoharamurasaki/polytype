@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Polytype 組版画面</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Serif+JP:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:{{ c.bg }}}
+a{color:{{ c.accTx }}}a:hover{color:#E6C04A}
+button,input,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid {{ c.accTx }};outline-offset:1px}
+.sheet p{margin:0}
+input[type=number]{-moz-appearance:textfield}
+*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:4px}
+.pt-in{animation:pt-in .35s ease-out}
+@keyframes pt-in{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){.pt-in{animation:none}}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+</style>
+</helmet>
+<div lang="{{ lang }}" style="--sb: {{ c.sb }}; position: relative; height: 100vh; min-height: 720px; overflow: hidden; background: {{ c.bg }}; color: {{ c.tx }}; font-family: 'Hiragino Sans','Noto Sans JP',sans-serif; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column">
+
+<header style="position: relative; display: flex; align-items: center; gap: 20px; height: 44px; padding: 0 16px; border-bottom: 1px solid {{ c.line }}">
+<h1 style="margin: 0; font-family: 'Hiragino Mincho ProN','Noto Serif JP',serif; font-weight: 600; font-size: 18px"><a href="Main.dc.html" style="color: {{ c.tx }}; text-decoration: none">Polytype<span style="color: {{ c.accTx }}">.</span></a></h1>
+
+<sc-if value="{{ hasDoc }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 2px">
+<button type="button" aria-expanded="{{ docExp }}" onClick="{{ toggleDoc }}" style="height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: {{ docBg }}; color: {{ c.tx }}; cursor: pointer; display: flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="{{ c.tx2 }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path></svg>{{ docName }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="{{ c.tx2 }}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+<button type="button" aria-label="{{ t.reopen }}" title="{{ t.reopen }}" onClick="{{ reload }}" style="width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+</div>
+<sc-if value="{{ docOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="{{ t.doc }}" style="position: absolute; z-index: 20; top: 40px; left: 110px; width: 300px; padding: 8px 12px 14px; border-radius: 8px; background: {{ c.bg }}; box-shadow: 0 0 0 1px {{ c.field }}, 0 16px 32px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px; height: 32px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ c.tx2 }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path></svg><span style="flex: 1">check.md</span><button type="button" onClick="{{ reload }}" title="{{ t.reopen }}" style="height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer">{{ t.reopen }}</button></div>
+<p style="margin: 0 0 6px 22px; color: {{ c.tx2 }}">{{ fileMeta }}</p>
+<div style="display: flex; gap: 12px; margin-left: 22px"><button type="button" style="border: 0; padding: 0; background: transparent; color: {{ c.tx2 }}; cursor: pointer">{{ t.other }}</button><button type="button" style="border: 0; padding: 0; background: transparent; color: {{ c.tx2 }}; cursor: pointer">{{ t.paste }}</button><button type="button" onClick="{{ closeDoc }}" style="border: 0; padding: 0; background: transparent; color: {{ c.tx2 }}; cursor: pointer">{{ t.closeDoc }}</button></div>
+<h2 style="margin: 16px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.checked }}</h2>
+<p style="margin: 0">{{ fixMsg }} <button type="button" onClick="{{ toggleFix }}" style="border: 0; padding: 0; background: transparent; color: {{ c.accTx }}; cursor: pointer">{{ fixBtn }}</button></p>
+<p style="margin: 2px 0 0; color: {{ c.tx2 }}">{{ t.counts }}</p>
+</div>
+</sc-if>
+</sc-if>
+<div style="flex-grow: 1"></div>
+
+<sc-if value="{{ hasDoc }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ openEnd }}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx2 }}; cursor: pointer">{{ t.finish }}</button>
+<button type="button" onClick="{{ openExport }}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx }}; cursor: pointer">{{ t.export }}</button>
+<button type="button" onClick="{{ openPrint }}" disabled="{{ noDoc }}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: {{ c.acc }}; color: #100F0F; font-weight: 700; cursor: pointer; opacity: {{ printOp }}">{{ t.print }}</button>
+</sc-if>
+<button type="button" aria-label="{{ t.theme }}" title="{{ t.theme }}" onClick="{{ toggleTheme }}" style="width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeIcon }}"></path></svg></button>
+<label style="display: flex; align-items: center; gap: 6px; color: {{ c.tx2 }}">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+<select value="{{ lang }}" onChange="{{ setLang }}" aria-label="Language" style="border: 0; background: transparent; color: {{ c.tx2 }}; font-size: 12px; cursor: pointer"><option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option></select>
+</label>
+</header>
+
+<div style="display: flex; flex-grow: 1; min-height: 0">
+<sc-if value="{{ showOutline }}" hint-placeholder-val="{{ false }}">
+<aside aria-label="{{ t.outline }}" style="flex: 0 0 200px; width: 200px; padding: 12px 8px; box-sizing: border-box; background: {{ c.bg }}; overflow-y: auto; min-height: 0">
+<h2 style="margin: 0 0 6px 6px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.outline }}</h2>
+<nav aria-label="見出し" style="display: flex; flex-direction: column">
+<sc-for list="{{ outline }}" as="o" hint-placeholder-count="6">
+<button type="button" onClick="{{ o.pick }}" style="text-align: left; height: 26px; padding: 0 6px 0 {{ o.pad }}; border: 0; border-radius: 4px; background: {{ o.bg }}; color: {{ o.fg }}; cursor: pointer; font-size: 12px">{{ o.t }}</button>
+</sc-for>
+</nav>
+</aside>
+</sc-if>
+
+<main style="flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: {{ c.desk }}">
+<sc-if value="{{ hasDoc }}" hint-placeholder-val="{{ true }}">
+<div class="pt-in" role="toolbar" aria-label="表示" style="display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 10px; color: {{ c.tx2 }}">
+<button type="button" aria-label="{{ t.outline }}" title="{{ t.outline }}" aria-pressed="{{ outlineP }}" onClick="{{ toggleOutline }}" style="width: 28px; height: 26px; margin-right: 6px; border: 0; border-radius: 5px; background: transparent; color: {{ outlineFg }}; cursor: pointer; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+
+<button type="button" aria-label="縮小" onClick="{{ zoomOut }}" style="width: 26px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; font-size: 15px">−</button>
+<span style="min-width: 40px; text-align: center; font-variant-numeric: tabular-nums">{{ zoomPct }}</span>
+<button type="button" aria-label="拡大" onClick="{{ zoomIn }}" style="width: 26px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; font-size: 15px">＋</button>
+<button type="button" onClick="{{ zoomFit }}" style="height: 26px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: {{ fitFg }}; cursor: pointer">{{ t.fit }}</button>
+<button type="button" onClick="{{ zoomReal }}" style="height: 26px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: {{ realFg }}; cursor: pointer">{{ t.real }}</button>
+<div style="flex-grow: 1"></div>
+<span style="font-variant-numeric: tabular-nums; margin-right: 8px">{{ pageInfo }}</span>
+<button type="button" aria-label="{{ t.guides }}" title="{{ t.guides }}" aria-pressed="{{ guideP }}" onClick="{{ toggleGuide }}" style="width: 28px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: {{ guideFg }}; cursor: pointer; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"></rect><path d="M8 7h8v10H8z" stroke-dasharray="2 2"></path></svg></button>
+<button type="button" aria-label="{{ t.panel }}" title="{{ t.panel }}" aria-pressed="{{ panelPressed }}" onClick="{{ togglePanel }}" style="width: 28px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: {{ panelFg }}; cursor: pointer; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg></button>
+</div>
+</sc-if>
+<sc-if value="{{ noDoc }}" hint-placeholder-val="{{ false }}">
+<div class="pt-in" style="flex: 1 1 0; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 32px; box-sizing: border-box">
+<div style="width: max-content; max-width: 100%; display: flex; flex-direction: column">
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: {{ c.tx }}; white-space: nowrap">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{ c.acc }}; flex: none"></span>{{ t.feat1 }}</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{ c.acc }}; flex: none"></span>{{ t.feat2 }}</div>
+</div>
+<div style="margin-top: 24px; padding: 28px 24px; border: 1.5px dashed {{ dropLine }}; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: {{ c.tx2 }}"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M12 12v6m-3-3 3 3 3-3"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 4px; white-space: nowrap">
+<span style="font-size: 13px; color: {{ c.tx }}">{{ t.dropOne }}</span>
+<span style="font-size: 11px; color: {{ c.tx2 }}">{{ t.dropOneSub }}</span>
+</div>
+<button type="button" onClick="{{ loadSample }}" style="height: 30px; padding: 0 18px; border: 0; border-radius: 5px; background: {{ c.acc }}; color: #100F0F; font-weight: 700; cursor: pointer; white-space: nowrap">{{ t.chooseFile }}</button>
+</div>
+<div style="margin-top: 56px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px">
+<span style="color: {{ c.tx2 }}">{{ t.plTitle }}</span>
+<sc-for list="{{ books }}" as="bk" hint-placeholder-count="2"><button type="button" onClick="{{ bk.pick }}" style="height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: {{ c.tx2 }}; text-decoration: underline; cursor: pointer; white-space: nowrap; font-size: 11px">{{ bk.label }}</button></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isEnded }}" hint-placeholder-val="{{ false }}">
+<div class="pt-in" style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{ c.tx2 }}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 3 3 5-6"></path></svg>
+<h2 style="margin: 0; font-size: 16px; font-weight: 600; color: {{ c.tx }}">{{ t.endTitle }}</h2>
+<p style="margin: 0; max-width: 380px; color: {{ c.tx2 }}">{{ endBody }}</p>
+<button type="button" onClick="{{ restart }}" style="margin-top: 6px; height: 30px; padding: 0 16px; border: 0; border-radius: 5px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer">{{ t.restart }}</button>
+</div>
+</sc-if>
+<sc-if value="{{ hasDoc }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 0; min-height: 0; padding: 32px 24px 48px; overflow: auto">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 40px; zoom: {{ zoom }}">
+<div id="sp-1" style="display: flex; align-items: flex-start">
+<div aria-hidden="true" style="width: {{ pw }}"></div>
+<div style="box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 18px 40px rgba(0,0,0,.5)">
+<div class="sheet" aria-label="1ページ" role="img" style="position: relative; width: {{ pw }}; height: {{ ph }}; background: #fff; color: {{ tc }}; font-family: {{ family }}; font-weight: {{ weight }}; overflow: hidden">
+<sc-if value="{{ showBind }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole1 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole2 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 54px; border-right: 1px dashed rgba(67,133,190,.7); background: repeating-linear-gradient(135deg, rgba(67,133,190,.22) 0 1px, transparent 1px 7px); opacity: {{ hatch }}"></span>
+</sc-if>
+<sc-if value="{{ guide }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; outline: 1px dashed rgba(32,94,166,.35)"></span>
+</sc-if>
+<div style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; font-size: {{ fs }}; line-height: {{ lh }}; text-align: {{ align }}; hyphens: auto; overflow: hidden">
+<p style="font-weight: 700; font-size: {{ fsT1 }}; text-align: center; margin: 3em 0 .6em">{{ x.k0 }}</p>
+<p style="text-align: center; margin-bottom: 3em">{{ x.k1 }}</p>
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 0 0 .7em">{{ x.k2 }}</p>
+<p>{{ x.k3 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k4 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k5 }}</p>
+<p style="font-weight: 700; margin: 1.4em 0 .5em">{{ x.k6 }}</p>
+<p><b>{{ x.k7 }}</b>{{ x.k8 }}<em style="font-style: normal; font-weight: 700">{{ x.k9 }}</em>{{ x.k10 }}<s>{{ x.k11 }}</s>{{ x.k12 }}<sub>2</sub>{{ x.k13 }}<sup>2</sup>{{ x.k10 }}<span style="color: {{ lc }}; font-family: Menlo,monospace">inline code</span>{{ x.k10 }}<span style="color: {{ lc }}; text-decoration: underline">{{ x.k14 }}</span>{{ x.k15 }}</p>
+</div>
+<p style="position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: {{ fs }}">1</p>
+</div>
+</div>
+</div>
+<div id="sp-2" style="display: flex; align-items: flex-start; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 18px 40px rgba(0,0,0,.5)">
+<div class="sheet" aria-label="2ページ" role="img" style="position: relative; width: {{ pw }}; height: {{ ph }}; background: #fff; color: {{ tc }}; font-family: {{ family }}; font-weight: {{ weight }}; overflow: hidden">
+<sc-if value="{{ showBind }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; right: 17px; top: {{ hole1 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; right: 17px; top: {{ hole2 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 54px; border-left: 1px dashed rgba(67,133,190,.7); background: repeating-linear-gradient(135deg, rgba(67,133,190,.22) 0 1px, transparent 1px 7px); opacity: {{ hatch }}"></span>
+</sc-if>
+<sc-if value="{{ guide }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ moPx }}; right: {{ miPx }}; outline: 1px dashed rgba(32,94,166,.35)"></span>
+</sc-if>
+<div style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ moPx }}; right: {{ miPx }}; font-size: {{ fs }}; line-height: {{ lh }}; text-align: {{ align }}; hyphens: auto; overflow: hidden">
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 0 0 .7em">{{ x.k16 }}</p>
+<p>{{ x.k17 }}</p>
+<div style="margin: 1em 0 1em 3em">
+<p>{{ x.k18 }}</p>
+<p>{{ x.k19 }}</p>
+<p>{{ x.k20 }}</p>
+</div>
+<p style="text-indent: {{ ind }}">{{ x.k21 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k22 }}</p>
+<div style="margin: .8em 0 .8em 2.5em">
+<p>{{ x.k23 }}</p><p style="padding-left: 1.5em">{{ x.k24 }}</p><p style="padding-left: 1.5em">{{ x.k25 }}</p><p>{{ x.k26 }}</p><p>{{ x.k27 }}</p>
+</div>
+<p style="text-indent: {{ ind }}">{{ x.k28 }}</p>
+<div style="margin: .8em 0 .8em 2.5em">
+<p>{{ x.k29 }}</p><p>{{ x.k30 }}</p><p>{{ x.k31 }}</p>
+</div>
+<p style="font-weight: 700; margin-top: .6em">{{ x.k32 }}</p>
+<p style="padding-left: 2em">{{ x.k33 }}</p>
+<p style="font-weight: 700">{{ x.k34 }}</p>
+<p style="padding-left: 2em">{{ x.k35 }}</p>
+</div>
+<p style="position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: {{ fs }}">2</p>
+</div>
+
+<div class="sheet" aria-label="3ページ" role="img" style="position: relative; width: {{ pw }}; height: {{ ph }}; background: #fff; color: {{ tc }}; font-family: {{ family }}; font-weight: {{ weight }}; overflow: hidden; border-left: 1px solid #E5E5E5">
+<sc-if value="{{ showBind }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole1 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole2 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 54px; border-right: 1px dashed rgba(67,133,190,.7); background: repeating-linear-gradient(135deg, rgba(67,133,190,.22) 0 1px, transparent 1px 7px); opacity: {{ hatch }}"></span>
+</sc-if>
+<sc-if value="{{ guide }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; outline: 1px dashed rgba(32,94,166,.35)"></span>
+</sc-if>
+<div style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; font-size: {{ fs }}; line-height: {{ lh }}; text-align: {{ align }}; hyphens: auto; overflow: hidden; display: flex; flex-direction: column">
+<div style="flex-grow: 1; overflow: hidden">
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 0 0 .7em">{{ x.k36 }}</p>
+<p>{{ x.k37 }}</p>
+<table style="width: 100%; margin: 1.2em 0; border-collapse: collapse; border-top: .8px solid {{ tc }}; border-bottom: .8px solid {{ tc }}; font-size: {{ fsT }}; line-height: 1.6">
+<thead><tr><th style="text-align: left; padding: 2px 4px; border-bottom: .5px solid {{ tc }}">{{ x.k38 }}</th><th style="text-align: center; padding: 2px 4px; border-bottom: .5px solid {{ tc }}">{{ x.k39 }}</th><th style="text-align: right; padding: 2px 4px; border-bottom: .5px solid {{ tc }}">{{ x.k40 }}</th></tr></thead>
+<tbody>
+<tr><td style="padding: 1px 4px">{{ x.k41 }}</td><td style="text-align: center">{{ paperTxt }}</td><td style="text-align: right">—</td></tr>
+<tr><td style="padding: 1px 4px">{{ x.k42 }}</td><td style="text-align: center">{{ sizeTxt }}</td><td style="text-align: right">pt</td></tr>
+<tr><td style="padding: 1px 4px">{{ x.k43 }}</td><td style="text-align: center">{{ lhTxt }}</td><td style="text-align: right">%</td></tr>
+<tr><td style="padding: 1px 4px">{{ x.k44 }}</td><td style="text-align: center">{{ miTxt }}</td><td style="text-align: right">mm</td></tr>
+</tbody>
+</table>
+<p style="text-indent: {{ ind }}">{{ x.k45 }}</p>
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 1.4em 0 .7em">{{ x.k46 }}</p>
+<p>{{ x.k47 }}<span style="color: {{ lc }}; text-decoration: underline">{{ x.k14 }}</span>{{ x.k48 }}<span style="color: {{ lc }}; font-family: Menlo,monospace">code</span>{{ x.k49 }}</p>
+<p style="margin: 1em 0 1em 3em; color: {{ lc }}; font-family: Menlo,monospace; font-size: {{ fsT }}; line-height: 1.5; white-space: pre; text-align: left">paragraph {
+	first-line-indent:	1em
+}</p>
+<p style="text-indent: {{ ind }}">{{ x.k50 }}<sup style="font-size: .6em">1</sup></p>
+</div>
+<div style="flex: none; font-size: {{ fsN }}; line-height: 1.5; text-align: left; padding-top: 4px">
+<div style="width: {{ ruleLen }}; border-top: {{ ruleT }} solid {{ tc }}; margin-bottom: 3px"></div>
+<p>{{ x.k51 }}</p>
+</div>
+</div>
+<p style="position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: {{ fs }}">3</p>
+</div>
+</div>
+<div id="sp-4" style="display: flex; align-items: flex-start; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 18px 40px rgba(0,0,0,.5)">
+<div class="sheet" aria-label="4ページ" role="img" style="position: relative; width: {{ pw }}; height: {{ ph }}; background: #fff; color: {{ tc }}; font-family: {{ family }}; font-weight: {{ weight }}; overflow: hidden">
+<sc-if value="{{ showBind }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; right: 17px; top: {{ hole1 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; right: 17px; top: {{ hole2 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 54px; border-left: 1px dashed rgba(67,133,190,.7); background: repeating-linear-gradient(135deg, rgba(67,133,190,.22) 0 1px, transparent 1px 7px); opacity: {{ hatch }}"></span>
+</sc-if>
+<sc-if value="{{ guide }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ moPx }}; right: {{ miPx }}; outline: 1px dashed rgba(32,94,166,.35)"></span>
+</sc-if>
+<div style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ moPx }}; right: {{ miPx }}; font-size: {{ fs }}; line-height: {{ lh }}; text-align: {{ align }}; hyphens: auto; overflow: hidden">
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 0 0 .7em">{{ x.k52 }}</p>
+<p>{{ x.k53 }}<i>s</i>{{ x.k54 }}<i>r</i>{{ x.k55 }}<i>s</i> × <i>r</i>{{ x.k56 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k57 }}</p>
+<p style="text-align: center; margin: 1em 0; font-family: 'Times New Roman',serif; font-size: 1.15em"><i>n</i> = ⌊ (<i>W</i> − (<i>m</i><sub>in</sub> + <i>m</i><sub>out</sub>)) / <i>s</i> ⌋</p>
+<p style="text-indent: {{ ind }}">{{ x.k58 }}</p>
+</div>
+<p style="position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: {{ fs }}">4</p>
+</div>
+<div class="sheet" aria-label="5ページ" role="img" style="position: relative; width: {{ pw }}; height: {{ ph }}; background: #fff; color: {{ tc }}; font-family: {{ family }}; font-weight: {{ weight }}; overflow: hidden; border-left: 1px solid #E5E5E5">
+<sc-if value="{{ showBind }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole1 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 17px; top: {{ hole2 }}; width: 14px; height: 14px; border-radius: 50%; background: #CECDC3"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 54px; border-right: 1px dashed rgba(67,133,190,.7); background: repeating-linear-gradient(135deg, rgba(67,133,190,.22) 0 1px, transparent 1px 7px); opacity: {{ hatch }}"></span>
+</sc-if>
+<sc-if value="{{ guide }}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; outline: 1px dashed rgba(32,94,166,.35)"></span>
+</sc-if>
+<div style="position: absolute; top: {{ mtPx }}; bottom: {{ mbPx }}; left: {{ mi3 }}; right: {{ mo3 }}; font-size: {{ fs }}; line-height: {{ lh }}; text-align: {{ align }}; hyphens: auto; overflow: hidden">
+<p style="font-weight: 700; font-size: {{ fsH }}; margin: 0 0 .7em">{{ x.k59 }}</p>
+<p>{{ x.k60 }}</p>
+<div aria-hidden="true" style="margin: 1em auto .4em; width: 80%; aspect-ratio: 440 / 250; border: .5px solid #B7B5AC; display: grid; grid-template-columns: 1fr 1fr; gap: 8%; padding: 4%; box-sizing: border-box"><span style="background: #E6E4D9"></span><span style="background: #E6E4D9"></span></div>
+<p style="text-align: center; font-size: {{ fsT }}; margin-bottom: 1em">{{ x.k61 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k62 }}</p>
+<p style="text-indent: {{ ind }}">{{ x.k63 }}</p>
+</div>
+<p style="position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; font-size: {{ fs }}">5</p>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ hasDoc }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="{{ t.pagesNav }}" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; height: 40px; border-top: 1px solid {{ c.line }}; background: {{ c.desk }}">
+<a href="{{ prevHref }}" onClick="{{ goPrev }}" aria-label="{{ t.prev }}" style="width: 28px; height: 26px; border-radius: 5px; display: grid; place-items: center; color: {{ c.tx2 }}; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+<sc-for list="{{ spreads }}" as="sp" hint-placeholder-count="3">
+<a href="{{ sp.href }}" onClick="{{ sp.pick }}" aria-current="{{ sp.cur }}" style="min-width: 44px; height: 26px; padding: 0 8px; border-radius: 5px; display: grid; place-items: center; background: {{ sp.bg }}; color: {{ sp.fg }}; text-decoration: none; font-variant-numeric: tabular-nums">{{ sp.label }}</a>
+</sc-for>
+<a href="{{ nextHref }}" onClick="{{ goNext }}" aria-label="{{ t.next }}" style="width: 28px; height: 26px; border-radius: 5px; display: grid; place-items: center; color: {{ c.tx2 }}; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+</nav>
+</sc-if>
+</main>
+
+<sc-if value="{{ showPanel }}" hint-placeholder-val="{{ true }}">
+<aside class="pt-in" style="flex: 0 0 312px; width: 312px; background: {{ c.bg }}; display: flex; flex-direction: column; overflow-y: auto; min-height: 0">
+
+<div style="padding: 8px 12px 24px; display: flex; flex-direction: column">
+<button type="button" aria-expanded="{{ tplExp }}" onClick="{{ toggleTpl }}" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 6px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer; text-align: left">
+<span style="flex: none; position: relative; width: {{ curThumb.w }}; height: {{ curThumb.h }}; background: #fff"><span style="position: absolute; top: {{ curThumb.t }}; bottom: {{ curThumb.b }}; left: {{ curThumb.l }}; right: {{ curThumb.r }}; background: repeating-linear-gradient(to bottom, #B7B5AC 0 1px, transparent 1px 2.4px)"></span></span>
+<span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><span style="font-size: 11px; color: {{ c.tx2 }}">{{ t.template }}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ curName }}</span></span>
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{ c.tx2 }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{ tplRot }}"><path d="m6 9 6 6 6-6"></path></svg>
+</button>
+<sc-if value="{{ tplOpen }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 6px; padding-bottom: 8px; border-bottom: 1px solid {{ c.line }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{ templates }}" as="m" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{ m.checked }}" onClick="{{ m.pick }}" style="padding: 10px 8px; border: 0; border-radius: 6px; background: {{ m.bg }}; color: {{ c.tx }}; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<span style="display: flex; align-items: center; justify-content: center; height: 70px"><span style="position: relative; width: {{ m.w }}; height: {{ m.h }}; background: #fff; box-shadow: {{ m.ring }}"><span style="position: absolute; top: {{ m.t }}; bottom: {{ m.b }}; left: {{ m.l }}; right: {{ m.r }}; background: repeating-linear-gradient(to bottom, {{ m.ink }} 0 1px, transparent 1px {{ m.step }})"></span></span></span>
+<span style="font-size: 12px">{{ m.label }}</span>
+<span style="font-size: 11px; line-height: 1.4; color: {{ c.tx2 }}">{{ m.note }}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid {{ c.line }}; padding-top: 6px">
+<button type="button" style="height: 28px; border: 0; padding: 0 4px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; text-align: left">{{ t.importUlss }}</button>
+<button type="button" style="height: 28px; border: 0; padding: 0 4px; background: transparent; color: {{ c.tx2 }}; cursor: pointer; text-align: left">{{ t.gallery }}</button>
+</div>
+</div>
+</sc-if>
+
+
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.paper }}</h2>
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.size }}</span><select value="{{ paper }}" onChange="{{ setPaper }}" style="flex: 1; min-width: 0; height: 22px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; padding: 0 4px"><optgroup label="ISO"><option value="A3">A3</option><option value="A4">A4</option><option value="A5">A5</option><option value="B5iso">B5（ISO）</option></optgroup><optgroup label="{{ t.jis }}"><option value="B4">B4（JIS）</option><option value="B5">B5（JIS）</option></optgroup><optgroup label="{{ t.na }}"><option value="Letter">Letter</option><option value="Legal">Legal</option><option value="Half">Half Letter</option><option value="Tabloid">Tabloid</option></optgroup></select></label>
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.sides }}</span><select value="{{ sides }}" onChange="{{ setSides }}" style="flex: 1; min-width: 0; height: 22px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; padding: 0 4px"><option value="2">{{ t.duplex }}</option><option value="1">{{ t.simplex }}</option></select></label>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.unit }}</span><span role="radiogroup" aria-label="{{ t.unit }}" style="flex: 1; min-width: 0; display: flex; padding: 1px; border-radius: 4px; background: {{ c.field }}"><button type="button" role="radio" aria-checked="{{ units0.checked }}" onClick="{{ units0.pick }}" style="flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ units0.bg }}; color: {{ units0.fg }}; cursor: pointer; font-size: 12px; white-space: nowrap">{{ units0.label }}</button><button type="button" role="radio" aria-checked="{{ units1.checked }}" onClick="{{ units1.pick }}" style="flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ units1.bg }}; color: {{ units1.fg }}; cursor: pointer; font-size: 12px; white-space: nowrap">{{ units1.label }}</button></span></div>
+
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.margins }}</h2>
+<sc-for list="{{ marginFields }}" as="f" hint-placeholder-count="4">
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ f.label }}</span><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px"><input type="number" step="{{ f.step }}" value="{{ f.value }}" onChange="{{ f.set }}" onFocus="{{ f.focus }}" onBlur="{{ f.blur }}" style="flex: 1; min-width: 0; height: 22px; box-sizing: border-box; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; text-align: right; padding: 0 6px; font-variant-numeric: tabular-nums"><span style="min-width: 24px; color: {{ c.tx2 }}; white-space: nowrap">{{ f.unit }}</span><span style="display: flex; flex-direction: column; gap: 1px"><button type="button" aria-label="{{ f.upL }}" onClick="{{ f.up }}" style="width: 18px; height: 11px; border: 0; border-radius: 3px 3px 0 0; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 5 4 2l3 3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button><button type="button" aria-label="{{ f.downL }}" onClick="{{ f.down }}" style="width: 18px; height: 11px; border: 0; border-radius: 0 0 3px 3px; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button></span></span></label>
+</sc-for>
+
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.body }}</h2>
+<label style="display: flex; align-items: center; gap: 6px; min-height: 30px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.font }}</span><select value="{{ font }}" onChange="{{ setFont }}" style="flex: 1; min-width: 0; height: 24px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; padding: 0 4px; font-family: {{ family }}; font-weight: {{ weight }}"><sc-for list="{{ fonts }}" as="fo" hint-placeholder-count="6"><option value="{{ fo.v }}" style="font-family: {{ fo.fam }}">{{ fo.label }}</option></sc-for></select></label>
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.weight }}</span><select value="{{ weightKey }}" onChange="{{ setWeight }}" style="flex: 1; min-width: 0; height: 22px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; padding: 0 4px"><sc-for list="{{ weights }}" as="w" hint-placeholder-count="2"><option value="{{ w.v }}">{{ w.label }}</option></sc-for></select></label>
+<sc-for list="{{ bodyFields }}" as="f" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ f.label }}</span><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px"><input type="number" step="{{ f.step }}" value="{{ f.value }}" onChange="{{ f.set }}" onFocus="{{ f.focus }}" onBlur="{{ f.blur }}" style="flex: 1; min-width: 0; height: 22px; box-sizing: border-box; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; text-align: right; padding: 0 6px; font-variant-numeric: tabular-nums"><span style="min-width: 24px; color: {{ c.tx2 }}; white-space: nowrap">{{ f.unit }}</span><span style="display: flex; flex-direction: column; gap: 1px"><button type="button" aria-label="{{ f.upL }}" onClick="{{ f.up }}" style="width: 18px; height: 11px; border: 0; border-radius: 3px 3px 0 0; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 5 4 2l3 3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button><button type="button" aria-label="{{ f.downL }}" onClick="{{ f.down }}" style="width: 18px; height: 11px; border: 0; border-radius: 0 0 3px 3px; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button></span></span></label>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.alignL }}</span><span role="radiogroup" aria-label="{{ t.alignL }}" style="flex: 1; min-width: 0; display: flex; padding: 1px; border-radius: 4px; background: {{ c.field }}"><button type="button" role="radio" aria-label="{{ aligns0.label }}" title="{{ aligns0.label }}" aria-checked="{{ aligns0.checked }}" onClick="{{ aligns0.pick }}" style="display: grid; place-items: center; flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ aligns0.bg }}; color: {{ aligns0.fg }}; cursor: pointer; font-size: 12px; white-space: nowrap; padding: 0 4px"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 2h14M1 5.5h14M1 9h14M1 12.5h9" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button><button type="button" role="radio" aria-label="{{ aligns1.label }}" title="{{ aligns1.label }}" aria-checked="{{ aligns1.checked }}" onClick="{{ aligns1.pick }}" style="display: grid; place-items: center; flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ aligns1.bg }}; color: {{ aligns1.fg }}; cursor: pointer; font-size: 12px; white-space: nowrap; padding: 0 4px"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M1 2h13M1 5.5h9M1 9h12M1 12.5h7" stroke="currentColor" stroke-width="1.4" fill="none"></path></svg></button></span></div>
+
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.headings }}</h2>
+<sc-for list="{{ headFields }}" as="f" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ f.label }}</span><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px"><input type="number" step="{{ f.step }}" value="{{ f.value }}" onChange="{{ f.set }}" onFocus="{{ f.focus }}" onBlur="{{ f.blur }}" style="flex: 1; min-width: 0; height: 22px; box-sizing: border-box; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; text-align: right; padding: 0 6px; font-variant-numeric: tabular-nums"><span style="min-width: 24px; color: {{ c.tx2 }}; white-space: nowrap">{{ f.unit }}</span><span style="display: flex; flex-direction: column; gap: 1px"><button type="button" aria-label="{{ f.upL }}" onClick="{{ f.up }}" style="width: 18px; height: 11px; border: 0; border-radius: 3px 3px 0 0; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 5 4 2l3 3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button><button type="button" aria-label="{{ f.downL }}" onClick="{{ f.down }}" style="width: 18px; height: 11px; border: 0; border-radius: 0 0 3px 3px; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button></span></span></label>
+</sc-for>
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.notes }}</h2>
+<sc-for list="{{ noteFields }}" as="f" hint-placeholder-count="3">
+<label style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ f.label }}</span><span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px"><input type="number" step="{{ f.step }}" value="{{ f.value }}" onChange="{{ f.set }}" onFocus="{{ f.focus }}" onBlur="{{ f.blur }}" style="flex: 1; min-width: 0; height: 22px; box-sizing: border-box; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; text-align: right; padding: 0 6px; font-variant-numeric: tabular-nums"><span style="min-width: 24px; color: {{ c.tx2 }}; white-space: nowrap">{{ f.unit }}</span><span style="display: flex; flex-direction: column; gap: 1px"><button type="button" aria-label="{{ f.upL }}" onClick="{{ f.up }}" style="width: 18px; height: 11px; border: 0; border-radius: 3px 3px 0 0; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 5 4 2l3 3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button><button type="button" aria-label="{{ f.downL }}" onClick="{{ f.down }}" style="width: 18px; height: 11px; border: 0; border-radius: 0 0 3px 3px; padding: 0; background: {{ c.field }}; color: {{ c.tx2 }}; cursor: pointer; display: grid; place-items: center"><svg width="8" height="6" viewBox="0 0 8 6" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></button></span></span></label>
+</sc-for>
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.color }}</h2>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.text }}</span><span style="display: flex; gap: 2px"><sc-for list="{{ textSw }}" as="s" hint-placeholder-count="2"><button type="button" aria-label="{{ s.name }}" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="width: 22px; height: 22px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center"><span style="width: 14px; height: 14px; border-radius: 50%; background: {{ s.c }}; box-shadow: {{ s.ring }}"></span></button></sc-for></span></div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.link }}</span><span style="display: flex; gap: 2px"><sc-for list="{{ linkSw }}" as="s" hint-placeholder-count="4"><button type="button" aria-label="{{ s.name }}" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="width: 22px; height: 22px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center"><span style="width: 14px; height: 14px; border-radius: 50%; background: {{ s.c }}; box-shadow: {{ s.ring }}"></span></button></sc-for></span></div>
+
+<h2 style="margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: {{ c.tx2 }}">{{ t.binding }}</h2>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 28px"><span style="flex: 0 0 116px; min-width: 0; color: {{ c.tx2 }}; line-height: 1.25; hyphens: manual; overflow-wrap: break-word">{{ t.bindL }}</span><select value="{{ bind }}" onChange="{{ setBind }}" style="flex: 1; min-width: 0; height: 22px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px; padding: 0 4px"><option value="none">{{ t.noBind }}</option><option value="file">{{ t.fileBind }}</option></select></div>
+
+</div>
+</aside>
+</sc-if>
+</div>
+
+<footer style="display: flex; align-items: center; gap: 16px; height: 28px; padding: 0 16px; border-top: 1px solid {{ c.line }}; font-size: 11px; color: {{ c.tx2 }}">
+<span>{{ t.privacy }} <a href="https://github.com/OWNER/polytype" style="color: {{ c.tx2 }}">{{ t.source }}</a></span>
+<div style="flex-grow: 1"></div>
+<a href="About.dc.html" style="color: {{ c.tx2 }}">{{ t.navAbout }}</a>
+</footer>
+<sc-if value="{{ isExport }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.45); display: grid; place-items: center">
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-export" style="width: 360px; padding: 18px 20px; border-radius: 10px; background: {{ c.bg }}; box-shadow: 0 0 0 1px {{ c.field }}, 0 24px 48px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 10px">
+<h2 id="dlg-export" style="margin: 0 0 4px; font-size: 13px; font-weight: 700">{{ t.exportTitle }}</h2>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 12px">{{ t.styleName }}<input value="{{ styleName }}" onChange="{{ setStyleName }}" style="width: 200px; height: 26px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px"></label>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 12px">{{ t.author }}<input value="" placeholder="{{ t.optional }}" style="width: 200px; height: 26px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px"></label>
+<p style="margin: 0; color: {{ c.tx2 }}">{{ t.fileName }}：<span style="font-family: Menlo,monospace; color: {{ c.tx }}">{{ fileSlug }}</span></p>
+<p style="margin: 0; color: {{ c.tx2 }}">{{ t.exportNote }}</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px">
+<button type="button" onClick="{{ closeDialog }}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer">{{ t.cancel }}</button>
+<button type="button" onClick="{{ closeDialog }}" style="height: 28px; padding: 0 14px; border: 0; border-radius: 5px; background: {{ c.acc }}; color: #100F0F; font-weight: 700; cursor: pointer">{{ t.doExport }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isEndDlg }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.45); display: grid; place-items: center">
+<div role="alertdialog" aria-modal="true" aria-labelledby="dlg-end" style="width: 380px; padding: 18px 20px; border-radius: 10px; background: {{ c.bg }}; box-shadow: 0 0 0 1px {{ c.field }}, 0 24px 48px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 10px">
+<h2 id="dlg-end" style="margin: 0 0 4px; font-size: 13px; font-weight: 700">{{ t.endDlgTitle }}</h2>
+<p style="margin: 0; color: {{ c.tx2 }}">{{ t.endDlgBody }}</p>
+<p style="margin: 0">{{ t.endDoc }}</p>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 26px"><input type="checkbox" checked="{{ wipeStyle }}" onChange="{{ toggleWipeStyle }}" style="width: 15px; height: 15px; accent-color: {{ c.accTx }}">{{ t.endStyle }}</label>
+<p style="margin: 0; font-size: 11px; color: {{ c.tx2 }}">{{ t.endNote }}</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px">
+<button type="button" onClick="{{ closeDialog }}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer">{{ t.cancel }}</button>
+<button type="button" onClick="{{ doEnd }}" style="height: 28px; padding: 0 14px; border: 0; border-radius: 5px; background: {{ c.danger }}; color: #FFFCF0; font-weight: 700; cursor: pointer">{{ t.endDo }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isPrint }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.45); display: grid; place-items: center">
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-print" style="width: 380px; padding: 18px 20px; border-radius: 10px; background: {{ c.bg }}; box-shadow: 0 0 0 1px {{ c.field }}, 0 24px 48px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 10px">
+<h2 id="dlg-print" style="margin: 0 0 4px; font-size: 13px; font-weight: 700">{{ t.printTitle }}</h2>
+<p style="margin: 0">{{ printSummary }}</p>
+<div style="display: flex; align-items: center; justify-content: space-between">{{ t.range }}<span role="radiogroup" aria-label="{{ t.range }}" style="display: flex; width: 200px; padding: 1px; border-radius: 4px; background: {{ c.field }}"><button type="button" role="radio" aria-checked="{{ ranges0.checked }}" onClick="{{ ranges0.pick }}" style="flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ ranges0.bg }}; color: {{ ranges0.fg }}; cursor: pointer; font-size: 12px">{{ ranges0.label }}</button><button type="button" role="radio" aria-checked="{{ ranges1.checked }}" onClick="{{ ranges1.pick }}" style="flex: 1; height: 22px; border: 0; border-radius: 3px; background: {{ ranges1.bg }}; color: {{ ranges1.fg }}; cursor: pointer; font-size: 12px">{{ ranges1.label }}</button></span></div>
+<sc-if value="{{ rangePages }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; align-items: center; justify-content: space-between">{{ t.pagesSel }}<input value="2-3" style="width: 200px; height: 26px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: {{ c.field }}; color: {{ c.tx }}; font-size: 12px"></label>
+</sc-if>
+<ul style="margin: 4px 0 0; padding-left: 1.2em; color: {{ c.tx2 }}; display: flex; flex-direction: column; gap: 4px">
+<li>{{ t.printNote1 }}</li>
+<li>{{ duplexNote }}</li>
+<li>{{ t.printNote3 }}</li>
+</ul>
+<div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px">
+<button type="button" onClick="{{ closeDialog }}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 5px; background: {{ c.field }}; color: {{ c.tx }}; cursor: pointer">{{ t.cancel }}</button>
+<button type="button" onClick="{{ closeDialog }}" style="height: 28px; padding: 0 14px; border: 0; border-radius: 5px; background: {{ c.acc }}; color: #100F0F; font-weight: 700; cursor: pointer">{{ t.doPrint }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":null},"lang":{"editor":null},"$preview":{"width":1440,"height":1080}}'>
+const T = {
+  ja: { dropOne: '.md か .ulss をここにドロップ', dropOneSub: '⌘V で貼り付けても。どちらなのかは中身を見て判断します', chooseFile: 'ファイルを選ぶ', feat1: 'Markdown（.md）をレイアウトして、PDF にする', feat2: 'Ulysses のスタイル（.ulss）を、見ながら編集する', openMd: '原稿を開く', openUlss: 'スタイルを開く', dropBoth: 'ファイルはここにドロップ。原稿やスタイルのコードは ⌘V で貼り付けても', source: 'ソースを見る（GitHub）', startTitle: 'Markdown の原稿を、見ながら組版する。', startTitle2: 'その組版を、Ulysses のスタイル（.ulss）にする。', startUlss: '整えた組版は、Ulysses のスタイル（.ulss）にもなります。', ulssStart: '手持ちのスタイルから始める', plTitle: '『Plurality』を組んでみる', startSub: '公開されている本を選ぶか、自分の原稿を入れてください。', shelf: '本棚', bookPlJa: '日本語版', bookPlEn: 'English', bookCheck: '組版チェック用サンプル', bookCheckMeta: '書き方の見本', bookCheckCover: '組版チェック用サンプル', noUpload: '原稿も画像も、このブラウザの外には出ません。', finish: '終える', endDlgTitle: '作業を終える', endDlgBody: 'このブラウザに残っているものを消して、最初の画面に戻ります。', endDoc: '原稿と画像は消します。', endStyle: '調整したスタイルの設定も消す', endNote: '印刷した紙や、書き出した PDF・.ulss のファイルは消えません。', endDo: '消して終える', endTitle: 'このブラウザから消しました', endBodyDoc: '原稿と画像は、もうこのブラウザに残っていません。スタイルの設定は次のために残してあります。もともとサーバーには何も送っていません。', endBodyAll: '原稿・画像・スタイルの設定は、もうこのブラウザに残っていません。もともとサーバーには何も送っていません。', restart: '新しく始める', coffee: '役に立ったら、作者にコーヒーを一杯', coffeeShort: 'コーヒーを贈る', closeDoc: '閉じる', noDoc: '原稿なし', dropTitle: '原稿をここにドロップ', dropSub: 'Markdown（.md）かテキスト（.txt）のファイル。', openFile: 'ファイルを開く', pasteKey: '貼り付け（⌘V）', tryWith: 'または、見本で試す', sampleCheck: '組版チェック用サンプル', samplePl: '『Plurality』序章', ulyssesTip: 'Ulysses からは、シートを Markdown で書き出すか、Markdown としてコピーして貼り付けます。原稿はこのブラウザの外に出ません。', weight: '太さ', template: 'テンプレート', doc: '原稿', exportTitle: '.ulss を書き出す', styleName: 'スタイル名', author: '作者', optional: '任意', fileName: 'ファイル名', exportNote: '書き出したファイルを Ulysses で開いて使います。', cancel: 'キャンセル', doExport: '書き出す', printTitle: '印刷・PDF', range: '範囲', all: 'すべて', pagesSel: 'ページ', printNote1: 'このあとブラウザの印刷画面が開きます。PDF にするときは、そこで「PDF に保存」を選びます。', duplexLong: '両面印刷は「長辺とじ」を選んでください。', duplexOne: '片面で印刷します。', printNote3: '倍率は 100%（実際のサイズ）に。ガイドは印刷されません。', doPrint: '印刷する', hs2: '章', hs3: '節', hgap: '前の空き', fnSize: '注の大きさ', ruleLen: '線の長さ', ruleW: '線の太さ', summary: (p, d, n) => `${p}・${d}・全 ${n} ページ`, pagesNav: 'ページ', prev: '前の見開き', next: '次の見開き', theme: '明るい表示・暗い表示', margins: '余白', alignL: '揃え', bindL: '綴じ方', up: '増やす', down: '減らす', navTool: '組版', navAbout: 'Polytype について・謝辞', export: '.ulss を書き出す', print: '印刷・PDF', fit: '幅に合わせる', real: '実寸', guides: 'ガイドを表示',
+    tabStyle: '調整', tabTpl: 'テンプレート', tabSrc: '原稿', base: 'もとのテンプレート：', paper: '用紙と余白', size: '大きさ', sides: '印刷', duplex: '両面', simplex: '片面',
+    top: '上', bottom: '下', inner: 'とじ側', outer: '外側', body: '本文', font: '書体', fsz: '大きさ', lead: '行送り', indent: '字下げ', just: '両端揃え', left: '左揃え',
+    color: '色', text: '本文', link: 'リンク・コード', headings: '見出し', notes: '注と区切り線', binding: '綴じ方', noBind: '綴じない', fileBind: '穴あけファイル（左）',
+    importUlss: '.ulss を読み込む', gallery: 'スタイル集をひらく', reopen: '開き直す', other: '別の原稿', paste: '貼り付け', checked: '確かめたこと', outline: '見出し',
+    counts: '注 2・図 1・表 1・数式 4。組めない書き方はありません。', privacy: '原稿・画像・設定はサーバーに送りません', credits: '謝辞とライセンス', pages: (n) => `全 ${n} ページ`, changed: '（変更あり）',
+    fixOn: '段落の中の改行 12 か所を、段落区切りに直しました。', fixOff: '段落の中の改行が 12 か所あります。', undo: '元に戻す', redo: '直す',
+    meta: (r) => r ? `いま開き直しました · 4,662 字` : '15:31 に読み込み · 4,662 字', rec: 'おすすめ', panel: 'パネルを隠す・出す', unit: '単位', jis: 'JIS（日本）', na: '北米' },
+  en: { dropOne: 'Drop a .md or .ulss file here', dropOneSub: 'Or paste with ⌘V. Polytype tells which it is from the content', chooseFile: 'Choose a file', feat1: 'Lay out Markdown (.md) and make a PDF', feat2: 'Edit a Ulysses style (.ulss) while you see it', openMd: 'Open manuscript', openUlss: 'Open style', dropBoth: 'Drop a file here, or paste a manuscript or style code with ⌘V', source: 'View the source on GitHub', startTitle: 'Typeset your Markdown, page by page.', startTitle2: 'Turn that typesetting into a Ulysses style (.ulss).', startUlss: 'Your typesetting can be exported as a Ulysses style (.ulss).', ulssStart: 'Start from a style you have', plTitle: 'Try it with Plurality', startSub: 'Choose an open book, or bring your own manuscript.', shelf: 'Bookshelf', bookPlJa: '日本語版', bookPlEn: 'English', bookCheck: 'Typesetting check sample', bookCheckMeta: 'Syntax sample', bookCheckCover: 'Typesetting check sample', noUpload: 'Your text and images never leave this browser.', finish: 'Finish', endDlgTitle: 'Finish', endDlgBody: 'Remove what this browser holds and go back to the start.', endDoc: 'Your manuscript and images will be removed.', endStyle: 'Also remove the style settings', endNote: 'Printed pages and exported PDF or .ulss files are not affected.', endDo: 'Remove and finish', endTitle: 'Removed from this browser', endBodyDoc: 'Your manuscript and images are gone from this browser. Your style settings are kept for next time. Nothing was ever sent to a server.', endBodyAll: 'Your manuscript, images and style settings are gone from this browser. Nothing was ever sent to a server.', restart: 'Start again', coffee: 'If this helped, buy the author a coffee', coffeeShort: 'Buy me a coffee', closeDoc: 'Close', noDoc: 'No manuscript', dropTitle: 'Drop your manuscript here', dropSub: 'A Markdown (.md) or plain text (.txt) file.', openFile: 'Open file', pasteKey: 'Paste (⌘V)', tryWith: 'Or try a sample', sampleCheck: 'Typesetting check sample', samplePl: 'Plurality, preface', ulyssesTip: 'From Ulysses, export a sheet as Markdown, or copy it as Markdown and paste. Your text never leaves this browser.', weight: 'Weight', template: 'Template', doc: 'Manuscript', exportTitle: 'Export .ulss', styleName: 'Style name', author: 'Author', optional: 'Optional', fileName: 'File name', exportNote: 'Open the exported file in Ulysses to use it.', cancel: 'Cancel', doExport: 'Export', printTitle: 'Print / PDF', range: 'Range', all: 'All', pagesSel: 'Pages', printNote1: 'Your browser’s print dialog opens next. To make a PDF, choose “Save as PDF” there.', duplexLong: 'For two-sided printing, choose “Long-edge binding”.', duplexOne: 'Prints one-sided.', printNote3: 'Set scale to 100% (actual size). Guides are not printed.', doPrint: 'Print', hs2: 'Chapter', hs3: 'Section', hgap: 'Space above', fnSize: 'Note size', ruleLen: 'Rule length', ruleW: 'Rule weight', summary: (p, d, n) => `${p} · ${d} · ${n} pages`, pagesNav: 'Pages', prev: 'Previous spread', next: 'Next spread', theme: 'Light or dark', margins: 'Margins', alignL: 'Alignment', bindL: 'Binding', up: 'Increase', down: 'Decrease', navTool: 'Typeset', navAbout: 'About & credits', export: 'Export .ulss', print: 'Print / PDF', fit: 'Fit width', real: 'Actual size', guides: 'Show guides',
+    tabStyle: 'Adjust', tabTpl: 'Templates', tabSrc: 'Manuscript', base: 'Based on: ', paper: 'Paper & margins', size: 'Size', sides: 'Print', duplex: 'Two-sided', simplex: 'One-sided',
+    top: 'Top', bottom: 'Bottom', inner: 'Inner', outer: 'Outer', body: 'Body text', font: 'Typeface', fsz: 'Size', lead: 'Leading', indent: 'Indent', just: 'Justified', left: 'Left',
+    color: 'Colour', text: 'Text', link: 'Links & code', headings: 'Headings', notes: 'Notes & rule', binding: 'Binding', noBind: 'None', fileBind: 'Ring binder (left)',
+    importUlss: 'Import .ulss', gallery: 'Open style gallery', reopen: 'Reload', other: 'Open another', paste: 'Paste', checked: 'Checks', outline: 'Outline',
+    counts: '2 notes · 1 figure · 1 table · 4 equations. Nothing unsupported.', privacy: 'Your text, images and settings never leave this browser', credits: 'Credits & licence', pages: (n) => `${n} pages`, changed: ' (edited)',
+    fixOn: 'Turned 12 line breaks inside paragraphs into paragraph breaks.', fixOff: 'There are 12 line breaks inside paragraphs.', undo: 'Undo', redo: 'Fix',
+    meta: (r) => r ? 'Reloaded just now · 4,662 characters' : 'Loaded at 15:31 · 4,662 characters', rec: 'Recommended', panel: 'Hide or show the panel', unit: 'Units', jis: 'JIS (Japan)', na: 'North America' },
+  de: { dropOne: '.md- oder .ulss-Datei hier ablegen', dropOneSub: 'Oder mit ⌘V einfügen. Polytype erkennt am Inhalt, was es ist', chooseFile: 'Datei wählen', feat1: 'Markdown (.md) gestalten und als PDF ausgeben', feat2: 'Einen Ulysses-Stil (.ulss) mit Vorschau bearbeiten', openMd: 'Manuskript öffnen', openUlss: 'Stil öffnen', dropBoth: 'Datei hier ablegen oder Manuskript bzw. Stilcode mit ⌘V einfügen', source: 'Quelltext auf GitHub', startTitle: 'Markdown-Manuskripte setzen und dabei sehen.', startTitle2: 'Den Satz als Ulysses-Stil (.ulss) mitnehmen.', startUlss: 'Der Satz lässt sich als Ulysses-Stil (.ulss) exportieren.', ulssStart: 'Mit einem vorhandenen Stil beginnen', plTitle: 'Mit Plurality ausprobieren', startSub: 'Wählen Sie ein freies Buch oder Ihr eigenes Manuskript.', shelf: 'Bücherregal', bookPlJa: '日本語版', bookPlEn: 'English', bookCheck: 'Satz-Prüfmuster', bookCheckMeta: 'Syntaxbeispiel', bookCheckCover: 'Satz-Prüfmuster', noUpload: 'Texte und Bilder verlassen diesen Browser nicht.', finish: 'Beenden', endDlgTitle: 'Beenden', endDlgBody: 'Entfernt, was dieser Browser gespeichert hat, und kehrt zum Anfang zurück.', endDoc: 'Manuskript und Bilder werden entfernt.', endStyle: 'Auch die Stileinstellungen entfernen', endNote: 'Gedruckte Seiten und exportierte PDF- oder .ulss-Dateien bleiben unberührt.', endDo: 'Entfernen und beenden', endTitle: 'Aus diesem Browser entfernt', endBodyDoc: 'Manuskript und Bilder sind aus diesem Browser entfernt. Die Stileinstellungen bleiben für das nächste Mal. Es wurde nie etwas an einen Server gesendet.', endBodyAll: 'Manuskript, Bilder und Stileinstellungen sind aus diesem Browser entfernt. Es wurde nie etwas an einen Server gesendet.', restart: 'Neu beginnen', coffee: 'Wenn es geholfen hat: ein Kaffee für den Autor', coffeeShort: 'Einen Kaffee spendieren', closeDoc: 'Schließen', noDoc: 'Kein Manuskript', dropTitle: 'Manuskript hier ablegen', dropSub: 'Eine Markdown- (.md) oder Textdatei (.txt).', openFile: 'Datei öffnen', pasteKey: 'Einfügen (⌘V)', tryWith: 'Oder ein Beispiel ausprobieren', sampleCheck: 'Satz-Prüfmuster', samplePl: 'Plurality, Vorwort', ulyssesTip: 'Aus Ulysses ein Blatt als Markdown exportieren oder als Markdown kopieren und einfügen. Ihr Text verlässt diesen Browser nicht.', weight: 'Schnitt', template: 'Vorlage', doc: 'Manuskript', exportTitle: '.ulss exportieren', styleName: 'Stilname', author: 'Autor', optional: 'Optional', fileName: 'Dateiname', exportNote: 'Öffnen Sie die exportierte Datei in Ulysses.', cancel: 'Abbrechen', doExport: 'Exportieren', printTitle: 'Drucken / PDF', range: 'Bereich', all: 'Alle', pagesSel: 'Seiten', printNote1: 'Als Nächstes öffnet sich der Druckdialog des Browsers. Für ein PDF dort „Als PDF sichern“ wählen.', duplexLong: 'Für beidseitigen Druck „Bindung an der langen Kante“ wählen.', duplexOne: 'Einseitiger Druck.', printNote3: 'Skalierung auf 100 % (Originalgröße). Hilfslinien werden nicht gedruckt.', doPrint: 'Drucken', hs2: 'Kapitel', hs3: 'Abschnitt', hgap: 'Abstand oben', fnSize: 'Schriftgrad', ruleLen: 'Linienlänge', ruleW: 'Linienstärke', summary: (p, d, n) => `${p} · ${d} · ${n} Seiten`, pagesNav: 'Seiten', prev: 'Vorherige Doppelseite', next: 'Nächste Doppelseite', theme: 'Hell oder dunkel', margins: 'Ränder', alignL: 'Ausrichtung', bindL: 'Bindung', up: 'Erhöhen', down: 'Verringern', navTool: 'Setzen', navAbout: 'Über Polytype & Dank', export: '.ulss exportieren', print: 'Drucken / PDF', fit: 'Breite', real: 'Originalgröße', guides: 'Hilfslinien',
+    tabStyle: 'Anpassen', tabTpl: 'Vorlagen', tabSrc: 'Manuskript', base: 'Vorlage: ', paper: 'Papier und Ränder', size: 'Format', sides: 'Druck', duplex: 'Doppelseite', simplex: 'Einzelseite',
+    top: 'Oben', bottom: 'Unten', inner: 'Innen', outer: 'Außen', body: 'Grundtext', font: 'Schrift', fsz: 'Schriftgrad', lead: 'Zeilenabstand', indent: 'Einzug', just: 'Blocksatz', left: 'Linksbündig',
+    color: 'Farbe', text: 'Text', link: 'Links und Code', headings: 'Überschriften', notes: 'Fußnoten und Linie', binding: 'Bindung', noBind: 'Keine', fileBind: 'Ringordner (links)',
+    importUlss: '.ulss importieren', gallery: 'Stilsammlung öffnen', reopen: 'Neu laden', other: 'Andere Datei', paste: 'Einfügen', checked: 'Prüfung', outline: 'Gliederung',
+    counts: '2 Fußnoten · 1 Abbildung · 1 Tabelle · 4 Formeln. Alles wird unterstützt.', privacy: 'Texte, Bilder und Einstellungen verlassen nie diesen Browser', credits: 'Dank und Lizenz', pages: (n) => `${n} Seiten`, changed: ' (geändert)',
+    fixOn: '12 Zeilenumbrüche in Absätzen wurden zu Absatzumbrüchen.', fixOff: 'Es gibt 12 Zeilenumbrüche innerhalb von Absätzen.', undo: 'Rückgängig', redo: 'Korrigieren',
+    meta: (r) => r ? 'Gerade neu geladen · 4.662 Zeichen' : 'Geladen um 15:31 · 4.662 Zeichen', rec: 'Empfohlen', panel: 'Seitenleiste ein- oder ausblenden', unit: 'Einheit', jis: 'JIS (Japan)', na: 'Nordamerika' }
+};
+const SHEET = {
+  ja: { k0: "組版チェック用サンプル", k1: "Polytype 編", k2: "第一章　本文と段落", k3: "この文章は、Polytype で組版を確かめるために書いた見本です。Markdown で書けるものをひととおり並べてあります。自分のスタイルを作ったら、まずこの見本で全体を眺めてみてください。", k4: "二つ目の段落です。段落の頭が一字下がっていれば、字下げの設定が効いています。見出しのすぐ後の段落は字下げしないので、一つ目の段落と見比べてください。", k5: "欧文が混じる行も見ておきます。Polytype checks margins, line spacing and footnotes before anything reaches the printer. 英単語の多い行では、両端揃えの字間の伸び方に気をつけてください。", k6: "第一節　文中の書式", k7: "太字", k8: "と", k9: "強調", k10: "、", k11: "取り消し線", k12: "、H", k13: "O と X", k14: "リンク", k15: "を並べます。", k16: "第二章　引用とリスト", k17: "引用は、ほかの文章や発言を区別して置くためのものです。続けて書いた引用の行は、一つのまとまりとして組まれます。", k18: "紙に刷ると、画面では見えなかった癖が見えてくる。", k19: "余白の広さ、行の詰まり具合、見出しの重さ。", k20: "だから最後は、手に取って確かめる。", k21: "引用の後の段落です。ここは字下げされます。", k22: "箇条書きは次のようになります。字下げすると入れ子になります。", k23: "-　余白", k24: "-　上・下", k25: "-　とじ側・外側", k26: "-　本文：書体・大きさ・行送り", k27: "-　注：区切り線と文字の大きさ", k28: "番号付きのリストは、最初に書いた番号から数えます。", k29: "3.　原稿を流し込む", k30: "4.　スタイルを調整する", k31: "5.　印刷して、綴じて、読む", k32: "版面", k33: "用紙のうち、文字が組まれる範囲。", k34: "とじ側", k35: "綴じるときに穴をあける側の余白。左綴じの両面印刷では、奇数ページの左と偶数ページの右。", k36: "第三章　表", k37: "表は縦の罫を引かず、上下と見出しの下にだけ横の罫を引いて組みます。区切りの行の「:」で、列ごとに左・中央・右に揃えられます。", k38: "設定", k39: "値", k40: "単位", k41: "用紙", k42: "本文の大きさ", k43: "行送り", k44: "とじ側の余白", k45: "表の後の段落です。長い表はページをまたぎ、次のページでは見出しの行がもう一度組まれます。", k46: "第四章　コード", k47: "コードの塊は、等幅の書体で組まれます。", k48: "と ", k49: " の色は、スタイルで選べます。", k50: "コードの後の段落です。注の番号は本文の中に小さく置かれます。", k51: "1　これは注です。注の文字の大きさと、本文との間の区切り線を確かめます。", k52: "第五章　数式", k53: "文中の数式は、本文の行の中に組まれます。たとえば行送りは、文字の大きさ ", k54: " に倍率 ", k55: " を掛けた ", k56: " で、10.5 ポイントの 175% なら 10.5 × 1.75 ≈ 18.4 ポイントです。", k57: "独立した数式は、行を改めて中央に置かれます。", k58: "数式の後の段落です。ここは字下げされます。なお、金額のような $100 は、記号の前に \\ を付けると数式になりません。", k59: "第六章　図と注", k60: "図は、本文の流れの中に置かれ、下に説明が付きます。", k61: "図1　版面と余白の関係（見本の図）", k62: "図の後の段落です。図はページの途中で切れず、入りきらないときは次のページに送られます。", k63: "最後の段落です。ここまでで気になったところがあれば、スタイルの設定を変えて、もう一度この見本を流し込んでみてください。" },
+  en: { k0: "Typesetting check sample", k1: "Edited by Polytype", k2: "Chapter 1　Text and paragraphs", k3: "This text was written to check typesetting in Polytype. It runs through what Markdown can express. Once you have made a style, look over this sample first.", k4: "This is the second paragraph. If its first line is indented, the indent setting works. The paragraph right after a heading is not indented, so compare it with the first one.", k5: "English hyphenates in justified text. Polytype checks margins, line spacing and footnotes before anything reaches the printer, so watch how the word spacing stretches in a long line.", k6: "1.1　Inline formatting", k7: "Bold", k8: " and ", k9: "emphasis", k10: ", ", k11: "strikethrough", k12: ", H", k13: "O and X", k14: "a link", k15: " share one line.", k16: "Chapter 2　Quotes and lists", k17: "A quotation sets off other people’s words from your own. Consecutive quoted lines are set as one block.", k18: "Print it, and the habits the screen hid begin to show.", k19: "How wide the margins are, how tight the lines, how heavy the headings.", k20: "So in the end, you hold it and check.", k21: "The paragraph after a quotation. This one is indented.", k22: "A bulleted list looks like this. Indent an item to nest it.", k23: "-　Margins", k24: "-　Top and bottom", k25: "-　Inner and outer", k26: "-　Body: typeface, size, leading", k27: "-　Notes: rule and type size", k28: "A numbered list counts from the number you start with.", k29: "3.　Pour in the manuscript", k30: "4.　Adjust the style", k31: "5.　Print, bind, read", k32: "Type area", k33: "The part of the page where the text is set.", k34: "Inner margin", k35: "The margin on the binding side. For left-bound two-sided printing, the left of odd pages and the right of even pages.", k36: "Chapter 3　Tables", k37: "Tables have no vertical rules: only rules above, below, and under the header. A colon in the separator row aligns each column left, centre or right.", k38: "Setting", k39: "Value", k40: "Unit", k41: "Paper", k42: "Body size", k43: "Leading", k44: "Inner margin", k45: "The paragraph after the table. A long table runs onto the next page, and the header row is set again there.", k46: "Chapter 4　Code", k47: "Code blocks are set in a monospaced face. ", k48: " and ", k49: " take the colour you pick in the style.", k50: "The paragraph after the code. A note number sits small in the text.", k51: "1　This is a note. Check the note size and the rule above it.", k52: "Chapter 5　Maths", k53: "Inline maths sits within the line. Leading, for instance, is the type size ", k54: " times the ratio ", k55: ", written ", k56: "; at 10.5 pt and 175% that is 10.5 × 1.75 ≈ 18.4 pt.", k57: "Display maths sits on its own line, centred.", k58: "The paragraph after the maths. It is indented. A price like $100 stays plain if you put \\ before the sign.", k59: "Chapter 6　Figures and notes", k60: "A figure sits in the flow of the text, with a caption below.", k61: "Figure 1　Type area and margins (sample figure)", k62: "The paragraph after the figure. A figure is never split; if it does not fit, it moves to the next page.", k63: "The last paragraph. If something bothered you along the way, change the style and pour this sample in again." },
+  de: { k0: "Satz-Prüfmuster", k1: "Herausgegeben von Polytype", k2: "Kapitel 1　Text und Absätze", k3: "Dieser Text wurde geschrieben, um den Satz in Polytype zu prüfen. Er zeigt, was Markdown ausdrücken kann. Wenn Sie einen Stil angelegt haben, sehen Sie sich zuerst dieses Muster an.", k4: "Dies ist der zweite Absatz. Ist seine erste Zeile eingezogen, wirkt die Einzugseinstellung. Der Absatz direkt nach einer Überschrift wird nicht eingezogen; vergleichen Sie ihn mit dem ersten.", k5: "Im Blocksatz trennt das Deutsche lange Wörter. Polytype prüft Ränder, Zeilenabstand und Fußnoten, bevor etwas zum Drucker geht; achten Sie darauf, wie sich die Wortabstände in einer langen Zeile dehnen.", k6: "1.1　Auszeichnungen im Text", k7: "Fett", k8: " und ", k9: "Betonung", k10: ", ", k11: "Durchgestrichen", k12: ", H", k13: "O und X", k14: "ein Link", k15: " stehen in einer Zeile.", k16: "Kapitel 2　Zitate und Listen", k17: "Ein Zitat setzt fremde Worte vom eigenen Text ab. Aufeinanderfolgende Zitatzeilen werden als ein Block gesetzt.", k18: "Gedruckt zeigen sich Eigenheiten, die der Bildschirm verbarg.", k19: "Wie breit die Ränder sind, wie eng die Zeilen, wie schwer die Überschriften.", k20: "Darum prüft man am Ende mit den Händen.", k21: "Der Absatz nach dem Zitat. Er wird eingezogen.", k22: "Eine Aufzählung sieht so aus. Ein eingerückter Punkt wird verschachtelt.", k23: "-　Ränder", k24: "-　Oben und unten", k25: "-　Bund- und Außensteg", k26: "-　Grundtext: Schrift, Größe, Zeilenabstand", k27: "-　Fußnoten: Linie und Schriftgröße", k28: "Eine nummerierte Liste zählt ab der Zahl, mit der sie beginnt.", k29: "3.　Manuskript einfließen lassen", k30: "4.　Stil anpassen", k31: "5.　Drucken, binden, lesen", k32: "Satzspiegel", k33: "Der Teil der Seite, auf dem der Text steht.", k34: "Bundsteg", k35: "Der Rand auf der Bindeseite. Bei links gebundenem, beidseitigem Druck links auf ungeraden und rechts auf geraden Seiten.", k36: "Kapitel 3　Tabellen", k37: "Tabellen haben keine senkrechten Linien, nur Linien oben, unten und unter dem Kopf. Ein Doppelpunkt in der Trennzeile richtet jede Spalte links, mittig oder rechts aus.", k38: "Einstellung", k39: "Wert", k40: "Einheit", k41: "Papier", k42: "Schriftgröße", k43: "Zeilenabstand", k44: "Bundsteg", k45: "Der Absatz nach der Tabelle. Eine lange Tabelle läuft auf die nächste Seite weiter, und die Kopfzeile wird dort wiederholt.", k46: "Kapitel 4　Code", k47: "Codeblöcke werden in einer dicktengleichen Schrift gesetzt. ", k48: " und ", k49: " erhalten die Farbe, die Sie im Stil wählen.", k50: "Der Absatz nach dem Code. Die Fußnotenziffer steht klein im Text.", k51: "1　Dies ist eine Fußnote. Prüfen Sie ihre Größe und die Linie darüber.", k52: "Kapitel 5　Formeln", k53: "Formeln im Text stehen in der Zeile. Der Zeilenabstand etwa ist die Schriftgröße ", k54: " mal dem Faktor ", k55: ", also ", k56: "; bei 10,5 pt und 175 % ergibt das 10,5 × 1,75 ≈ 18,4 pt.", k57: "Abgesetzte Formeln stehen zentriert in einer eigenen Zeile.", k58: "Der Absatz nach der Formel. Er wird eingezogen. Ein Betrag wie $100 bleibt normaler Text, wenn vor dem Zeichen ein \\ steht.", k59: "Kapitel 6　Abbildungen und Fußnoten", k60: "Eine Abbildung steht im Textfluss, darunter ihre Legende.", k61: "Abbildung 1　Satzspiegel und Ränder (Musterabbildung)", k62: "Der Absatz nach der Abbildung. Eine Abbildung wird nie geteilt; passt sie nicht, rückt sie auf die nächste Seite.", k63: "Der letzte Absatz. Wenn Ihnen unterwegs etwas aufgefallen ist, ändern Sie den Stil und lassen Sie dieses Muster erneut einfließen." }
+};
+const IN = 25.4;
+const PAPER = { A3: [297, 420], A4: [210, 297], A5: [148, 210], B5iso: [176, 250], B4: [257, 364], B5: [182, 257],
+  Letter: [8.5 * IN, 11 * IN], Legal: [8.5 * IN, 14 * IN], Half: [5.5 * IN, 8.5 * IN], Tabloid: [11 * IN, 17 * IN] };
+const US = ['Letter', 'Legal', 'Half', 'Tabloid'];
+const PRESETS = {
+  basic:  { label: '和文 Basic', mt: 27, mb: 25, mi: 37, mo: 26, size: 10.5, lh: 175, ind: 1, align: 'justify', font: 'mincho', bind: 'file', paper: 'A4', rec: true,
+    note: { ja: 'A4 両面に刷って、穴あけファイルに綴じる', en: 'Print two-sided on A4 and file in a ring binder', de: 'Beidseitig auf A4 drucken und im Ringordner abheften' } },
+  pdf:    { label: '和文 PDF', mt: 25, mb: 25, mi: 25, mo: 25, size: 10.5, lh: 175, ind: 1, align: 'justify', font: 'mincho', bind: 'none', paper: 'A4', rec: true,
+    note: { ja: 'PDF にして画面で読む。左右対称', en: 'Read as a PDF on screen. Symmetric margins', de: 'Als PDF am Bildschirm lesen. Symmetrische Ränder' } },
+  gothic: { label: '和文・ゴシック', mt: 27, mb: 25, mi: 37, mo: 26, size: 10, lh: 170, ind: 1, align: 'justify', font: 'gothic', bind: 'none', paper: 'A4',
+    note: { ja: '和文 Basic を角ゴシックで', en: 'Wabun Basic in a sans-serif', de: 'Wabun Basic in einer Groteskschrift' } },
+  a5:     { label: '和文 文庫', mt: 18, mb: 18, mi: 20, mo: 15, size: 9, lh: 170, ind: 1, align: 'justify', font: 'mincho', bind: 'none', paper: 'A5',
+    note: { ja: 'A5 に小さく組む、本のような版面', en: 'A small, book-like page on A5', de: 'Kleiner, buchähnlicher Satzspiegel auf A5' } },
+  orig:   { label: 'Ulysses 標準', mt: 20, mb: 20, mi: 25, mo: 20, size: 11, lh: 150, ind: 0, align: 'left', font: 'gothic', bind: 'none', paper: 'A4',
+    note: { ja: 'Ulysses のスタイルに近い出発点', en: 'Close to the Ulysses default', de: 'Nah am Ulysses-Standard' } }
+};
+const TH = {
+  dark:  { bg: '#100F0F', field: '#1C1B1A', desk: '#1C1B1A', line: '#1C1B1A', sel: '#343331', seg: '#282726', tx: '#CECDC3', tx2: '#878580', acc: '#D0A215', danger: '#AF3029', accTx: '#D0A215', sb: 'rgba(206,205,195,.16)' },
+  light: { bg: '#FFFCF0', field: '#F2F0E5', desk: '#E6E4D9', line: '#E6E4D9', sel: '#FFFCF0', seg: '#FFFCF0', tx: '#100F0F', tx2: '#6F6E69', acc: '#D0A215', danger: '#AF3029', accTx: '#8E6B01', sb: 'rgba(16,15,15,.16)' }
+};
+const SUN = 'M12 4V2m0 20v-2m8-8h2M2 12h2m13.7-5.7 1.4-1.4M4.9 19.1l1.4-1.4m0-11.4L4.9 4.9m14.2 14.2-1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z';
+const MOON = 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z';
+const FONTS = [
+  ['mincho', 'ヒラギノ明朝 ProN', "'Hiragino Mincho ProN','Noto Serif JP',serif", [['W3', 300], ['W6', 600]]],
+  ['yumin', '游明朝', "'YuMincho','Yu Mincho','Noto Serif JP',serif", [['Regular', 400], ['Medium', 500], ['Demibold', 600]]],
+  ['notoserif', 'Noto Serif JP', "'Noto Serif JP',serif", [['Regular', 400], ['SemiBold', 600], ['Bold', 700]]],
+  ['gothic', 'ヒラギノ角ゴシック', "'Hiragino Sans','Noto Sans JP',sans-serif", [['W3', 300], ['W6', 600]]],
+  ['yugo', '游ゴシック', "'YuGothic','Yu Gothic','Noto Sans JP',sans-serif", [['Regular', 400], ['Medium', 500], ['Bold', 700]]],
+  ['notosans', 'Noto Sans JP', "'Noto Sans JP',sans-serif", [['Regular', 400], ['Medium', 500], ['Bold', 700]]],
+  ['baskerville', 'Baskerville', "Baskerville,'Baskerville Old Face','Libre Baskerville',Georgia,serif", [['Regular', 400], ['SemiBold', 600], ['Bold', 700]]],
+  ['palatino', 'Palatino', "Palatino,'Palatino Linotype','Book Antiqua',Georgia,serif", [['Regular', 400], ['Bold', 700]]],
+  ['georgia', 'Georgia', "Georgia,serif", [['Regular', 400], ['Bold', 700]]],
+  ['times', 'Times New Roman', "'Times New Roman',Times,serif", [['Regular', 400], ['Bold', 700]]],
+  ['helvetica', 'Helvetica Neue', "'Helvetica Neue',Helvetica,Arial,sans-serif", [['Regular', 400], ['Medium', 500], ['Bold', 700]]]
+];
+// The face a language usually prints in, chosen when the language is switched; that language's faces are listed first.
+const LANG_FONT = { ja: 'mincho', en: 'baskerville', de: 'palatino' };
+const JA_FONTS = ['mincho', 'yumin', 'notoserif', 'gothic', 'yugo', 'notosans'];
+const FAMILY = Object.fromEntries(FONTS.map(([v, , f]) => [v, f]));
+const WEIGHTS = Object.fromEntries(FONTS.map(([v, , , w]) => [v, w]));
+const OUTLINE = [['組版チェック用サンプル', 0], ['第一章　本文と段落', 1], ['第二章　引用とリスト', 1], ['第三章　表', 1], ['第四章　コード', 1], ['第五章　数式', 1], ['第六章　図と注', 1]];
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const { label, note, rec, ...v } = PRESETS.basic;
+    this.state = { lang: p.lang || 'ja',  tab: 'style', preset: 'basic', base: 'basic', ...v, hasDoc: !p.start, ended: false, wipeStyle: false, hs2: 13, hs3: 11, hgap: 18, fn: 8, rule: 50, ruleW: 0.5, docOpen: false, tplOpen: false, outlineOpen: false, dialog: null, range: 'all', styleName: '和文 Basic', spread: 1, theme: 'dark', unit: 'mm', panel: true, sides: '2', tc: '#100F0F', lc: '#205EA6', zoom: 1, guide: true, fixed: true, sel: 3, reloads: 0 , font: LANG_FONT[p.lang || 'ja']};
+  }
+  apply(id) { const { label, note, rec, ...v } = PRESETS[id]; this.setState({ preset: id, base: id, ...v }); }
+  num(key, conv) { return (e) => { let v = parseFloat(e.target.value); if (isNaN(v)) return; if (conv && this.state.unit === 'in') v = +(v * IN).toFixed(1); this.setState({ [key]: v, preset: null }); }; }
+  renderVals() {
+    const s = this.state, t = T[s.lang], k = 2, c = TH[s.theme];
+    const [W, H] = PAPER[s.paper];
+    const px = (mm) => (mm * k) + 'px';
+    const fsN = s.size * 0.3528 * k;
+    const area = (W - s.mi - s.mo) * (H - s.mt - s.mb), baseArea = 147 * 245;
+    const pages = Math.max(1, Math.ceil(4.6 * Math.pow(s.size / 10.5, 2) * (s.lh / 175) * baseArea / Math.max(area, 1)));
+    const realZoom = 794 / 420; // A4 width at 96 dpi
+    const seg = (cur, v) => ({ checked: cur === v ? 'true' : 'false', bg: cur === v ? c.seg : 'transparent', fg: cur === v ? c.tx : c.tx2 });
+    const sw = (list, key) => list.map(([col, name]) => ({ c: col, name, on: s[key] === col ? 'true' : 'false',
+      ring: s[key] === col ? `0 0 0 2px ${c.bg}, 0 0 0 3px ${c.accTx}` : `inset 0 0 0 1px ${c.tx2}`, pick: () => this.setState({ [key]: col }) }));
+    const TS = 0.28; // template thumbnails: px per mm
+    const stepper = (key, conv, step, unitStep) => {
+      const d = (s.unit === 'in' && conv) ? unitStep * IN : step;
+      const clamp = (v) => Math.max(0, +v.toFixed(2));
+      return { up: () => this.setState({ [key]: clamp(s[key] + d), preset: null }), down: () => this.setState({ [key]: clamp(s[key] - d), preset: null }), upL: t.up, downL: t.down };
+    };
+    const fieldRow = (label, key, unit, step) => ({ label, unit, step, value: s[key], set: this.num(key), focus: () => {}, blur: () => {}, ...stepper(key, false, step, step) });
+    const thumb = (p) => { const [w, h] = PAPER[p.paper], ts = 0.16; return { w: (w * ts) + 'px', h: (h * ts) + 'px', t: (p.mt * ts) + 'px', b: (p.mb * ts) + 'px', l: (p.mo * ts) + 'px', r: (p.mi * ts) + 'px' }; };
+    const pageCount = Math.max(1, Math.ceil(4.6 * Math.pow(s.size / 10.5, 2) * (s.lh / 175) * (147 * 245) / Math.max((W - s.mi - s.mo) * (H - s.mt - s.mb), 1)));
+    const out = {
+      hasDoc: s.hasDoc, noDoc: !s.hasDoc && !s.ended, isEnded: s.ended,
+      showPanel: s.panel && s.hasDoc, showOutline: s.outlineOpen && s.hasDoc,
+      books: [
+        { label: t.bookPlJa, pick: () => this.setState({ hasDoc: true, ended: false }) },
+        { label: t.bookPlEn, pick: () => this.setState({ hasDoc: true, ended: false }) },
+        { label: 'Deutsch', pick: () => this.setState({ hasDoc: true, ended: false }) }
+      ],
+      isEndDlg: s.dialog === 'end', openEnd: () => this.setState({ dialog: 'end', docOpen: false }),
+      wipeStyle: s.wipeStyle, toggleWipeStyle: () => this.setState({ wipeStyle: !s.wipeStyle }),
+      doEnd: () => this.setState({ dialog: null, hasDoc: false, ended: true }),
+      endBody: s.wipeStyle ? t.endBodyAll : t.endBodyDoc,
+      restart: () => this.setState({ ended: false }), docName: s.hasDoc ? 'check.md' : t.noDoc, printOp: s.hasDoc ? 1 : 0.4,
+      loadSample: () => this.setState({ hasDoc: true, ended: false }), closeDoc: () => this.setState({ hasDoc: false, docOpen: false }), dropLine: s.theme === 'dark' ? '#403E3C' : '#B7B5AC',
+      curThumb: thumb({ paper: s.paper, mt: s.mt, mb: s.mb, mi: s.mi, mo: s.mo }),
+      tplOpen: s.tplOpen, tplExp: s.tplOpen ? 'true' : 'false', toggleTpl: () => this.setState({ tplOpen: !s.tplOpen }),
+      tplRot: s.tplOpen ? 'rotate(180deg)' : 'none',
+      docOpen: s.docOpen, docExp: s.docOpen ? 'true' : 'false', docBg: s.docOpen ? c.field : 'transparent', toggleDoc: () => this.setState({ docOpen: !s.docOpen }),
+      outlineOpen: s.outlineOpen, outlineP: s.outlineOpen ? 'true' : 'false', outlineFg: s.outlineOpen ? c.accTx : c.tx2, toggleOutline: () => this.setState({ outlineOpen: !s.outlineOpen }),
+      headFields: [fieldRow(t.hs2, 'hs2', 'pt', 0.5), fieldRow(t.hs3, 'hs3', 'pt', 0.5), fieldRow(t.hgap, 'hgap', 'pt', 2)],
+      noteFields: [fieldRow(t.fnSize, 'fn', 'pt', 0.5), fieldRow(t.ruleLen, 'rule', '%', 5), fieldRow(t.ruleW, 'ruleW', 'pt', 0.25)],
+      ruleLen: s.rule + '%', ruleT: (s.ruleW * 0.3528 * k).toFixed(2) + 'px',
+      isExport: s.dialog === 'export', isPrint: s.dialog === 'print',
+      openExport: () => this.setState({ dialog: 'export', docOpen: false }), openPrint: () => { if (s.hasDoc) this.setState({ dialog: 'print', docOpen: false }); }, closeDialog: () => this.setState({ dialog: null }),
+      styleName: s.styleName, setStyleName: (e) => this.setState({ styleName: e.target.value }),
+      fileSlug: (s.styleName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'style') + '.ulss',
+      printSummary: t.summary(s.paper === 'Half' ? 'Half Letter' : s.paper === 'B5iso' ? 'B5（ISO）' : s.paper, s.sides === '2' ? t.duplex : t.simplex, pageCount),
+      duplexNote: s.sides === '2' ? t.duplexLong : t.duplexOne,
+      ranges: [['all', t.all], ['pages', t.pagesSel]].map(([v, label]) => ({ label, ...seg(s.range, v), pick: () => this.setState({ range: v }) })),
+      rangePages: s.range === 'pages',
+      spreads: [['sp-1', '1'], ['sp-2', '2–3'], ['sp-4', '4–5']].map(([id, label], i) => ({ label, href: '#' + id, cur: s.spread === i ? 'page' : 'false',
+        bg: s.spread === i ? c.field : 'transparent', fg: s.spread === i ? c.tx : c.tx2, pick: () => this.setState({ spread: i }) })),
+      prevHref: '#' + ['sp-1', 'sp-2', 'sp-4'][Math.max(0, s.spread - 1)], nextHref: '#' + ['sp-1', 'sp-2', 'sp-4'][Math.min(2, s.spread + 1)],
+      goPrev: () => this.setState({ spread: Math.max(0, s.spread - 1) }), goNext: () => this.setState({ spread: Math.min(2, s.spread + 1) }),
+      fsT1: (fsN * 1.7).toFixed(2) + 'px',
+      x: SHEET[s.lang], t, c, lang: s.lang, toggleTheme: () => this.setState({ theme: s.theme === 'dark' ? 'light' : 'dark' }), themeIcon: s.theme === 'dark' ? SUN : MOON, setLang: (e) => this.setState({ lang: e.target.value, font: LANG_FONT[e.target.value], wt: 0 }),
+      bind: s.bind, setBind: (e) => this.setState({ bind: e.target.value, preset: null }),
+      guideP: s.guide ? 'true' : 'false', guideFg: s.guide ? c.tx : c.tx2,
+      fitFg: s.zoom === 1 ? c.tx : c.tx2, realFg: s.zoom === realZoom ? c.tx : c.tx2,
+      langs: [['ja', '日本語'], ['en', 'EN'], ['de', 'DE']].map(([v, label]) => ({ label, ...seg(s.lang, v), pick: () => this.setState({ lang: v, font: LANG_FONT[v], wt: 0 }) })),
+      ...(() => { const r = {}; [['style', t.tabStyle], ['tpl', t.tabTpl], ['src', t.tabSrc]].forEach(([v, label], i) => { r['tab' + i] = { label, sel: s.tab === v ? 'true' : 'false', fg: s.tab === v ? c.tx : c.tx2, bg: s.tab === v ? c.sel : 'transparent', pick: () => this.setState({ tab: v }) }; }); return r; })(),
+      tabs: [['style', t.tabStyle], ['tpl', t.tabTpl], ['src', t.tabSrc]].map(([v, label]) => ({ label, sel: s.tab === v ? 'true' : 'false',
+        fg: s.tab === v ? c.tx : c.tx2, bg: s.tab === v ? c.sel : 'transparent', pick: () => this.setState({ tab: v }) })),
+      isStyle: s.tab === 'style', isTpl: s.tab === 'tpl', isSrc: s.tab === 'src',
+      showTpl: () => this.setState({ tab: 'tpl' }),
+      curName: PRESETS[s.base].label + (s.preset ? '' : t.changed),
+      templates: Object.keys(PRESETS).map((id) => { const p = PRESETS[id], [w, h] = PAPER[p.paper], on = s.preset === id || (!s.preset && s.base === id);
+        return { label: p.label, note: p.note[s.lang], checked: on ? 'true' : 'false', bg: on ? c.field : 'transparent', ring: on ? `0 0 0 2px ${c.bg}, 0 0 0 3px ${c.accTx}` : '0 1px 4px rgba(0,0,0,.35)',
+          w: (w * TS) + 'px', h: (h * TS) + 'px', t: (p.mt * TS) + 'px', b: (p.mb * TS) + 'px', l: (p.mo * TS) + 'px', r: (p.mi * TS) + 'px',
+          ink: p.font === 'gothic' ? '#878580' : '#B7B5AC', step: Math.max(2.2, p.size * 0.3528 * TS * p.lh / 100 * 1.6).toFixed(2) + 'px',
+          pick: () => { this.apply(id); this.setState({ tplOpen: false }); } }; }),
+      paper: s.paper, setPaper: (e) => { const p = e.target.value; this.setState({ paper: p, preset: null, unit: US.includes(p) ? 'in' : (US.includes(s.paper) ? 'mm' : s.unit) }); },
+      units: [['mm', 'mm'], ['in', 'in']].map(([v, label]) => ({ label, ...seg(s.unit, v), pick: () => this.setState({ unit: v }) })),
+      panel: s.panel, togglePanel: () => this.setState({ panel: !s.panel }), panelPressed: s.panel ? 'false' : 'true',
+      panelFg: s.panel ? c.tx2 : c.accTx,
+      sides: s.sides, setSides: (e) => this.setState({ sides: e.target.value, preset: null }),
+      marginFields: [[s.sides === '2' ? t.inner : '左', 'mi'], [s.sides === '2' ? t.outer : '右', 'mo'], [t.top, 'mt'], [t.bottom, 'mb']].map(([label, key]) => ({ label, value: s.unit === 'in' ? +(s[key] / IN).toFixed(2) : s[key], unit: s.unit, step: s.unit === 'in' ? 0.05 : 1, set: this.num(key, true), ...stepper(key, true, 1, 0.05),
+        focus: () => this.setState({ focusBind: key === 'mi' }), blur: () => this.setState({ focusBind: false }) })),
+      bodyFields: [[t.fsz, 'size', 'pt', 0.5], [t.lead, 'lh', '%', 5], [t.indent, 'ind', s.lang === 'ja' ? '字' : 'em', 0.5]].map(([label, key, unit, step]) => ({ label, unit, step, value: s[key], set: this.num(key), focus: () => {}, blur: () => {}, ...stepper(key, false, step, step) })),
+      fonts: (s.lang === 'ja' ? FONTS : [...FONTS.filter(([v]) => !JA_FONTS.includes(v)), ...FONTS.filter(([v]) => JA_FONTS.includes(v))]).map(([v, label, fam]) => ({ v, label, fam })), font: s.font, setFont: (e) => this.setState({ font: e.target.value, wt: 0, preset: null }),
+      weights: WEIGHTS[s.font].map(([label], i) => ({ v: String(i), label })), weightKey: String(Math.min(s.wt || 0, WEIGHTS[s.font].length - 1)),
+      setWeight: (e) => this.setState({ wt: +e.target.value, preset: null }),
+      weight: WEIGHTS[s.font][Math.min(s.wt || 0, WEIGHTS[s.font].length - 1)][1],
+      aligns: [['justify', t.just], ['left', t.left]].map(([v, label]) => ({ label, ...seg(s.align, v), pick: () => this.setState({ align: v, preset: null }) })),
+      binds: [['none', t.noBind], ['file', t.fileBind]].map(([v, label]) => ({ label, ...seg(s.bind, v), pick: () => this.setState({ bind: v, preset: null }) })),
+      textSw: sw([['#100F0F', '黒'], ['#403E3C', '濃い灰']], 'tc'),
+      linkSw: sw([['#205EA6', '青'], ['#5E409D', '紫'], ['#24837B', 'シアン'], ['#100F0F', '黒']], 'lc'),
+      showBind: s.guide && s.bind === 'file', hatch: s.focusBind ? 1 : 0.6,
+      fileMeta: t.meta(s.reloads), reload: () => this.setState({ reloads: s.reloads + 1 }),
+      fixMsg: s.fixed ? t.fixOn : t.fixOff, fixBtn: s.fixed ? t.undo : t.redo, toggleFix: () => this.setState({ fixed: !s.fixed }),
+      outline: OUTLINE.map(([tx, lv], i) => ({ t: tx, pad: (10 + lv * 14) + 'px', bg: s.sel === i ? c.field : 'transparent',
+        fg: s.sel === i ? c.tx : c.tx2, pick: () => this.setState({ sel: i }) })),
+      zoom: s.zoom, zoomPct: Math.round(s.zoom * 420 / 794 * 100) + '%',
+      zoomIn: () => this.setState({ zoom: Math.min(3, +(s.zoom + 0.25).toFixed(2)) }),
+      zoomOut: () => this.setState({ zoom: Math.max(0.5, +(s.zoom - 0.25).toFixed(2)) }),
+      zoomFit: () => this.setState({ zoom: 1 }), zoomReal: () => this.setState({ zoom: realZoom }),
+      fitBg: s.zoom === 1 ? '#282726' : 'transparent', realBg: s.zoom === realZoom ? '#282726' : 'transparent',
+      guide: s.guide, toggleGuide: () => this.setState({ guide: !s.guide }),
+      pageInfo: t.pages(pages),
+      pw: px(W), ph: px(H), hole1: px(H / 2 - 40) , hole2: px(H / 2 + 33),
+      tc: s.tc, lc: s.lc, family: FAMILY[s.font],
+      mi3: px(s.mi), mo3: px(s.mo), mtPx: px(s.mt), mbPx: px(s.mb), miPx: px(s.sides === '2' ? s.mi : s.mo), moPx: px(s.sides === '2' ? s.mo : s.mi),
+      fs: fsN.toFixed(2) + 'px', fsH: (s.hs2 * 0.3528 * k).toFixed(2) + 'px', fsT: (fsN * 0.9).toFixed(2) + 'px', fsN: (s.fn * 0.3528 * k).toFixed(2) + 'px',
+      lh: s.lh / 100, align: s.align, ind: s.fixed ? s.ind + 'em' : '0',
+      paperTxt: s.paper === 'Half' ? 'Half Letter' : s.paper === 'B5iso' ? 'B5（ISO）' : s.paper, sizeTxt: s.size, lhTxt: s.lh, miTxt: s.mi
+    };
+    ['units', 'aligns', 'ranges'].forEach((k) => out[k].forEach((v, i) => { out[k + i] = v; }));
+    return out;
+  }
+}
+</script>
+</body>
+</html>

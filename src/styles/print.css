@@ -1,0 +1,33 @@
+@page { size: A4; margin: 0; }
+
+@media print {
+  html, body { display: block; height: auto; overflow: visible; background: white; }
+  body > :not(#workbench), #side, #zoom, #toc, .page-navigation, .hole, .binding-guide {
+    display: none !important;
+  }
+  #workbench:not([hidden]), #stage, .preview-body, #view, #preview-wrap, #pages {
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    transform: none;
+    animation: none;
+    zoom: 1 !important;
+  }
+  #workbench:not([hidden]) #pages { animation: none; scale: none; }
+  #pages { position: static; }
+  #pages .spread { display: contents !important; }
+  #pages .spread .page {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    clip-path: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  #pages .spread .page + .page::before { display: none; }
+  #pages .page[data-print-skip] { display: none !important; }
+  #pages .ta { outline: none !important; }
+}

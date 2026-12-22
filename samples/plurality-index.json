@@ -1,0 +1,20 @@
+{
+  "ja": {
+    "repo": "nishio/plurality-japanese",
+    "commit": "989d08b5f3bfdc01f714e188a50f8561857a553f",
+    "chapters": [{ "file": "samples/plurality-preface-ja.md" }],
+    "figures": {}
+  },
+  "en": {
+    "repo": "pluralitybook/plurality",
+    "commit": "5cca93370df137e60aa8a1d821342f0158cedff5",
+    "chapters": [{ "file": "samples/plurality-excerpt-en.md" }],
+    "figures": {}
+  },
+  "de": {
+    "repo": "GermanPluralityBook/pluralitaet",
+    "commit": "fdbbd8997b49e118d8937d29e944d145553a1748",
+    "chapters": [{ "file": "samples/plurality-excerpt-de.md" }],
+    "figures": {}
+  }
+}

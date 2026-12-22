@@ -1,0 +1,102 @@
+/*
+ * Design tokens — owned by Claude (see CLAUDE.md / docs/DESIGN.md)
+ *
+ * Colors: Flexoki by Steph Ango — MIT License
+ * Copyright (c) 2023 Steph Ango
+ * https://stephango.com/flexoki  /  https://github.com/kepano/flexoki
+ * Full license text: THIRD_PARTY_NOTICES.md
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Flexoki base tones ---- */
+  --flexoki-paper:    #FFFCF0;
+  --flexoki-base-50:  #F2F0E5;
+  --flexoki-base-100: #E6E4D9;
+  --flexoki-base-150: #DAD8CE;
+  --flexoki-base-200: #CECDC3;
+  --flexoki-base-300: #B7B5AC;
+  --flexoki-base-400: #9F9D96;
+  --flexoki-base-500: #878580;
+  --flexoki-base-600: #6F6E69;
+  --flexoki-base-700: #575653;
+  --flexoki-base-800: #403E3C;
+  --flexoki-base-850: #343331;
+  --flexoki-base-900: #282726;
+  --flexoki-base-950: #1C1B1A;
+  --flexoki-black:    #100F0F;
+
+  /* ---- Flexoki accents: 600 = light theme, 400 = dark theme ---- */
+  --flexoki-red-600:     #AF3029;  --flexoki-red-400:     #D14D41;
+  --flexoki-orange-600:  #BC5215;  --flexoki-orange-400:  #DA702C;
+  --flexoki-yellow-600:  #AD8301;  --flexoki-yellow-400:  #D0A215;
+  --flexoki-green-600:   #66800B;  --flexoki-green-400:   #879A39;
+  --flexoki-cyan-600:    #24837B;  --flexoki-cyan-400:    #3AA99F;
+  --flexoki-blue-600:    #205EA6;  --flexoki-blue-400:    #4385BE;
+  --flexoki-purple-600:  #5E409D;  --flexoki-purple-400:  #8B7EC8;
+  --flexoki-magenta-600: #A02F6F;  --flexoki-magenta-400: #CE5D97;
+
+  /* ---- Semantic roles: Flexoki DARK (default). Light theme below. ---- */
+  --bg:   var(--flexoki-black);     /* main background */
+  --bg-2: var(--flexoki-base-950);  /* panels, code */
+  --ui:   var(--flexoki-base-900);  /* borders */
+  --ui-2: var(--flexoki-base-850);  /* hovered borders */
+  --ui-3: var(--flexoki-base-800);  /* active borders */
+  --tx-3: var(--flexoki-base-700);  /* faint text */
+  --tx-2: var(--flexoki-base-500);  /* muted text */
+  --tx:   var(--flexoki-base-200);  /* primary text */
+
+  /* ---- App roles ---- */
+  /* Yellow is the one accent colour: a homage to Ulysses. */
+  --primary:    var(--flexoki-yellow-400);  /* main buttons, focus, selected tab, links in the UI */
+  --accent:     var(--flexoki-yellow-400);
+  --on-primary: var(--flexoki-black);       /* text on yellow */
+  --danger:     var(--flexoki-red-400);     /* errors, warnings */
+  --danger-fill: var(--flexoki-red-600);    /* destructive button, both themes */
+  --on-danger:  var(--flexoki-paper);       /* text on it */
+  --success:    var(--flexoki-green-400);   /* "copied", "loaded" */
+
+  /* Preview: the desk under the sheets. The sheet itself stays pure white (#fff)
+     because it simulates real printer paper. */
+  --desk:  var(--flexoki-base-950);
+  --scrollbar: rgba(206, 205, 195, .16);  /* thumb only; the track stays transparent */
+  --sheet: #fff;
+  --hole:  var(--flexoki-base-200);
+
+  /* ---- Type ---- */
+  --font-ui:      -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;  /* Mac first */
+  --font-display: "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --font-mono:    Menlo, Consolas, monospace;
+
+  /* ---- The one arrow used everywhere (selects, steppers, menus) ---- */
+  --chevron-down: url("../images/chevron-down-dark.svg");  /* base-500, same as --tx-2 */
+  --chevron-up:   url("../images/chevron-up-dark.svg");
+
+  /* ---- Shape & spacing (provisional) ---- */
+  --radius-s: 6px;   /* buttons, fields */
+  --radius-l: 12px;  /* windows, menus, drop area */
+  --target: 44px;
+}
+
+/* ---- Light theme (2026-12-21): Flexoki light. The sheet stays pure white. ---- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:   var(--flexoki-paper);
+  --bg-2: var(--flexoki-base-50);
+  --ui:   var(--flexoki-base-100);
+  --ui-2: var(--flexoki-base-150);
+  --ui-3: var(--flexoki-base-200);
+  --tx-3: var(--flexoki-base-300);
+  --tx-2: var(--flexoki-base-600);
+  --tx:   var(--flexoki-black);
+  --primary:    var(--flexoki-yellow-400);  /* button fill; text on it stays black */
+  --accent:     #8E6B01;                     /* Flexoki yellow-700: accent TEXT on light ground (4.5:1) */
+  --on-primary: var(--flexoki-black);
+  --danger:     var(--flexoki-red-600);
+  --success:    var(--flexoki-green-600);
+  --desk:  var(--flexoki-base-100);
+  --scrollbar: rgba(16, 15, 15, .16);
+  --chevron-down: url("../images/chevron-down-light.svg");  /* base-600, same as --tx-2 */
+  --chevron-up:   url("../images/chevron-up-light.svg");
+}

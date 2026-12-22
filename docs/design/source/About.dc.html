@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Polytype について</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Serif+JP:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#100F0F}
+a{color:#D0A215}a:hover{color:#E6C04A}
+.pt-paper a{color:#D0A215;text-decoration:underline;text-decoration-thickness:.5px;text-decoration-color:rgba(208,162,21,.5);text-underline-offset:3px}
+.pt-paper a:hover{color:#E6C04A;text-decoration-color:#E6C04A}
+a:focus-visible,button:focus-visible{outline:2px solid #D0A215;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 1900px; background: #100F0F; color: #CECDC3; font-family: 'Hiragino Sans','Noto Sans JP',sans-serif; font-size: 16px; line-height: 1.9; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 28px; border-bottom: 1px solid #282726">
+<a href="Main.dc.html" style="text-decoration: none; font-family: 'Hiragino Mincho ProN','Noto Serif JP',serif; font-weight: 600; font-size: 26px; letter-spacing: .02em; color: #CECDC3">Polytype<span style="color: #D0A215">.</span></a>
+
+<div style="flex-grow: 1"></div>
+<select aria-label="Language" style="border: 0; background: transparent; color: #878580; font-size: 12px; cursor: pointer"><option value="ja" selected>日本語</option><option value="en">English</option><option value="de">Deutsch</option></select>
+</header>
+
+<main style="flex: 1; display: flex; justify-content: center; padding: 64px 28px 96px">
+<article lang="ja" style="width: 760px; max-width: 100%; box-sizing: border-box; padding: 24px 0 0; color: #CECDC3; font-family: 'Hiragino Mincho ProN','YuMincho','Noto Serif JP',serif; font-size: 15px; line-height: 1.95; display: flex; flex-direction: column">
+<div class="pt-paper">
+<h1 style="margin: 0 0 .2em; font-weight: 600; font-size: 30px; letter-spacing: .04em; line-height: 1.4"><span aria-hidden="true" style="margin-left: -1.2em; display: inline-block; width: 1.2em; color: #575653; font-weight: 400; font-size: 22px">#</span>Polytype<span style="color: #D0A215">.</span></h1>
+<p style="margin: 0 0 2.4em; font-size: 13px; letter-spacing: .1em; color: #878580">Polytype について</p>
+
+<p style="margin: 0 0 1.1em">Polytype は、ブラウザで動く組版の道具です。Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。</p>
+<p style="margin: 0 0 1.1em">十年ほど Ulysses で書いてきて、その Ulysses が好きだから作りました。Ulysses で書いた原稿を、もっと気持ちよく紙に刷りたくて。</p>
+
+<h2 style="margin: 2em 0 0.7em; font-size: 18px; font-weight: 700; line-height: 1.6; letter-spacing: .04em; color: #CECDC3"><span aria-hidden="true" style="margin-left: -1.6em; display: inline-block; width: 1.6em; color: #575653; font-weight: 400">##</span>使い方</h2>
+<ol style="margin: 0; padding: 0; list-style: none">
+<li style="display: grid; grid-template-columns: 2em 1fr; margin: 0 0 .8em"><span style="color: #878580">1.</span><span><b style="color: #E6E4D9">原稿かスタイルを入れる。</b>.md か .ulss のファイルをドロップするか選ぶか、⌘V で貼り付けます。原稿なのかスタイルなのかは、中身を見て判断します。原稿はお使いのエディタで直し、ここでは開き直すだけです。</span></li>
+<li style="display: grid; grid-template-columns: 2em 1fr; margin: 0 0 .8em"><span style="color: #878580">2.</span><span><b style="color: #E6E4D9">テンプレートを選ぶ。</b>刷って綴じるのか、PDF で読むのか。目的に近いものから始めます。.ulss を入れたときは、そのスタイルから始まります。</span></li>
+<li style="display: grid; grid-template-columns: 2em 1fr; margin: 0 0 .8em"><span style="color: #878580">3.</span><span><b style="color: #E6E4D9">調整して、刷る。</b>紙の大きさ、余白、文字、色を整えて、印刷するか PDF に。.ulss に書き出せば、Ulysses でも同じ組版で使えます。</span></li>
+</ol>
+
+<h2 style="margin: 2em 0 0.7em; font-size: 18px; font-weight: 700; line-height: 1.6; letter-spacing: .04em; color: #CECDC3"><span aria-hidden="true" style="margin-left: -1.6em; display: inline-block; width: 1.6em; color: #575653; font-weight: 400">##</span>Ulysses のスタイルを持ってくるには</h2>
+<p style="margin: 0 0 1.1em">Ulysses の 設定 › スタイル でスタイルを選び、「スタイルを書き出す」を押します。保存の画面の形式は、はじめに選ばれている「Ulysses スタイルパッケージ（.ulstyle）」でも「スタイルシートファイル（.ulss）」でも、そのまま読み込めます。スタイルを「編集」してエディタに開いたコードを、まるごとコピーして貼り付けても読み込めます。</p>
+
+<h2 style="margin: 2em 0 0.7em; font-size: 18px; font-weight: 700; line-height: 1.6; letter-spacing: .04em; color: #CECDC3"><span aria-hidden="true" style="margin-left: -1.6em; display: inline-block; width: 1.6em; color: #575653; font-weight: 400">##</span>原稿はサーバーに送りません</h2>
+<p style="margin: 0 0 1.1em">原稿、画像、PDF、設定は、すべてこのブラウザの中だけで扱います。どこにも送らず、記録もしません。例外は、スタイル集に投稿するとあなたが決めて送ったスタイルだけです。</p>
+
+<h2 style="margin: 2em 0 0.7em; font-size: 18px; font-weight: 700; line-height: 1.6; letter-spacing: .04em; color: #CECDC3"><span aria-hidden="true" style="margin-left: -1.6em; display: inline-block; width: 1.6em; color: #575653; font-weight: 400">##</span>謝辞</h2>
+<div style="font-size: 13px; line-height: 1.85">
+<p style="display: grid; grid-template-columns: 8em 1fr; gap: 0 1em; margin: 0 0 .4em"><span>配色</span><span><a href="https://stephango.com/flexoki">Flexoki</a>（Steph Ango、MIT ライセンス）</span></p>
+<p style="display: grid; grid-template-columns: 8em 1fr; gap: 0 1em; margin: 0 0 .4em"><span>見本の文章</span><span>E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の<a href="https://plurality.net/">英語の原書</a>、<a href="https://plurality.net/ja/">日本語版</a>、<a href="https://plurality.net/de/">ドイツ語版</a>（いずれも CC0）</span></p>
+<p style="display: grid; grid-template-columns: 8em 1fr; gap: 0 1em; margin: 0 0 .4em"><span>Markdown の解釈</span><span><a href="https://github.com/markdown-it/markdown-it">markdown-it</a>（MIT ライセンス）</span></p>
+<p style="display: grid; grid-template-columns: 8em 1fr; gap: 0 1em; margin: 0 0 .4em"><span>数式</span><span><a href="https://katex.org/">KaTeX</a>（MIT ライセンス）</span></p>
+<p style="display: grid; grid-template-columns: 8em 1fr; gap: 0 1em; margin: 0 0 .4em"><span>Ulysses</span><span>Polytype は Ulysses の公式の道具ではありません。.ulss の書き方は公開されている資料に沿っています。</span></p>
+</div>
+
+<h2 style="margin: 2em 0 0.7em; font-size: 18px; font-weight: 700; line-height: 1.6; letter-spacing: .04em; color: #CECDC3"><span aria-hidden="true" style="margin-left: -1.6em; display: inline-block; width: 1.6em; color: #575653; font-weight: 400">##</span>ライセンス</h2>
+<p style="margin: 0 0 1.1em">Polytype と、スタイル集に投稿されたスタイルは MIT ライセンスです。ソースは <a href="https://github.com/OWNER/polytype">GitHub</a> にあります。作った人は <a href="https://kiyoharamurasaki.com">Kiyohara Murasaki</a> です。</p>
+<p style="margin: 0 0 1.1em">Polytype は無料です。気に入ったら、<a href="https://example.com/coffee">コーヒーを一杯</a>。</p>
+
+</div>
+</article>
+</main>
+
+<footer style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 14px 28px; border-top: 1px solid #282726; font-size: 12px; color: #878580">
+<span>原稿・画像・設定はサーバーに送りません</span>
+<div style="flex-grow: 1"></div>
+<a href="https://github.com/OWNER/polytype" style="color: #878580">ソースを見る（GitHub）</a>
+<span>MIT License · Kiyohara Murasaki</span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

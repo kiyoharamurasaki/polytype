@@ -1,0 +1,178 @@
+@import url("../../vendor/katex/katex.min.css");
+
+.markdown-measuring {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.markdown-page {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--paper-width);
+  height: var(--paper-height);
+}
+
+.markdown-page > .ta {
+  position: absolute;
+  inset: var(--paper-top) var(--paper-right) var(--paper-bottom) var(--paper-left);
+  display: flex;
+  flex-direction: column;
+}
+
+.cover-content {
+  position: absolute;
+  top: calc(var(--paper-height) * .31);
+  left: var(--paper-left);
+  right: var(--paper-right);
+  color: var(--heading-1-ink, currentColor);
+  font-family: var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+  text-align: center;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: calc(var(--paper-width) * var(--cover-title-scale, .09));
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.cover-title-measuring, .cover-title-pair { white-space: nowrap; }
+
+.cover-author {
+  margin: calc(var(--paper-height) * .045) 0 0;
+  font-size: calc(var(--paper-width) * .027 * var(--cover-author-scale, 1));
+  line-height: 1.8;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cover-author-nowrap { white-space: nowrap; }
+
+.markdown-page .tb {
+  display: flow-root;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+  font-size: var(--body-size, 10.5pt);
+  line-height: var(--body-leading, 1.75);
+  text-align: var(--body-align, justify);
+}
+
+.markdown-page .tb > p {
+  margin: 0;
+  text-indent: var(--body-indent, 1em);
+}
+
+.markdown-page .tb > :first-child,
+.markdown-page .tb > :is(h1, h2, h3, h4, h5, h6) + p,
+.markdown-page .tb > .paragraph-continuation {
+  text-indent: 0;
+}
+
+.markdown-page .tb > .paragraph-split {
+  text-align-last: start;
+}
+
+.markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.5;
+  text-align: left;
+}
+
+.markdown-page .tb h1 { margin: 36pt 0 8pt; font-size: 20pt; text-align: center; }
+.markdown-page .tb h2 { margin: 18pt 0 13pt; font-size: 13pt; }
+.markdown-page .tb h3 { margin: 12pt 0 11pt; font-size: 11pt; }
+.markdown-page .tb :is(h4, h5, h6) { margin: 24pt 0 0; font-size: 1em; }
+.markdown-page .tb h1 { color: var(--heading-1-ink, currentColor); }
+.markdown-page .tb h2 { color: var(--heading-2-ink, currentColor); }
+.markdown-page .tb h3 { color: var(--heading-3-ink, currentColor); }
+.markdown-page .tb h4 { color: var(--heading-4-ink, currentColor); font-size: var(--h4-size, 1em); margin-top: var(--h4-before, 24pt); }
+.markdown-page .tb h5 { color: var(--heading-5-ink, currentColor); font-size: var(--h5-size, 1em); margin-top: var(--h5-before, 24pt); }
+.markdown-page .tb h6 { color: var(--heading-6-ink, currentColor); font-size: var(--h6-size, 1em); margin-top: var(--h6-before, 24pt); }
+.markdown-page .tb > :first-child:not(h1) { margin-top: 0; }
+
+.markdown-page .tb blockquote { margin: 12pt 3em; }
+.markdown-page .tb blockquote blockquote { margin-right: 0; }
+.markdown-page .tb blockquote p { margin: 0; }
+.markdown-page .tb :is(ul, ol) { margin: 12pt 0; padding-inline-start: 2.5em; }
+.markdown-page .tb li :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }
+.markdown-page .tb ul { list-style-type: "-  "; }
+.markdown-page .tb li.task-list-item { list-style: none; }
+.markdown-page .tb :is(li, dd) p { margin: 0; }
+.markdown-page .tb .printed-toc-list { padding-inline-start: 0; }
+.markdown-page .tb .printed-toc-list :is(ul, ol) { padding-inline-start: 1em; }
+.markdown-page .tb .printed-toc-list li:has(> .printed-toc-entry, > p > .printed-toc-entry) { list-style: none; }
+.markdown-page .tb .printed-toc-entry {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) var(--toc-number-width, 3ch);
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+  text-indent: 0;
+  text-align: start;
+}
+.markdown-page .tb .printed-toc-leader { border-bottom: 1px dotted currentColor; }
+.markdown-page .tb .printed-toc-page { text-align: right; font-variant-numeric: tabular-nums; }
+.markdown-page .tb dt { margin-top: 6pt; font-weight: bold; }
+.markdown-page .tb dd { margin: 0 0 0 2em; }
+.markdown-page .tb em { font-style: normal; font-weight: bold; }
+.markdown-page .tb del { text-decoration: line-through; }
+.markdown-page :is(.tb, .fn) :is(a, code) { color: var(--code-color, #000000); }
+.markdown-page .tb code { font-family: Menlo, Consolas, monospace; }
+.markdown-page .tb pre {
+  margin: 12pt 3em 18pt;
+  white-space: pre-wrap;
+  font-size: max(8pt, calc(var(--body-size, 10.5pt) - 1pt));
+  line-height: 1.5;
+  text-align: left;
+}
+
+.markdown-page .tb table {
+  margin: 12pt auto;
+  border-collapse: collapse;
+  border-block: .8pt solid currentColor;
+  font-size: max(7pt, calc(var(--body-size, 10.5pt) - 1pt));
+  line-height: 1.5;
+  text-align: left;
+}
+
+.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; }
+.markdown-page .tb th { border-bottom: .5pt solid currentColor; }
+.markdown-page .tb .paragraph-divider { height: 1lh; }
+.markdown-page .tb .katex-display { margin: 10pt 0; }
+.markdown-page .tb figure { margin: 12pt 0; text-align: center; }
+.markdown-page .tb figure img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 120mm);
+  max-height: calc(var(--paper-height) - var(--paper-top) - var(--paper-bottom) - 20mm);
+  margin-inline: auto;
+}
+
+.markdown-page .tb figcaption { margin-top: 4pt; font-size: .86em; }
+.markdown-page .tb .list-item-continuation::marker { content: ""; }
+
+.markdown-page .fn {
+  flex: none;
+  margin-block-start: 6mm;
+  font: var(--note-size, 8pt)/var(--note-leading, 12pt) var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+}
+
+.markdown-page .fn:empty { display: none; }
+.markdown-page .fn::before {
+  display: block;
+  width: 50mm;
+  margin-block-end: 4pt;
+  border-top: .5pt solid currentColor;
+  content: "";
+}
+
+.markdown-page .footnote { display: flex; gap: .6em; }
+.markdown-page .footnote > div { min-width: 0; overflow-wrap: anywhere; }
+.markdown-page .footnote p { margin: 0; }
+.markdown-page-overflow .tb { overflow: auto; }

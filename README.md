@@ -1,0 +1,41 @@
+# Polytype
+
+[polytype.ink](https://polytype.ink)
+
+好きな組版で文章を組み、画面からそのまま印刷・PDF にできる Web ツールです。
+A4 のプレビューを見ながら余白・書体・行送り・見出し・脚注・ページ番号を整えられます。オードリー・タン、グレン・ワイル『Plurality』（CC0）の抜粋も、日本語・英語・ドイツ語で組んで印刷できます。Ulysses の PDF 書き出し用スタイル（.ulss）としても書き出せます。
+
+> Ulysses 公式とは関係のない、非公式のツールです。
+
+## できること（予定を含む）
+
+- 自分の原稿を流し込んで、A4・見開きのプレビューで確かめる
+- 両面印刷・左綴じ（フラットファイル）向けの余白
+- できたスタイル（.ulss）のダウンロード
+- 今使っている .ulss を読み込んで、続きから調整
+- みんなが作ったスタイルを選んで試す／自分のスタイルを投稿する
+- （将来）国立国会図書館の見開き画像を1ページずつに切り分けて、A4 に組み直して印刷する
+
+**入れた文章や画像は、あなたのブラウザの中だけで処理し、どこにも送りません。** 組版・画像の処理・印刷・PDF 化はすべてブラウザの中で行います（スタイルを投稿フォームで自分から送る場合だけ、そのスタイルが送られます）。
+
+## 開発者向け
+
+ビルドは不要です。リポジトリのルートで `python3 -m http.server --bind 127.0.0.1 8000` を実行し、[ローカルの組版画面](http://127.0.0.1:8000/index.html) を開きます。
+
+- 指示書：`AGENTS.md`（実装）、`CLAUDE.md`（デザイン）
+- 仕様書：`docs/SPEC.md`
+- デザイン：`docs/DESIGN.md`、依頼は `docs/DESIGN-REQUESTS.md`
+- 決めたこと：`docs/DECISIONS.md`
+
+## 作者
+
+Kiyohara Murasaki
+
+## クレジット
+
+- サンプル・収録原稿：[Plurality](https://github.com/pluralitybook/plurality) by Audrey Tang, E. Glen Weyl and the Plurality community（CC0）。日本語訳：[plurality-japanese](https://github.com/nishio/plurality-japanese)（CC0）
+- 配色：[Flexoki](https://stephango.com/flexoki) by Steph Ango（MIT License）
+
+## ライセンス
+
+[MIT License](LICENSE)。投稿されたスタイルも MIT License で公開されます。

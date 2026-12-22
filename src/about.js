@@ -1,0 +1,101 @@
+import MarkdownIt from "../vendor/markdown-it/markdown-it.mjs";
+import { deflist } from "../vendor/markdown-it/plugins.mjs";
+import { loadSession, saveSession } from "./storage.js";
+import { languageFonts } from "./settings.js";
+import { languages, translate } from "./strings.js";
+import { mountHeaderPreferences } from "./header-preferences.js";
+import { showPublicLinks, supportContact } from "./public-links.js";
+
+const parser = new MarkdownIt({ html: false }).use(deflist);
+const article = document.querySelector("[data-info-page]");
+const kind = article.dataset.infoPage === "legal" ? "legal" : "about";
+const session = loadSession();
+let language = Object.hasOwn(languages, session.language) ? session.language : "ja";
+let theme = session.theme === "light" ? "light" : "dark";
+let revision = 0;
+
+const showHeader = mountHeaderPreferences(document.getElementById("header-preferences"), {
+  changeTheme() {
+    theme = theme === "dark" ? "light" : "dark";
+    saveSession({ ...loadSession(), theme });
+    showHeader(language, theme);
+  },
+  changeLanguage(chosen) {
+    if (language === chosen) return;
+    language = chosen;
+    const current = loadSession();
+    saveSession({ ...current, language, settings: { ...current.settings, font: languageFonts[language], weight: "400" } });
+    void show();
+  },
+});
+
+function replaceWithText(anchor, className) {
+  const span = document.createElement("span");
+  if (className) span.className = className;
+  span.append(...anchor.childNodes);
+  anchor.replaceWith(span);
+}
+
+function decorateAbout() {
+  const heading = article.querySelector("h1");
+  const end = heading?.lastChild;
+  if (end?.nodeType === 3 && end.data.endsWith(".")) {
+    end.deleteData(end.length - 1, 1);
+    const period = document.createElement("span");
+    period.textContent = ".";
+    heading.append(period);
+  }
+  const subtitle = article.querySelector("h1 + p");
+  subtitle?.classList.add("about-subtitle");
+  document.title = subtitle?.textContent ?? heading?.textContent ?? "Polytype";
+  const disclosure = article.querySelector('a[href="./legal.html"]');
+  if (disclosure) {
+    const small = document.createElement("small");
+    disclosure.replaceWith(small);
+    small.append(disclosure);
+  }
+  const coffee = article.querySelector('a[href="#coffee"]');
+  if (!coffee) return null;
+  coffee.closest("p")?.classList.add("about-coffee");
+  coffee.dataset.publicLink = "coffee";
+  coffee.removeAttribute("href");
+  return coffee;
+}
+
+function decorateLegal() {
+  document.title = article.querySelector("h1")?.textContent ?? "Polytype";
+  const contact = article.querySelector('a[href="#contact"]');
+  if (!contact) return;
+  const address = supportContact();
+  if (!address) {
+    replaceWithText(contact);
+    return;
+  }
+  contact.href = "mailto:" + address;
+  contact.textContent = address;
+}
+
+async function show() {
+  const request = ++revision;
+  showHeader(language, theme);
+  document.getElementById("about-footer-privacy").textContent = translate(language, "privacy");
+  document.querySelector('[data-public-link="repository"]').textContent = translate(language, "repositoryLink");
+  article.setAttribute("aria-busy", "true");
+  try {
+    const response = await fetch(new URL("../docs/site/" + kind + "." + language + ".md", import.meta.url));
+    if (!response.ok) throw new Error("Page copy unavailable");
+    const text = await response.text();
+    if (request !== revision) return;
+    article.innerHTML = parser.render(text);
+    const coffee = kind === "about" ? decorateAbout() : null;
+    if (kind === "legal") decorateLegal();
+    showPublicLinks();
+    if (coffee && !coffee.hasAttribute("href")) replaceWithText(coffee, "coffee-word");
+  } catch {
+    if (request === revision) article.textContent = translate(language, "documentError");
+  } finally {
+    if (request === revision) article.removeAttribute("aria-busy");
+  }
+}
+
+void show();

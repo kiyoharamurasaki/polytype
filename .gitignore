@@ -1,0 +1,12 @@
+.DS_Store
+/prototype/
+/library/plurality/
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.log
+test-results/
+playwright-report/

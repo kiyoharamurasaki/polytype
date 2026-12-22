@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>「詳しく」を開いたとき</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css"><style>
+body{margin:0;padding:24px;background:#3a3937;font-family:var(--font-ui);color:var(--tx)}
+h1{font-size:16px;color:#fff;margin:0 0 16px}
+.cols{display:flex;gap:24px;align-items:flex-start}
+.col{width:328px} .col h2{font-size:14px;color:#fff;margin:0} .col>p{font-size:12px;color:#ddd;min-height:48px;margin:4px 0 10px}
+.panel{background:var(--bg);padding:4px 16px 24px;border-radius:10px;font-size:13px}
+section{border-top:1px solid var(--ui-3);margin-top:14px;padding-top:10px}
+section:first-child{border-top:0;margin-top:0}
+h3{font-size:13px;margin:0 0 4px;display:flex;align-items:baseline;gap:4px}h3 .chev{margin-left:auto}
+.chev{color:var(--tx-2);font-weight:400}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:6px;min-height:36px}
+.row label{color:var(--tx-2)}
+code{font-family:var(--font-mono);color:var(--accent);font-size:12px;margin-inline-end:2px}
+h3 code{font-size:13px}
+.box{display:flex;align-items:center;height:30px;border-radius:6px;background:var(--bg-2);padding:0 10px;box-sizing:border-box}
+.sel{justify-content:space-between}.sel::after{content:"⌄";color:var(--tx-2)}
+.num{width:108px;justify-self:end;padding:0 6px 0 4px}.num b{width:40px;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}.num i{font-style:normal;color:var(--tx-2);flex:1;padding-left:6px}.num s::after{content:"⌃⌄";color:var(--tx-2);font-size:10px;text-decoration:none}
+.seg{padding:0;gap:0}.seg>*{flex:1;text-align:center;height:100%;display:grid;place-items:center;border-radius:6px}.seg em{font-style:normal;outline:1px solid var(--accent);outline-offset:-1px}
+.dots{display:flex;gap:8px;align-items:center;justify-self:start}.dots span{width:14px;height:14px;border-radius:50%;border:1px solid var(--tx-2)}.dots span:first-child{outline:1px solid var(--accent);outline-offset:2px}.dots .plus{border:0;width:auto;height:auto;color:var(--tx-2);outline:0}
+.more{margin-top:4px}.mt{display:flex;justify-content:space-between;font-size:12px;color:var(--tx-2);padding:6px 0}
+.more.open{background:color-mix(in srgb,var(--bg-2) 50%,transparent);margin:4px -8px 0;padding:0 8px 6px;border-radius:6px}
+.other{margin-top:18px;padding:10px 0;border-top:1px solid var(--ui-3);font-weight:600;display:flex;justify-content:space-between}
+
+.pair{display:flex;gap:40px;align-items:flex-start}.arrow{align-self:center;font-size:28px;color:#fff}
+.mt{all:unset;display:block;width:100%;box-sizing:border-box;margin:6px 0 2px;padding:6px 10px;border:1px dashed var(--accent);border-radius:6px;color:var(--accent);font-size:12px;cursor:default}
+.row.new{background:color-mix(in srgb,var(--accent) 14%,transparent);margin:0 -8px;padding:0 8px;border-radius:4px}
+.cap{color:#fff;font-size:13px;margin:0 0 8px}
+</style></head><body>
+<h1>「詳しく」を押すと、その組の下に設定が足される（黄色い所）</h1>
+<div class="pair"><div class="col"><p class="cap">閉じているとき（初め）</p><div class="panel"><section><h3>本文<span class="chev">⌃</span></h3><div class="row"><label>書体</label><span class="box sel">ヒラギノ明朝 ProN</span></div><div class="row"><label>太さ</label><span class="box sel">W3</span></div><div class="row"><label>文字の大きさ</label><span class="box num"><b>10.5</b><i>pt</i><s></s></span></div><div class="row"><label>行送り</label><span class="box num"><b>175</b><i>%</i><s></s></span></div><div class="row"><label>字下げ</label><span class="box num"><b>1</b><i>字</i><s></s></span></div><div class="row"><label>揃え</label><span class="box seg"><em>両端</em><span>左</span></span></div><button class="mt">詳しく　▼ 開く</button></section><section><h3>見出し<span class="chev">⌃</span></h3><div class="row"><label># 見出し1</label><span class="box num"><b>13</b><i>pt</i><s></s></span></div><div class="row"><label>## 見出し2</label><span class="box num"><b>11</b><i>pt</i><s></s></span></div><button class="mt">詳しく　▼ 開く</button></section></div></div>
+<div class="arrow">→</div>
+<div class="col"><p class="cap">「本文」の「詳しく」を押したあと</p><div class="panel"><section><h3>本文<span class="chev">⌃</span></h3><div class="row"><label>書体</label><span class="box sel">ヒラギノ明朝 ProN</span></div><div class="row"><label>太さ</label><span class="box sel">W3</span></div><div class="row"><label>文字の大きさ</label><span class="box num"><b>10.5</b><i>pt</i><s></s></span></div><div class="row"><label>行送り</label><span class="box num"><b>175</b><i>%</i><s></s></span></div><div class="row"><label>字下げ</label><span class="box num"><b>1</b><i>字</i><s></s></span></div><div class="row"><label>揃え</label><span class="box seg"><em>両端</em><span>左</span></span></div><button class="mt on">詳しく　▲ 閉じる</button><div class="row new"><label>段落の間</label><span class="box num"><b>0</b><i>pt</i><s></s></span></div><div class="row new"><label>ハイフネーション</label><span class="box sel">あり</span></div><div class="row new"><label>色</label><span class="dots"><span style="background:#000"></span><span class="plus">＋</span></span></div></section><section><h3>見出し<span class="chev">⌃</span></h3><div class="row"><label># 見出し1</label><span class="box num"><b>13</b><i>pt</i><s></s></span></div><div class="row"><label>## 見出し2</label><span class="box num"><b>11</b><i>pt</i><s></s></span></div><button class="mt">詳しく　▼ 開く</button></section></div></div></div></body></html>

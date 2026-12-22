@@ -1,0 +1,927 @@
+// With Playwright on NODE_PATH, run: node --test tests/preview.browser.cjs
+const assert = require("node:assert/strict");
+const { once } = require("node:events");
+const { existsSync } = require("node:fs");
+const { readFile } = require("node:fs/promises");
+const { createServer } = require("node:http");
+const path = require("node:path");
+const test = require("node:test");
+const { execFileSync } = require("node:child_process");
+const { mkdtemp, rm, writeFile } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { chromium } = require("playwright");
+
+const root = path.resolve(__dirname, "..");
+const fullLibraryPath = path.join(root, "library/plurality/index.json");
+const fullLibraryOnly = { skip: !existsSync(fullLibraryPath) && "The full editions are available only in a local working copy" };
+const contentTypes = {
+  ".css": "text/css",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".md": "text/plain; charset=utf-8",
+  ".json": "application/json",
+  ".ulss": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".ttf": "font/ttf",
+};
+const fixture = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
+  '<link rel="stylesheet" href="/src/styles/markdown-preview.css"><main id="pages"></main>';
+
+function pageServer() {
+  return createServer(async (request, response) => {
+    const { pathname } = new URL(request.url, "http://localhost/");
+    if (pathname === "/") {
+      response.setHeader("Content-Type", contentTypes[".html"]);
+      response.end(fixture);
+      return;
+    }
+    const contentType = contentTypes[path.extname(pathname)];
+    if (!contentType || (!["/index.html", "/about.html", "/legal.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
+      response.writeHead(404).end();
+      return;
+    }
+    try {
+      const bytes = await readFile(path.join(root, pathname));
+      response.setHeader("Content-Type", contentType);
+      response.end(bytes);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+}
+
+async function useLocalFullEditions(page) {
+  const manifest = JSON.parse(await readFile(fullLibraryPath, "utf8"));
+  for (const edition of Object.values(manifest)) {
+    for (const chapter of edition.chapters) chapter.file = "library/plurality/" + chapter.file;
+    for (const [key, file] of Object.entries(edition.figures)) edition.figures[key] = "library/plurality/" + file;
+  }
+  await page.route("**/samples/plurality-index.json", route => route.fulfill({ json: manifest }));
+}
+
+test("表示倍率を変えて組み直しても日本語版全文の改ページと印刷が一致する", fullLibraryOnly, async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await useLocalFullEditions(page);
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.locator('[data-sample="ja"]').click();
+  await page.locator("#pages .spread").first().waitFor();
+
+  const breaks = () => page.locator("#pages .page").evaluateAll(pages => pages.map(sheet => {
+    const body = sheet.querySelector(".tb").textContent;
+    return [body.slice(0, 32), body.slice(-32), body.length, sheet.querySelector(".fn").textContent];
+  }));
+  const baseline = await breaks();
+  assert.ok(baseline.length > 300);
+  assert.equal(await page.locator("#pages .footnote").evaluateAll(notes =>
+    notes.filter(note => note.scrollWidth > note.clientWidth + 1).length), 0);
+  for (const factor of [.39, .5, .58]) {
+    await page.evaluate(target => {
+      const wrap = document.getElementById("preview-wrap");
+      const current = Number(wrap.style.getPropertyValue("--zoom-scale"));
+      document.getElementById("view").dispatchEvent(new WheelEvent("wheel", {
+        ctrlKey: true, deltaY: -Math.log(target / current) * 100, cancelable: true,
+      }));
+      // Rebuild the pages with the same settings, as happens when a document is reopened.
+      document.getElementById("setting-mt").dispatchEvent(new Event("change"));
+    }, factor);
+    await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+    assert.equal(await page.locator("#zoom-value").textContent(), Math.round(factor * 100) + "%");
+    assert.deepEqual(await breaks(), baseline);
+  }
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.locator("#pages").evaluate(root => getComputedStyle(root).transform), "none");
+  assert.deepEqual(await breaks(), baseline);
+
+  const splitEndLines = () => page.locator("#pages .tb > p.paragraph-split:last-child").evaluateAll(paragraphs =>
+    paragraphs.map(paragraph => {
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const last = Array.from(range.getClientRects()).at(-1);
+      return { alignment: getComputedStyle(paragraph).textAlignLast, width: last?.width / paragraph.getBoundingClientRect().width };
+    }));
+  const a4 = await splitEndLines();
+  assert.ok(a4.some(line => line.width > 0 && line.width < .65));
+  assert.ok(a4.every(line => line.alignment === "start"));
+
+  await page.emulateMedia({ media: "screen" });
+  await page.locator("#setting-paper").selectOption("Kindle");
+  await page.waitForFunction(() => !document.querySelector("#print-button").disabled &&
+    document.querySelector("#pages .page").style.getPropertyValue("--paper-width") === "107mm");
+  const kindle = await splitEndLines();
+  assert.ok(kindle.some(line => line.width > 0 && line.width < .65));
+  assert.ok(kindle.every(line => line.alignment === "start"));
+  assert.equal(await page.locator("#pages .pn").count(), 0);
+  assert.ok(await page.locator("#pages .footnote").count() > 0);
+  await page.locator("#setting-cover").selectOption("yes");
+  await page.locator("#pages .cover-title").waitFor();
+  assert.equal(await page.locator("#pages .cover-title").textContent(), "Plurality");
+  assert.equal(await page.locator("#pages .cover-author").textContent(), "E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ");
+});
+
+test("三言語の全文を連続操作して同じ組版に戻せる", fullLibraryOnly, async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const names = { ja: "日本語", en: "English", de: "Deutsch" };
+
+  for (const language of Object.keys(names)) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await useLocalFullEditions(page);
+    await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+    const changeLanguage = async chosen => {
+      await page.locator("#language").click();
+      await page.getByRole("menuitemradio", { name: names[chosen], exact: true }).click();
+    };
+    if (language !== "ja") await changeLanguage(language);
+    await page.locator('[data-sample="' + language + '"]').click();
+    await page.locator("#pages .spread").first().waitFor({ timeout: 90000 });
+    const settled = () => page.waitForFunction(() => !document.getElementById("print-button").disabled, undefined, { timeout: 90000 });
+    const starts = () => page.locator("#pages .page .tb").evaluateAll(bodies => bodies.map(body => body.textContent.trimStart().slice(0, 48)));
+    const baseline = await starts();
+    assert.ok(baseline.length > 100, language);
+
+    const zoom = factor => page.evaluate(target => {
+      const current = Number(document.getElementById("preview-wrap").style.getPropertyValue("--zoom-scale"));
+      document.getElementById("view").dispatchEvent(new WheelEvent("wheel", {
+        ctrlKey: true, deltaY: -100 * Math.log(target / current), cancelable: true,
+      }));
+    }, factor);
+    await zoom(.2);
+    assert.equal(await page.locator("#zoom-value").textContent(), "20%");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#pages .spread[data-active]").waitFor();
+    await zoom(2);
+    assert.equal(await page.locator("#zoom-value").textContent(), "200%");
+    assert.deepEqual(await starts(), baseline, language);
+
+    await page.setViewportSize({ width: 1100, height: 820 });
+    const choosePaper = (paper, top) => page.evaluate(({ paper, top }) => {
+      const size = document.getElementById("setting-paper");
+      size.value = paper;
+      size.dispatchEvent(new Event("change"));
+      const margin = document.getElementById("setting-mt");
+      margin.value = top;
+      margin.dispatchEvent(new Event("change"));
+    }, { paper, top });
+    await changeLanguage(language === "ja" ? "en" : "ja");
+    await choosePaper("A3", 31);
+    await settled();
+    assert.notEqual((await starts()).length, baseline.length, language);
+    await changeLanguage(language);
+    await choosePaper("A4", 27);
+    await settled();
+    assert.deepEqual(await starts(), baseline, language);
+    await page.close();
+  }
+});
+
+test("開始画面でクリップボードと三言語の組版チェック原稿を開ける", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const origin = "http://127.0.0.1:" + server.address().port;
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { readText: () => window.testClipboard ? Promise.resolve(window.testClipboard) : Promise.reject(new Error("permission denied")) },
+    });
+  });
+  await page.goto(origin + "/index.html");
+  await page.locator("#welcome-paste").click();
+  assert.equal(await page.locator("#paste-dialog").isVisible(), true);
+  await page.locator("#paste-dialog [data-dismiss]").click();
+  await page.evaluate(() => { window.testClipboard = "# 貼り付けの確認\n\nここに本文を入れます。"; });
+  await page.locator("#welcome-paste").click();
+  await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
+  await page.locator("#document-name").click();
+  assert.equal(await page.locator("#srcpane #reopen").isVisible(), true);
+  await page.locator("#mobile-finish").click();
+  await page.locator("#finish-form .destructive").click();
+  await page.locator("#restart").click();
+  assert.equal(await page.locator("#check-samples button").count(), 3);
+  await page.locator('[data-check-sample="en"]').click();
+  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  await page.reload();
+  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  assert.equal(await page.locator("#pages").getAttribute("lang"), "en");
+});
+
+test("設定を一つずつ取り消し、テンプレートとの差分から個別に戻せる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.evaluate(async () => {
+    const { loadSession, saveSession } = await import("/src/storage.js");
+    saveSession({ ...loadSession(), settings: { tc: "#403e3c", blue: "#24837b", hc: "#2b4862", qc: "#71261f" } });
+  });
+  await page.reload();
+  await page.locator("#file-input").setInputFiles({
+    name: "確認.md", mimeType: "text/markdown", buffer: Buffer.from("# 組版\n\n## 節の見出し\n\n##### 五段目\n\n###### 六段目\n\n> 引用の [参照先](https://example.com) と本文。"),
+  });
+  await page.locator("#pages h1").waitFor();
+  await page.getByRole("button", { name: "色", exact: true }).click();
+  const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
+  assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
+  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "purple"]);
+  assert.equal(await page.locator("#setting-tc").inputValue(), "#403e3c");
+  assert.equal(await page.locator("#setting-blue").inputValue(), "#24837b");
+  assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
+  assert.equal(await page.locator("#pages blockquote").evaluate(quote => getComputedStyle(quote).color), "rgb(113, 38, 31)");
+  assert.equal(await page.locator("#settings-group-colors .color-swatch[aria-pressed=true]").count(), 0);
+  await page.locator("#more-settings > summary").click();
+  for (const key of ["h1", "h1t", "hc1", "h2", "h2t", "hc2"]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+  assert.equal(await page.locator("#setting-h3").isVisible(), false);
+  await page.locator("#heading-details > summary").click();
+  for (const level of [3, 4, 5, 6]) {
+    for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+  }
+  for (const key of ["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "ec", "qc"]) {
+    assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.style.getPropertyValue("--swatch"))),
+      ["#000000", "#af3029", "#205ea6", "#5e409d"]);
+  }
+  assert.equal(await page.locator("#settings-group-titles-advanced .row").count(), 2);
+  assert.equal(await page.locator("#settings-group-author-advanced").count(), 0);
+  assert.equal(await page.locator("#setting-quote option:checked").textContent(), "本文と同じ");
+  assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
+  assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
+  assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "**");
+  assert.equal(await page.locator('label[for="setting-quote"]').textContent(), ">");
+  assert.equal(await page.locator("#setting-hc6").inputValue(), "#2b4862");
+  await colors("hc2").and(page.getByRole("button", { name: "赤", exact: true })).click();
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await page.locator("#pages h2").evaluate(element => getComputedStyle(element).color), "rgb(175, 48, 41)");
+  assert.equal(await page.locator("#pages h6").evaluate(element => getComputedStyle(element).color), "rgb(43, 72, 98)");
+  assert.deepEqual(await page.locator("#pages :is(h5, h6)").evaluateAll(elements => elements.map(element => getComputedStyle(element).textAlign)), ["left", "left"]);
+  await page.keyboard.press("Meta+z");
+  await page.locator("#setting-h6").fill("12");
+  await page.locator("#setting-h6").blur();
+  await page.locator("#setting-h6t").fill("32");
+  await page.locator("#setting-h6t").blur();
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.deepEqual(await page.locator("#pages h6").evaluate(element => {
+    const style = getComputedStyle(element);
+    return [parseFloat(style.fontSize), Math.round(parseFloat(style.marginTop))];
+  }), [16, 43]);
+  await page.keyboard.press("Meta+z");
+  await page.keyboard.press("Meta+z");
+  await page.locator("#template-name").click();
+  await page.locator("#presets .preset", { hasText: "和文 Basic" }).click();
+  assert.equal(await page.locator("#setting-mi").inputValue(), "26");
+  assert.equal(await page.locator("#setting-mo").inputValue(), "26");
+  assert.equal(await page.locator("#setting-binding").inputValue(), "none");
+  assert.equal(await page.locator("#template-changes").isVisible(), false);
+  assert.equal(await page.locator("#setting-hc6").inputValue(), "#000000");
+  assert.equal(await page.locator("#setting-blue").inputValue(), "#000000");
+  await page.keyboard.press("Meta+z");
+  assert.equal(await page.locator("#setting-mi").inputValue(), "37");
+
+  const leading = page.locator("#setting-lh");
+  const margin = page.locator("#setting-mt");
+  await leading.fill("180");
+  await leading.blur();
+  await margin.fill("28");
+  await margin.blur();
+  await page.keyboard.press("Meta+z");
+  assert.equal(await leading.inputValue(), "180");
+  assert.equal(await margin.inputValue(), "27");
+  await page.keyboard.press("Meta+Shift+z");
+  assert.equal(await margin.inputValue(), "28");
+  await leading.focus();
+  await page.keyboard.press("Meta+z");
+  assert.equal(await margin.inputValue(), "28");
+  await leading.blur();
+  await page.locator("#template-changes").click();
+  assert.equal(await page.locator("#templates").evaluate(details => details.open), false);
+  const list = page.locator("#style-differences");
+  assert.match(await list.textContent(), /行送り 175% → 180%/u);
+  await list.getByRole("button", { name: "行送り · 元に戻す" }).click();
+  assert.equal(await leading.inputValue(), "175");
+  assert.equal(await margin.inputValue(), "28");
+  assert.doesNotMatch(await list.textContent(), /行送り/u);
+  await page.keyboard.press("Meta+z");
+  assert.match(await list.textContent(), /行送り 175% → 180%/u);
+  await page.keyboard.press("Meta+Shift+z");
+  assert.doesNotMatch(await list.textContent(), /行送り/u);
+  await page.locator("#style-changes-dialog [data-dismiss]").click();
+  await page.reload();
+  await page.locator("#pages h1").waitFor();
+  assert.equal(await leading.inputValue(), "175");
+  assert.equal(await margin.inputValue(), "28");
+
+  const paper = page.locator("#setting-paper");
+  await page.locator("#setting-binding").selectOption("file");
+  await paper.selectOption("Kindle");
+  for (const key of ["mt", "mb", "mi", "mo"]) assert.equal(await page.locator("#setting-" + key).inputValue(), "6");
+  assert.equal(await page.locator("#setting-ts").inputValue(), "no");
+  assert.equal(await page.locator("#setting-binding").inputValue(), "none");
+  await page.keyboard.press("Meta+z");
+  assert.equal(await paper.inputValue(), "A4");
+  assert.equal(await margin.inputValue(), "28");
+  assert.equal(await page.locator("#setting-ts").inputValue(), "yes");
+  assert.equal(await page.locator("#setting-binding").inputValue(), "file");
+  await page.keyboard.press("Meta+Shift+z");
+  assert.equal(await paper.inputValue(), "Kindle");
+  await page.reload();
+  await page.locator("#pages h1").waitFor();
+  assert.equal(await paper.inputValue(), "Kindle");
+
+  await page.locator("#export-button").click();
+  const styleDownload = page.waitForEvent("download");
+  await page.locator("#export-form .primary").click();
+  const kindleStyle = await readFile(await (await styleDownload).path(), "utf8");
+  assert.match(kindleStyle, /page-width: 107mm\s+page-height: 142mm/u);
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator("#print-button").click();
+  assert.equal(await page.locator("#print-dialog [data-kindle-hint]:visible").count(), 2);
+  await page.locator("#print-form .primary").click();
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  const size = pdf.toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/u);
+  assert.ok(size);
+  assert.ok(Math.abs(Number(size[1]) - 107 * 72 / 25.4) < 1.5);
+  assert.ok(Math.abs(Number(size[2]) - 142 * 72 / 25.4) < 1.5);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await paper.selectOption("A5");
+  assert.equal(await margin.inputValue(), "28");
+  assert.equal(await page.locator("#setting-ts").inputValue(), "yes");
+  assert.equal(await page.locator("#setting-binding").inputValue(), "file");
+  await page.locator("#print-button").click();
+  assert.equal(await page.locator("#print-dialog [data-kindle-hint]:visible").count(), 0);
+});
+
+test("表紙は原稿ごとに保存し、本文の番号と印刷範囲を分ける", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const open = (name, source) => page.locator("#file-input").setInputFiles({
+    name, mimeType: "text/markdown", buffer: Buffer.from(source),
+  });
+  const authorName = "著".repeat(27);
+  await open("書名.md", "# **版面の見本**\n###### " + authorName + "\n###### 第二著者\n\n本文。\n\n# 第二部\n\n続き。");
+  await page.locator("#pages .tb h1").first().waitFor();
+  assert.equal(await page.locator("#setting-cover").inputValue(), "no");
+  await page.locator("#setting-cover").selectOption("yes");
+  const cover = page.locator('#pages [data-front="cover"]');
+  await cover.waitFor();
+  assert.equal(await cover.locator("h1").textContent(), "版面の見本");
+  assert.equal(await cover.locator(".cover-author").textContent(), authorName);
+  assert.ok(await cover.locator(".cover-author").evaluate(author => {
+    const scale = Number(author.style.getPropertyValue("--cover-author-scale"));
+    return scale >= .8 && scale < 1 && author.scrollWidth <= author.clientWidth &&
+      author.clientHeight <= Math.ceil(parseFloat(getComputedStyle(author).lineHeight));
+  }));
+  assert.equal(await page.locator("#pages .tb h1").first().textContent(), "版面の見本");
+  assert.equal(await page.locator("#pages .tb h6").count(), 2);
+  assert.equal(await page.locator("#template-changes").isVisible(), false);
+  assert.deepEqual(await page.locator("#pages .pn").allTextContents(), ["1", "2"]);
+  assert.deepEqual(await page.locator("#pages .spread").evaluateAll(spreads =>
+    spreads.map(spread => [...spread.children].map(sheet => sheet.dataset.front ?? sheet.dataset.pageNumber))),
+  [["cover"], ["blank", "1"], ["2"]]);
+  assert.match(await page.locator("#page-count").textContent(), /全 2 ページ.*表紙・裏の白紙/u);
+  await page.locator("#setting-binding").selectOption("file");
+  const blank = page.locator('#pages [data-front="blank"]');
+  await blank.locator('.binding-guide[data-edge="right"]').waitFor();
+  assert.deepEqual(await blank.evaluate(sheet => ["left", "right"].map(side => sheet.style.getPropertyValue("--paper-" + side))), ["26mm", "37mm"]);
+  assert.equal(await cover.locator('.binding-guide[data-edge="left"]').count(), 1);
+  assert.equal(await blank.locator(".ta").evaluate(area => getComputedStyle(area).outlineStyle), "dashed");
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await cover.locator(".ta").evaluate(area => getComputedStyle(area).outlineStyle), "none");
+  assert.equal(await blank.locator(".binding-guide").isVisible(), false);
+  await page.emulateMedia({ media: null });
+  assert.ok(await cover.evaluate(sheet => {
+    const bounds = sheet.getBoundingClientRect();
+    const h1 = sheet.querySelector("h1");
+    const title = h1.getBoundingClientRect();
+    const author = sheet.querySelector(".cover-author").getBoundingClientRect();
+    return Math.abs((title.top - bounds.top) / bounds.height - .31) < .002 &&
+      Math.abs(parseFloat(getComputedStyle(h1).fontSize) / sheet.clientWidth - .09) < .002 &&
+      Math.abs((author.top - title.bottom) / bounds.height - .045) < .002;
+  }));
+
+  await page.reload();
+  await cover.waitFor();
+  assert.equal(await page.locator("#setting-cover").inputValue(), "yes");
+  await page.evaluate(() => {
+    window.print = () => {
+      document.body.dataset.printed = [...document.querySelectorAll("#pages .page:not([data-print-skip])")]
+        .map(sheet => sheet.dataset.front ?? sheet.dataset.pageNumber).join(",");
+    };
+  });
+  for (const { range, include, expected, count } of [
+    { range: null, include: false, expected: "cover,blank,1,2", count: 4 },
+    { range: "2", include: false, expected: "2", count: 1 },
+    { range: "", include: true, expected: "cover,blank", count: 2 },
+    { range: "1", include: true, expected: "cover,blank,1", count: 3 },
+  ]) {
+    await page.locator("#print-button").click();
+    if (range !== null) {
+      await page.locator('[name="print-range"][value="selected"]').check();
+      await page.locator("#print-range").fill(range);
+      if (include) await page.locator("#print-cover").check();
+    }
+    await page.getByRole("button", { name: "印刷する", exact: true }).click();
+    assert.equal(await page.locator("body").getAttribute("data-printed"), expected);
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    assert.equal((pdf.toString("latin1").match(/\/Type \/Page\b/gu) ?? []).length, count);
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal((await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type \/Page\b/gu).length, 4);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator("#setting-ts").selectOption("no");
+  await page.waitForFunction(() => !document.querySelector("#print-button").disabled);
+  assert.equal(await page.locator('#pages [data-front="blank"]').count(), 0);
+  const longName = "拡張子が表紙に付かないようにするためのとても長い名前の原稿です";
+  await open(longName + ".md", "本文だけの原稿。");
+  await page.waitForFunction(() => document.querySelector("#pages .tb").textContent.includes("本文だけ"));
+  assert.equal(await page.locator("#setting-cover").inputValue(), "no");
+  assert.equal(await cover.count(), 0);
+  await page.locator("#setting-cover").selectOption("yes");
+  await cover.waitFor();
+  assert.equal(await cover.locator(".cover-title").textContent(), longName);
+  assert.equal(await cover.locator(".cover-author").count(), 0);
+  assert.equal(await cover.locator(".cover-title").evaluate(title => title.style.getPropertyValue("--cover-title-scale")), "0.06");
+  const titleLines = await cover.locator(".cover-title").evaluate(title => {
+    const walker = document.createTreeWalker(title, 4);
+    const range = document.createRange();
+    const lines = new Map();
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      for (let offset = 0; offset < text.length; offset++) {
+        range.setStart(text, offset);
+        range.setEnd(text, offset + 1);
+        const y = Math.round(range.getBoundingClientRect().top);
+        lines.set(y, (lines.get(y) ?? 0) + 1);
+      }
+    }
+    return [...lines.values()];
+  });
+  assert.ok(titleLines.length > 1 && titleLines.every(length => length > 1), titleLines.join(", "));
+});
+
+test("本文の目次は組版後の本文ページを指し、PDF でも移動できる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  await page.goto(origin + "/index.html");
+  const source = [
+    "# 書名", "## 目次", "- **長い節**……12\n  - 下の節 99\n- [ジャンプ](#第2章-1984)\n- 同じ見出し 3\n- 同じ見出し 4\n- 見つからない……17",
+    "第２章　１９８４", "## 長い節", ...Array(22).fill("ページが変わるように用意した本文。".repeat(9)),
+    "### 下の節", "ここは下の節。", "# 第2章 1984", "# 同じ見出し", "# 同じ見出し",
+  ].join("\n\n");
+  await page.locator("#file-input").setInputFiles({ name: "contents.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  await page.locator(".printed-toc-entry").first().waitFor();
+  const entries = () => page.locator(".printed-toc-entry").evaluateAll(links => links.map(link => {
+    const target = document.getElementById(link.getAttribute("href").slice(1));
+    return [link.firstElementChild.textContent, Number(link.lastElementChild.textContent), Number(target.closest(".page").dataset.pageNumber)];
+  }));
+  const initial = await entries();
+  assert.deepEqual(initial.map(([label]) => label), ["長い節", "下の節", "ジャンプ", "同じ見出し", "同じ見出し", "第２章　１９８４"]);
+  assert.ok(initial.every(([, shown, target]) => shown > 0 && shown === target));
+  assert.ok(initial[3][1] < initial[4][1]);
+  assert.match(await page.locator("#pages").textContent(), /見つからない……17/u);
+  await page.locator("#setting-cover").selectOption("yes");
+  await page.locator('[data-front="cover"]').waitFor();
+  assert.deepEqual(await entries(), initial);
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  assert.ok(/\/Dest \/polytype-printed-heading-/u.test(pdf.toString("latin1")), "PDF から本文目次の項目をたどれる");
+  await page.locator("#setting-paper").selectOption("Kindle");
+  await page.waitForFunction(() => !document.querySelector("#print-button").disabled &&
+    document.querySelector("#pages .page").style.getPropertyValue("--paper-width") === "107mm");
+  const kindle = await entries();
+  assert.ok(kindle.every(([, shown, target]) => shown === target));
+  assert.ok(kindle[1][1] > initial[1][1]);
+
+  await page.goto(origin);
+  const printContents = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const root = document.getElementById("pages");
+    const examples = [
+      "- [First section](#first-section)\n- [Second section](#second-section)\n\n# First section\n\n# Second section",
+      "## Inhaltsverzeichnis\n\nKapitel eins…31\nKapitel zwei 41\nUnbekannt 51\n\n# Kapitel eins\n\n# Kapitel zwei",
+      "- First section\n- Second section\n\n# First section\n\n# Second section",
+    ];
+    const results = [];
+    for (const example of examples) {
+      const manuscript = parseMarkdown(example, { mode: "markdown" });
+      const before = JSON.stringify(manuscript.blocks);
+      await paginateMarkdown(root, manuscript);
+      results.push({
+        unchanged: before === JSON.stringify(manuscript.blocks),
+        labels: [...root.querySelectorAll(".printed-toc-entry > span:first-child")].map(item => item.textContent),
+        text: root.textContent,
+      });
+    }
+    return results;
+  });
+  assert.ok(printContents.every(result => result.unchanged));
+  assert.deepEqual(printContents.map(result => result.labels), [["First section", "Second section"], ["Kapitel eins", "Kapitel zwei"], []]);
+  assert.match(printContents[1].text, /Unbekannt 51/u);
+});
+
+test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注・図を確認する", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+
+  const browser = await chromium.launch({
+    executablePath: process.env.POLYTYPE_CHROME,
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const external = [];
+  await page.route("**/*", route => {
+    const url = route.request().url();
+    if (new URL(url).origin === origin) return route.continue();
+    external.push(url);
+    return route.abort();
+  });
+  await page.goto(origin);
+
+  async function render(source, mode = "ulysses", options = {}) {
+    return page.evaluate(async ({ source, mode, options }) => {
+      const { parseMarkdown } = await import("/src/markdown.js");
+      const { paginateMarkdown } = await import("/src/preview/paginate.js");
+      const { pageMarkdown } = await import("/src/preview/page-source.js");
+      const root = document.getElementById("pages");
+      const manuscript = parseMarkdown(source, { mode });
+      await paginateMarkdown(root, manuscript, options);
+      return [...root.querySelectorAll(".page")].map(page => ({
+        start: page.querySelector(".tb").innerText.trimStart().replace(/\s+/gu, " ").slice(0, 32),
+        rows: page.querySelectorAll("tbody tr").length,
+        header: page.querySelector("thead")?.textContent,
+        text: page.querySelector(".tb").textContent,
+        paragraphs: [...page.querySelectorAll(".tb > p")].map(p => p.textContent),
+        strong: page.querySelectorAll(".tb strong").length,
+        links: page.querySelectorAll('.tb a[href="#here"]').length,
+        refs: [...page.querySelectorAll(".tb [data-footnote]")].map(note => note.dataset.footnote),
+        notes: page.querySelector(".fn").textContent,
+        source: pageMarkdown(page, manuscript),
+        overflow: page.classList.contains("markdown-page-overflow"),
+      }));
+    }, { source, mode, options });
+  }
+
+  const paragraph = Array.from({ length: 180 }, (_, i) =>
+    "確認文" + i + "を並べ、次のページでも書式を残す。");
+  const long = "**" + paragraph.slice(0, 95).join("") + "**" +
+    "[ここへ](#here)" + paragraph.slice(95).join("");
+  const split = await render("# 長い段落 {#here}\n" + long);
+  assert.ok(split.length > 1);
+  assert.ok(split.filter(page => page.strong).length > 1);
+  assert.equal(split.reduce((n, page) => n + page.links, 0), 1);
+  assert.equal(split.flatMap(page => page.paragraphs).join(""), paragraph.slice(0, 95).join("") +
+    "ここへ" + paragraph.slice(95).join(""));
+  assert.ok(split.every(page => !page.overflow));
+  assert.ok(split.slice(1).every(page => !/^[、。]/u.test(page.start)));
+  const plain = await render(paragraph.join(""));
+  assert.ok(plain.length > 1);
+  assert.deepEqual(plain.map(sheet => sheet.source), plain.map(sheet => sheet.paragraphs.join("")));
+  assert.equal(plain.map(sheet => sheet.source).join(""), paragraph.join(""));
+
+  const splitBreaks = await page.evaluate(async () => {
+    const { splitToFit } = await import("/src/preview/split.js");
+    const p = document.createElement("p");
+    p.innerHTML = "<em>前<br><br></em> 後";
+    const [before, after] = splitToFit(p, part => !part.textContent.includes("後"));
+    p.innerHTML = "前<br><br> ";
+    const [last, remainder] = splitToFit(p, part => part.textContent.trim() === "前");
+    return [before.textContent, after.textContent.trim(), before.querySelectorAll("br").length,
+      after.querySelectorAll("br").length, last.textContent.trim(), remainder];
+  });
+  assert.deepEqual(splitBreaks, ["前 ", "後", 0, 0, "前", null]);
+
+  const tableRows = Array.from({ length: 85 }, (_, i) =>
+    "| " + (i + 1) + " | 行の確認" + (i === 84 ? "[^table]" : "") + " |");
+  const listItems = Array.from({ length: 75 }, (_, i) =>
+    "- リストの項目" + (i + 1) + (i === 74 ? "[^list] 同じ注[^list]" : ""));
+  const report = await render([
+    "# 表とリスト", "| 行番号 | 内容 |", "| ---: | :--- |", ...tableRows, "",
+    ...listItems, "", "[^table]: 表の最終行の注", "[^list]: リストの最終項目の注",
+    "", "# 次の章", "番号の再開[^list]",
+  ].join("\n"));
+  const tablePages = report.filter(page => page.rows > 0);
+  assert.ok(tablePages.length >= 2);
+  assert.equal(tablePages.reduce((n, page) => n + page.rows, 0), 85);
+  assert.ok(tablePages.every(page => page.header === tablePages[0].header));
+  assert.equal(report.find(page => page.notes.includes("表の最終行の注")),
+    report.find(page => page.refs.includes("1-1")));
+  const listNotePage = report.find(page => page.refs.includes("1-2"));
+  assert.equal(listNotePage.notes.match(/リストの最終項目の注/gu)?.length, 1);
+  assert.match(listNotePage.source, /\[\^list\]: リストの最終項目の注/u);
+  assert.doesNotMatch(report[0].source, /\[\^list\]: リストの最終項目の注/u);
+  assert.equal(report.at(-1).notes.trim(), "1リストの最終項目の注");
+
+  const address = "https://example.com/" + "very-long-path".repeat(25);
+  await render("本文[^link]\n\n[^link]: <" + address + ">", "markdown");
+  const note = page.locator(".footnote");
+  assert.equal(await note.locator("a").getAttribute("href"), address);
+  assert.ok(await note.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
+
+  const pictures = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const picture = new File([
+      '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="70"><rect width="80" height="70"/></svg>',
+    ], "local.svg", { type: "image/svg+xml" });
+    const images = new Map([["local.svg", picture]]);
+    const root = document.getElementById("pages");
+    const docs = parseMarkdown('![図](local.svg "ローカルの題")\n![](https://example.org/external.svg "外部の題")');
+    await paginateMarkdown(root, docs, { images });
+    return [...root.querySelectorAll("figure")].map(figure => ({
+      width: figure.querySelector("img")?.naturalWidth,
+      title: figure.querySelector("img")?.title,
+      caption: figure.querySelector("figcaption").textContent,
+    }));
+  });
+  assert.deepEqual(pictures, [
+    { width: 80, title: "ローカルの題", caption: "図" },
+    { width: undefined, title: undefined, caption: "外部の題" },
+  ]);
+  assert.deepEqual(external, []);
+
+  const sample = await readFile(path.join(root, "samples/check.md"), "utf8");
+  const check = await render(sample);
+  assert.ok(check.every(page => !page.overflow));
+  assert.equal(await page.locator(".tb .katex-display").count(), 2);
+  assert.equal(await page.locator(".tb figure img").count(), 1);
+  const plurality = await readFile(path.join(root, "samples/plurality-preface-ja.md"), "utf8");
+  const preface = await render(plurality, "markdown");
+  assert.equal(preface.length, 1);
+  assert.equal(preface[0].paragraphs.length, 9);
+  assert.match(preface[0].text, /未来を解放/u);
+  assert.match(preface[0].notes, /Democracy Report 2023/u);
+  assert.deepEqual(external, []);
+
+  const printTest = await readFile(path.join(root, "samples/print-test.md"), "utf8");
+  const printPages = await render(printTest);
+  const printNotePage = printPages.find(page => page.text.includes("〔34〕見出しは、文章の地図である"));
+  assert.ok(printNotePage.refs.length && printNotePage.notes.trim());
+  t.diagnostic(JSON.stringify({ check: check.map(page => page.start), print: printPages.map(page => page.start) }));
+});
+
+test("公開画面から原稿を開き、調整・印刷・書き出し・終了まで操作できる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1370, height: 920 } });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const disallowed = [];
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.route("**/*", route => {
+    const request = route.request();
+    if (new URL(request.url()).origin === origin && request.method() === "GET") return route.continue();
+    disallowed.push(request.method());
+    return route.abort();
+  });
+  await page.goto(origin + "/index.html");
+  await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
+  assert.equal(await page.locator("#welcome h1").textContent(), "Polytype.");
+  assert.equal(await page.locator("#workbench").isVisible(), false);
+  await page.locator("#theme-button").click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  const prefaceParagraphs = page.locator("#pages .tb > p");
+
+  const preface = await readFile(path.join(root, "samples/plurality-preface-ja.md"), "utf8");
+  const [title, ...lines] = preface.trim().split(/\n+/u).map(line => line.trimEnd());
+  const notes = lines.filter(line => line.startsWith("[^VDem]: "));
+  const body = lines.filter(line => !notes.includes(line));
+  const legacyPreface = [title, "> 保存済みの引用を残す。", ...body, "", ...notes, ""].join("\n");
+  await page.evaluate(async original => {
+    const { loadSession, saveSession } = await import("/src/storage.js");
+    const session = loadSession();
+    session.manuscript = {
+      id: "old-preface", name: "plurality-preface-ja.md", lang: "ja", mode: "markdown",
+      opened: Date.now(), original, source: original,
+    };
+    saveSession(session);
+  }, legacyPreface);
+  await page.reload();
+  await prefaceParagraphs.nth(8).waitFor();
+  assert.equal(await prefaceParagraphs.count(), 9);
+  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+  await page.locator("#document-name").click();
+  assert.equal(await page.locator("#close-document").count(), 0);
+  await page.locator("#mobile-finish").click();
+  await page.locator("#finish-form .destructive").click();
+  await page.locator("#restart").click();
+  await page.locator('[data-sample="de"]').click();
+  await page.locator("#pages").getByRole("heading", { name: "Plural sehen", exact: true }).waitFor();
+  assert.equal(await page.locator("#pages").getAttribute("lang"), "de");
+  assert.equal(await page.locator("#pages figure img").count(), 0);
+
+  const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50"/></svg>');
+  await page.locator("#file-input").setInputFiles({
+    name: "確認.md", mimeType: "text/markdown",
+    buffer: Buffer.from("# 第一頁\n本文です。\n![見本](images/local.svg)\n# 第二頁\n二枚目の文章です。"),
+  });
+  await page.locator("#pages").getByRole("heading", { name: "第二頁", exact: true }).waitFor();
+  assert.equal(await page.locator("#image-button strong").getAttribute("hidden"), null);
+  await page.locator("#image-input").setInputFiles({ name: "local.svg", mimeType: "image/svg+xml", buffer: image });
+  await page.locator("#pages figure img").waitFor();
+  assert.equal(await page.locator("#image-button strong").getAttribute("hidden"), "");
+  assert.equal(await page.locator("#pages figure img").evaluate(img => img.naturalWidth), 80);
+  assert.equal(await page.locator("#pages .page").count(), 2);
+  await page.locator("#toc-toggle").click();
+  assert.equal(await page.locator("#toc button").count(), 2);
+  await page.locator("#toc button").last().click();
+  assert.equal(await page.locator('#toc [aria-current="true"]').textContent(), "第二頁");
+  await page.locator("#page-source").click();
+  assert.match(await page.locator("#src").textContent(), /^# 第二頁\s+二枚目の文章です。/u);
+  await page.locator("#source-previous").click();
+  assert.match(await page.locator("#src").textContent(), /^# 第一頁[\s\S]+!\[見本\]\(images\/local.svg\)/u);
+  await page.locator("#source-dialog [data-dismiss]").click();
+  assert.equal(await page.locator("#zoom-real").getAttribute("aria-pressed"), "true");
+  await page.locator("#zoom-fit").click();
+  assert.equal(await page.locator("#zoom-fit").getAttribute("aria-pressed"), "true");
+  await page.locator("#zoom-in").click();
+  const manual = await page.locator("#zoom-value").textContent();
+  await page.locator("#panel-toggle").click();
+  assert.equal(await page.locator("#side").isVisible(), false);
+  assert.equal(await page.locator("#zoom-value").textContent(), manual);
+  await page.locator("#panel-toggle").click();
+  await page.locator("#setting-mt").fill("30");
+  await page.locator("#setting-mt").blur();
+  await page.waitForFunction(() => document.querySelector("#pages .page")?.style.getPropertyValue("--paper-top") === "30mm");
+
+  await page.locator("#template-name").click();
+  assert.equal(await page.locator("#presets .preset").count(), 2);
+  await page.locator("#my-styles").click();
+  await page.locator("#save-current-style").click();
+  await page.locator("#saved-style-name").fill("手元のスタイル");
+  await page.locator("#saved-style-author").fill("組版テスト作者");
+  await page.locator("#saved-style-form").getByRole("button", { name: "保存", exact: true }).click();
+  assert.match(await page.locator("#template-name").textContent(), /手元のスタイル/u);
+  await page.locator("#template-name").click();
+  assert.equal(await page.locator('#presets .preset[aria-pressed="true"]').textContent(), "手元のスタイルA4");
+  await page.locator("#style-library").click();
+  await page.locator("#style-search").fill("組版テスト作者");
+  assert.equal(await page.locator("#style-results li").count(), 1);
+  await page.getByRole("button", { name: "スタイル名を変更" }).click();
+  await page.locator("#saved-style-name").fill("改名したスタイル");
+  await page.locator("#saved-style-form").getByRole("button", { name: "保存", exact: true }).click();
+  await page.getByRole("button", { name: "改名したスタイル", exact: true }).click();
+  assert.equal(await page.locator("#template-name").textContent(), "改名したスタイル");
+
+  await page.locator("#export-button").click();
+  await page.locator("#style-name").fill("確認スタイル");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "書き出す", exact: true }).click();
+  const download = await downloadPromise;
+  assert.equal(download.suggestedFilename(), "確認スタイル.ulss");
+  const exported = await readFile(await download.path(), "utf8");
+  assert.match(exported, /page-inset-top: 30mm/u);
+
+  await page.evaluate(() => {
+    window.print = () => {
+      document.body.dataset.printed = [...document.querySelectorAll("#pages .page:not([data-print-skip])")].map(element => element.querySelector(".pn").textContent).join(",");
+    };
+  });
+  await page.locator("#print-button").click();
+  await page.locator('[name="print-range"][value="selected"]').check();
+  await page.locator("#print-range").fill("3");
+  await page.getByRole("button", { name: "印刷する", exact: true }).click();
+  assert.equal(await page.locator("#print-error").isVisible(), true);
+  await page.locator("#print-range").fill("2");
+  await page.getByRole("button", { name: "印刷する", exact: true }).click();
+  assert.equal(await page.locator("body").getAttribute("data-printed"), "2");
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  assert.equal((pdf.toString("latin1").match(/\/Type \/Page\b/gu) ?? []).length, 1);
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+
+  await page.reload();
+  await page.locator("#pages figure img").waitFor();
+  assert.equal(await page.locator("#pages figure img").evaluate(img => img.naturalWidth), 80);
+  assert.equal(await page.locator("#template-name").textContent(), "改名したスタイル");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#mobile-adjust").click();
+  assert.equal(await page.locator("#side").isVisible(), true);
+  assert.equal(await page.locator("#pages .spread").count(), 2);
+  await page.locator("#close-adjust").click();
+  assert.equal(await page.locator("#side").isVisible(), false);
+  if (await page.locator("#next-page").isEnabled()) await page.locator("#next-page").click();
+  await page.locator("#previous-page").click();
+  assert.equal(await page.locator("#pages .page:visible").count(), 1);
+  assert.equal(await page.locator("#page-buttons").textContent(), "1 / 2");
+  await page.locator("#next-page").click();
+  assert.equal(await page.locator("#page-buttons").textContent(), "2 / 2");
+  await page.setViewportSize({ width: 1370, height: 920 });
+  await page.locator("#document-name").click();
+  await page.locator("#mobile-finish").click();
+  await page.getByRole("button", { name: "消して終了", exact: true }).click();
+  await page.getByRole("heading", { name: "このブラウザから消しました", exact: true }).waitFor();
+  await page.locator("#restart").click();
+  await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
+  await page.reload();
+  assert.equal(await page.locator("#workbench").isVisible(), false);
+
+  const folder = await mkdtemp(path.join(tmpdir(), "polytype-style-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  await writeFile(path.join(folder, "Style.ulss"), exported);
+  await writeFile(path.join(folder, "Info.plist"), '<?xml version="1.0"?><plist><dict><key>styleSheet</key><string>Style.ulss</string></dict></plist>');
+  execFileSync("zip", ["-q", "確認.ulstyle", "Style.ulss", "Info.plist"], { cwd: folder });
+  await page.locator("#file-input").setInputFiles(path.join(folder, "確認.ulstyle"));
+  await page.locator("#pages").getByRole("heading", { name: "組版チェック用サンプル", exact: true }).waitFor();
+  await page.locator("#language").click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  await page.getByRole("link", { name: "About Polytype & credits" }).click();
+  const importHeading = page.getByRole("heading", { name: "Bring in a style from Ulysses" });
+  const installHeading = page.getByRole("heading", { name: "Add a style to Ulysses" });
+  await importHeading.waitFor();
+  for (const heading of [importHeading, installHeading]) assert.equal(await heading.evaluate(el => el.nextElementSibling.children.length), 3);
+  assert.equal(await page.locator(".about-coffee .coffee-word").textContent(), "buy the author a coffee");
+  await page.getByRole("link", { name: "Legal notice" }).click();
+  await page.getByRole("heading", { name: "Legal notice", exact: true }).waitFor();
+  assert.equal(await page.locator("article dt").count(), 11);
+  assert.equal(await page.locator('a[href="mailto:info@polytype.ink"]').textContent(), "info@polytype.ink");
+  await page.goBack();
+  await importHeading.waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  await page.locator("#theme-button").click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  await page.locator("#language").click();
+  await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+  await page.getByRole("heading", { name: "Einen Stil aus Ulysses übernehmen" }).waitFor();
+  assert.match(await page.getByRole("heading", { name: "Einen Stil zu Ulysses hinzufügen" })
+    .evaluate(el => el.nextElementSibling.firstElementChild.textContent), /Speichern Sie/u);
+  await page.getByRole("link", { name: "Polytype", exact: true }).click();
+  await page.locator("#pages").getByRole("heading", { name: "Satz-Prüfmuster", exact: true }).waitFor();
+  assert.equal(await page.locator("#setting-font").inputValue(), "Palatino");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+
+  await page.locator("#template-name").click();
+  await page.locator("#style-library").click();
+  assert.equal(await page.locator("#style-language").inputValue(), "de");
+  assert.match(await page.locator("#style-empty").textContent(), /keine Stile für Deutsch/u);
+  await page.locator("#style-language").selectOption("");
+  assert.equal(await page.locator("#style-results li").count(), 3);
+  page.once("dialog", confirmation => confirmation.accept());
+  await page.getByRole("button", { name: "Stil löschen", exact: true }).click();
+  assert.equal(await page.locator("#style-results li").count(), 2);
+  await page.locator("#library-dialog [data-dismiss]").click();
+
+  await page.evaluate(async () => {
+    const directory = await navigator.storage.getDirectory();
+    const handle = await directory.getFileHandle("Entwurf.md", { create: true });
+    window.replaceFileContent = async content => {
+      const file = await handle.createWritable();
+      await file.write(content);
+      await file.close();
+    };
+    await window.replaceFileContent("# Datei\n\nEine Zeile\nNoch eine Zeile");
+    window.showOpenFilePicker = async () => [handle];
+  });
+  await page.locator("#document-name").click();
+  await page.locator('[data-open="manuscript"]').click();
+  await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
+  await page.locator("#document-name").click();
+  assert.match(await page.locator("#reload-hint").textContent(), /zurückkehren/u);
+  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
+  await page.locator('#reading-mode [value="markdown"]').check();
+  await page.evaluate(async () => {
+    await window.replaceFileContent("# Aktualisiert\n\nEine Zeile\nNoch eine Zeile");
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+  await page.reload();
+  await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("zurückkehren"));
+
+  assert.deepEqual(pageErrors, []);
+  assert.deepEqual(disallowed, []);
+});

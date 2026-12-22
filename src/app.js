@@ -1,0 +1,1158 @@
+import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+import { defaults, fonts, groups, headingColors, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+import { languages, quantities, translate } from "./strings.js";
+import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
+import { generateULSS } from "./ulss/generate.js";
+import { parseULSS } from "./ulss/parse.js";
+import { readStylePackage } from "./ulss/package.js";
+import { createWorkbench } from "./preview/workbench.js";
+import { coverInformation } from "./preview/cover.js";
+import { printPages, printSelection } from "./print/index.js";
+import { loadPlurality, parsePlurality } from "./plurality.js";
+import { mountHeaderPreferences } from "./header-preferences.js";
+import { createStyleLibrary } from "./style-library.js";
+import { showPublicLinks } from "./public-links.js";
+
+const $ = id => document.getElementById(id);
+const mobile = matchMedia("(max-width: 767px)");
+const japanesePreface = "plurality-preface-ja.md";
+const tokens = getComputedStyle(document.documentElement);
+const paletteColor = name => tokens.getPropertyValue("--flexoki-" + name + "-600").trim().toLowerCase();
+const textSwatches = [["black", defaults.tc], ...["red", "blue", "purple"].map(name => [name, paletteColor(name)])];
+const swatches = {
+  tc: [["black", defaults.tc]],
+  ...Object.fromEntries(headingColors.map(key => [key, textSwatches])),
+  ec: textSwatches,
+  qc: textSwatches,
+  blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
+};
+const settingSymbols = { em: "**", ec: "**", quote: ">", qa: ">", qc: ">", blue: "[] `" };
+const previous = loadSession();
+const state = {
+  language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
+  theme: previous.theme === "light" ? "light" : "dark",
+  settings: restoreSettings(previous.settings),
+  kindlePrevious: previous.settings?.paper === "Kindle" && previous.kindlePrevious
+    ? paperLayout(restoreSettings(previous.kindlePrevious)) : null,
+  template: Object.hasOwn(presets, previous.template) ? previous.template : "binder",
+  styleName: typeof previous.styleName === "string" ? previous.styleName : "",
+  styleId: typeof previous.styleId === "string" ? previous.styleId : "",
+  styleBaseline: previous.styleName ? restoreSettings(previous.styleBaseline ?? previous.settings) : null,
+  manuscript: typeof previous.manuscript?.source === "string" ? previous.manuscript : null,
+  guides: previous.guides !== false,
+  side: previous.side !== false,
+  mobileNotice: previous.mobileNotice !== false,
+};
+
+let manuscriptHandle;
+let automaticReload = false;
+let refreshingFile = false;
+let manuscriptBook;
+let images = new Map();
+let parsed;
+let active = false;
+let frame = 0;
+let loadRevision = 0;
+let showRevision = 0;
+let filePurpose = "any";
+let reopenInProgress = false;
+let openPromise;
+let statusTimer;
+const collapsedGroups = new Set(["notes", "colors"]);
+const undoStyles = [];
+const redoStyles = [];
+
+const t = key => translate(state.language, key);
+const q = () => quantities[state.language];
+const showHeader = mountHeaderPreferences($("header-preferences"), { changeTheme, changeLanguage });
+const workbench = createWorkbench({
+  root: $("pages"), view: $("view"), wrap: $("preview-wrap"), toc: $("toc"),
+  pageButtons: $("page-buttons"), previous: $("previous-page"), next: $("next-page"),
+  count: $("page-count"), zoomValue: $("zoom-value"),
+  zoomModes: { width: $("zoom-fit"), full: $("zoom-real") },
+}, mobile, t, (count, frontCount) => withCover(q().totalPages(count), frontCount));
+const library = createStyleLibrary({
+  t, language: () => state.language,
+  current: () => ({ settings: state.settings, language: state.manuscript?.lang ?? state.language }),
+  select: applyStyle,
+  renamed(style) {
+    if (state.styleId === style.id) state.styleName = style.name;
+    remember();
+    drawTemplates();
+  },
+  deleted(id) {
+    if (state.styleId === id) {
+      state.styleId = "";
+      state.styleName = "";
+      state.styleBaseline = null;
+    }
+    remember();
+    drawTemplates();
+  },
+  download(style) {
+    if (style.file) {
+      const link = document.createElement("a");
+      link.href = style.file;
+      link.download = "";
+      link.click();
+    } else {
+      downloadStyle(styleFilename(style.name), generateULSS(style.settings, style));
+    }
+  },
+  report: message,
+});
+
+function message(key, error = false) {
+  const box = $("status");
+  clearTimeout(statusTimer);
+  box.textContent = t(key);
+  box.hidden = false;
+  box.toggleAttribute("data-error", error);
+  if (!error) statusTimer = setTimeout(() => { box.hidden = true; }, 2500);
+}
+
+function remember() {
+  if (!saveSession(state)) message("saveError", true);
+}
+
+function withCover(label, frontCount) {
+  return frontCount ? label + " + " + t(frontCount === 2 ? "coverWithBlank" : "cover") : label;
+}
+
+function translateUI() {
+  showHeader(state.language, state.theme);
+  document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
+  document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
+  document.querySelectorAll("[data-label]").forEach(e => {
+    const label = t(e.dataset.label);
+    e.setAttribute("aria-label", label);
+    if (e.tagName === "BUTTON") e.title = label;
+  });
+  drawControls();
+  drawTemplates();
+  describeDocument();
+  if (active) {
+    workbench.navigation();
+    workbench.updateContents();
+  }
+}
+
+function visibleScreen() {
+  $("workbench").hidden = !active;
+  $("welcome").hidden = active || !$("finished").hidden;
+  document.querySelectorAll("[data-workspace]").forEach(e => { e.hidden = !active; });
+  $("mobile-notice").hidden = !state.mobileNotice || !$("finished").hidden;
+  $("side").hidden = !mobile.matches && !state.side;
+  $("view-source").hidden = !mobile.matches;
+  $("panel-toggle").setAttribute("aria-expanded", String(state.side));
+  workbench.guides(state.guides);
+  $("guides-toggle").setAttribute("aria-pressed", String(state.guides));
+}
+
+function describeDocument() {
+  const source = state.manuscript;
+  if (!source) return;
+  $("document-filename").textContent = source.name;
+  const text = manuscriptBook?.source ?? source.source;
+  $("document-info").textContent = new Date(source.opened).toLocaleString(state.language) +
+    " · " + q().characters([...text].length);
+  const credit = $("book-source");
+  credit.hidden = !manuscriptBook;
+  if (manuscriptBook) {
+    credit.href = manuscriptBook.reference;
+    credit.textContent = t("bookSource") + " · " + manuscriptBook.provenance;
+  }
+  $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
+  $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
+  $("reading-mode").disabled = Boolean(manuscriptBook);
+  $("reopen").hidden = Boolean(manuscriptBook);
+  $("reload-hint").hidden = Boolean(manuscriptBook);
+  $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
+  $("normalize-info").hidden = !source.breaks;
+  $("normalize-message").textContent = q().breaks(source.breaks || 0);
+  if (parsed) {
+    const counts = {
+      noteWord: parsed.notes.size,
+      imageWord: parsed.blocks.filter(b => b.type === "figure").length,
+      tableWord: parsed.blocks.filter(b => b.type === "table").length,
+      mathWord: parsed.blocks.reduce((n, b) => n + (b.html.match(/class="katex"/gu)?.length ?? 0), 0),
+    };
+    $("document-counts").textContent = Object.entries(counts).map(([key, count]) => t(key) + " " + count).join(" · ");
+  }
+}
+
+function updatePreview(reset = false) {
+  if (!state.manuscript || !active) return;
+  if (reset || !parsed) {
+    const { source, original, mode } = state.manuscript;
+    let sourceExcerpt;
+    if (mode === "ulysses" && source !== original && typeof original === "string") {
+      const sourceLines = [];
+      if (normalizeManuscript(original, { sourceLines }).text === source) {
+        sourceExcerpt = ([start, end]) => sourceLines.slice(start, end).join("\n");
+      }
+    }
+    parsed = manuscriptBook
+      ? parsePlurality(manuscriptBook, translate(state.manuscript.lang, "bookSource"))
+      : parseMarkdown(source, { mode, sourceExcerpt });
+    describeDocument();
+  }
+  cancelAnimationFrame(frame);
+  const version = ++showRevision;
+  for (const id of ["print-button", "page-source", "view-source"]) $(id).disabled = true;
+  frame = requestAnimationFrame(async () => {
+    try {
+      const source = state.manuscript;
+      const cover = source.cover && (manuscriptBook
+        ? { title: "Plurality", author: translate(source.lang, "pluralityAuthors") }
+        : coverInformation(parsed.blocks, source.name, document));
+      await workbench.render(parsed, state.settings, images, source.lang, cover);
+      if (version === showRevision && active) {
+        for (const id of ["print-button", "page-source", "view-source"]) $(id).disabled = false;
+        showImageAttention(workbench.hasMissingImages);
+        if ($("source-dialog").open) showPageSource();
+      }
+    } catch {
+      if (version === showRevision && active) message("renderError", true);
+    }
+  });
+}
+
+function showImageAttention(missing) {
+  $("image-button").firstElementChild.hidden = missing;
+  $("image-button").lastElementChild.hidden = !missing;
+}
+
+function styleSnapshot() {
+  const { settings, template, styleId, styleName, styleBaseline, kindlePrevious } = state;
+  return { settings, template, styleId, styleName, styleBaseline, kindlePrevious };
+}
+
+function paperLayout(settings) {
+  return Object.fromEntries(Object.keys(kindleLayout).map(key => [key, settings[key]]));
+}
+
+function adoptSettings(settings) {
+  if (state.settings.paper !== settings.paper) {
+    state.kindlePrevious = settings.paper === "Kindle" ? paperLayout(state.settings) : null;
+  }
+  state.settings = settings;
+}
+
+function recordStyleChange(before) {
+  const sameValues = (left, right) => left === right || (left && right &&
+    Object.keys(defaults).every(key => left[key] === right[key]));
+  if (before.template === state.template && before.styleId === state.styleId && before.styleName === state.styleName &&
+      sameValues(before.styleBaseline, state.styleBaseline) && sameValues(before.settings, state.settings)) return;
+  undoStyles.push(before);
+  redoStyles.length = 0;
+}
+
+function saveSetting(key, value, restoreOnly = false) {
+  const before = styleSnapshot();
+  const settings = { ...state.settings };
+  settings[key] = settingValue(key, value, settings[key]);
+  if (key === "paper" && settings.paper !== before.settings.paper) {
+    if (settings.paper === "Kindle") Object.assign(settings, kindleLayout);
+    else if (before.settings.paper === "Kindle") Object.assign(settings, state.kindlePrevious ?? paperLayout(defaults));
+  }
+  if (!restoreOnly && key === "paper") settings.unit = paperUnit(settings.paper);
+  if (!restoreOnly && key === "font" && !fonts[settings.font]?.includes(Number(settings.weight))) {
+    settings.weight = String(fonts[settings.font]?.[0] ?? 400);
+  }
+  adoptSettings(settings);
+  recordStyleChange(before);
+  if (restoreOnly || ["paper", "unit", "ts", "font"].includes(key)) drawControls();
+  drawTemplateName();
+  remember();
+  updatePreview();
+}
+
+function settingLabel(field) {
+  if (state.settings.ts === "no" && field.key === "mi") return t("left");
+  if (state.settings.ts === "no" && field.key === "mo") return t("right");
+  if (field.heading) return "#".repeat(field.heading) + " " + t(field.label);
+  return t(field.label);
+}
+
+function weightOptions(font) {
+  const weights = fonts[font] ?? [400, 700];
+  const labels = /^Hiragino/u.test(font)
+    ? { 300: "W3", 400: "W3", 600: "W6" }
+    : { 400: "Regular", 500: "Medium", 600: font === "YuMincho" ? "Demibold" : "SemiBold", 700: "Bold" };
+  return Object.fromEntries([...new Set([...weights, Number(state.settings.weight)])].sort().map(weight => [weight, labels[weight] ?? weight]));
+}
+
+function selectOptions(field) {
+  if (field.key === "font") {
+    const first = languageFonts[state.language];
+    const names = Object.keys(fonts).sort((a, b) => {
+      const japanese = font => /Hiragino|Yu| JP$/u.test(font);
+      return state.language === "ja" ? Number(japanese(b)) - Number(japanese(a)) : Number(japanese(a)) - Number(japanese(b));
+    });
+    const japaneseNames = { "Hiragino Mincho ProN": "ヒラギノ明朝 ProN", "Hiragino Sans": "ヒラギノ角ゴシック", YuMincho: "游明朝", YuGothic: "游ゴシック" };
+    return Object.fromEntries([...new Set([first, ...names, state.settings.font])].map(name =>
+      [name, state.language === "ja" ? japaneseNames[name] ?? name : name]));
+  }
+  return field.key === "weight" ? weightOptions(state.settings.font) : field.options;
+}
+
+function adjustmentRow(field, value = state.settings[field.key], onChange = value => saveSetting(field.key, value)) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const label = document.createElement("label");
+  const id = "setting-" + field.key;
+  label.htmlFor = id;
+  const name = settingLabel(field);
+  const symbol = settingSymbols[field.key];
+  label.textContent = symbol ?? name;
+  if (symbol) label.title = name;
+  const line = document.createElement("span");
+  line.className = "in";
+  if (swatches[field.key]) {
+    line.classList.add("swatches");
+    line.setAttribute("aria-label", name);
+    line.setAttribute("role", "group");
+    for (const [color, hex] of swatches[field.key]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn color-swatch";
+      button.dataset.color = color;
+      button.style.setProperty("--swatch", hex);
+      button.setAttribute("aria-label", t(color));
+      button.title = t(color);
+      button.setAttribute("aria-pressed", String(value === hex));
+      button.addEventListener("click", () => {
+        onChange(hex);
+        for (const member of line.querySelectorAll("button")) member.setAttribute("aria-pressed", String(member === button));
+        control.value = hex;
+      });
+      line.append(button);
+    }
+  }
+  if (["align", "unit"].includes(field.key)) {
+    line.classList.add("segmented");
+    line.setAttribute("role", "group");
+    line.setAttribute("aria-label", label.textContent);
+    label.removeAttribute("for");
+    for (const [key, text] of Object.entries(field.options)) {
+      const button = document.createElement("button");
+      button.className = "btn";
+      button.type = "button";
+      button.title = t(text);
+      button.setAttribute("aria-pressed", String(value === key));
+      if (field.key === "align") {
+        button.classList.add("alignment-icon");
+        button.dataset.alignment = key;
+        button.setAttribute("aria-label", t(text));
+      } else button.textContent = t(text);
+      button.addEventListener("click", () => {
+        onChange(key);
+        if (field.key === "unit") $("controls").querySelector('[role="group"][aria-label="' + label.textContent + '"] [aria-pressed="true"]')?.focus();
+        else for (const member of line.children) member.setAttribute("aria-pressed", String(member === button));
+      });
+      line.append(button);
+    }
+    row.append(label, line);
+    return row;
+  }
+  const control = document.createElement(field.type === "select" ? "select" : "input");
+  control.id = id;
+  if (symbol) control.setAttribute("aria-label", name);
+  if (field.type === "select") {
+    for (const [key, text] of Object.entries(selectOptions(field))) control.add(new Option(t(text), key));
+  } else control.type = field.type;
+
+  if (field.type === "number") {
+    const inches = field.unit === "mm" && state.settings.unit === "in";
+    const toDisplay = n => inches ? Number((n / 25.4).toFixed(2)) : n;
+    control.min = toDisplay(field.min);
+    control.max = toDisplay(field.max);
+    control.step = inches ? .05 : field.step;
+    control.value = toDisplay(value);
+    control.addEventListener("change", () => {
+      const number = control.valueAsNumber;
+      onChange(inches ? number * 25.4 : number);
+      control.value = toDisplay(state.settings[field.key]);
+    });
+    const unit = document.createElement("span");
+    unit.className = "u";
+    unit.textContent = inches ? "in" : field.key === "indent" && state.language === "ja" ? "字" : field.unit;
+    const buttons = document.createElement("span");
+    buttons.className = "step-buttons";
+    for (const direction of mobile.matches ? [-1, 1] : [1, -1]) {
+      const step = document.createElement("button");
+      step.className = "btn";
+      step.type = "button";
+      step.dataset.stepFor = field.key;
+      step.textContent = mobile.matches ? (direction > 0 ? "+" : "−") : (direction > 0 ? "⌃" : "⌄");
+      step.setAttribute("aria-label", label.textContent + " · " + t(direction > 0 ? "increase" : "decrease"));
+      step.addEventListener("click", () => {
+        const delta = inches ? Number(control.step) * 25.4 : field.step;
+        onChange(Number((state.settings[field.key] + direction * delta).toFixed(3)));
+        control.value = toDisplay(state.settings[field.key]);
+      });
+      buttons.append(step);
+    }
+    line.append(control, unit, buttons);
+  } else {
+    control.value = value;
+    if (field.key === "font") {
+      control.classList.add("typeface-select");
+      control.style.setProperty("--selected-font", JSON.stringify(value));
+    }
+    control.addEventListener("change", () => onChange(control.value));
+    if (swatches[field.key]) {
+      control.setAttribute("aria-label", t("customColor") + " · " + name);
+      control.addEventListener("input", () => {
+        for (const [index, button] of [...line.querySelectorAll("button")].entries()) {
+          button.setAttribute("aria-pressed", String(control.value === swatches[field.key][index][1]));
+        }
+      });
+    }
+    line.append(control);
+  }
+  row.append(label, line);
+  return row;
+}
+
+function drawControls() {
+  const expanded = $("more-settings")?.open ?? false;
+  const headingsExpanded = $("heading-details")?.open ?? false;
+  const main = ["paper", "ts", "unit", "binding", "mi", "mo", "mt", "mb", "font", "weight", "size", "lh", "indent",
+    "align", "fn", "dl", "dw", "tc", "blue"];
+  function fieldset(key, fields, advanced = false) {
+    const group = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    const toggle = document.createElement("button");
+    const rows = document.createElement("div");
+    const id = key + (advanced ? "-advanced" : "");
+    rows.id = "settings-group-" + id;
+    rows.hidden = collapsedGroups.has(id);
+    if (key === "headings") {
+      const details = document.createElement("details");
+      details.id = "heading-details";
+      details.className = "more-settings";
+      details.open = headingsExpanded;
+      const summary = document.createElement("summary");
+      summary.textContent = t("headingDetails");
+      details.append(summary, ...fields.filter(field => field.heading >= 3).map(field => adjustmentRow(field)));
+      rows.append(...fields.filter(field => field.heading <= 2).map(field => adjustmentRow(field)), details);
+    } else {
+      rows.append(...fields.map(field => adjustmentRow(field)));
+    }
+    if (key === "paperGroup") {
+      rows.append(adjustmentRow({ key: "cover", label: "cover", type: "select", options: { no: "coverOff", yes: "coverOn" } },
+        state.manuscript?.cover ? "yes" : "no", value => {
+          if (!state.manuscript) return;
+          state.manuscript.cover = value === "yes";
+          remember();
+          updatePreview();
+        }));
+    }
+    toggle.className = "btn";
+    toggle.type = "button";
+    toggle.textContent = t(key);
+    toggle.setAttribute("aria-controls", rows.id);
+    toggle.setAttribute("aria-expanded", String(!rows.hidden));
+    toggle.addEventListener("click", () => {
+      rows.hidden = !rows.hidden;
+      if (rows.hidden) collapsedGroups.add(id);
+      else collapsedGroups.delete(id);
+      toggle.setAttribute("aria-expanded", String(!rows.hidden));
+    });
+    legend.append(toggle);
+    group.append(legend, rows);
+    return group;
+  }
+  const more = document.createElement("details");
+  more.id = "more-settings";
+  more.className = "more-settings";
+  more.open = expanded;
+  const summary = document.createElement("summary");
+  summary.textContent = t("moreSettings");
+  more.append(summary);
+  const visible = [];
+  for (const [key, fields] of groups) {
+    if (key === "headings") {
+      visible.push(fieldset(key, fields));
+      continue;
+    }
+    const primary = fields.filter(field => main.includes(field.key)).sort((a, b) => main.indexOf(a.key) - main.indexOf(b.key));
+    const extra = fields.filter(field => !main.includes(field.key));
+    if (primary.length) visible.push(fieldset(key, primary));
+    if (extra.length) more.append(fieldset(key, extra, true));
+  }
+  $("controls").replaceChildren(...visible, more);
+}
+
+function drawTemplateName() {
+  const preset = presets[state.template];
+  const baseline = state.styleName ? state.styleBaseline : preset.settings;
+  const changes = baseline ? groups.flatMap(([group, fields]) => fields
+    .filter(({ key }) => baseline[key] !== state.settings[key])
+    .map(field => ({ group, field, previous: baseline[field.key] }))) : [];
+  $("template-name").textContent = state.styleName || t(preset.name);
+  $("template-changes").hidden = changes.length === 0;
+  if (changes.length || $("style-changes-dialog").open) drawStyleDifferences(changes);
+  drawTemplatePaper($("templates").querySelector("summary .template-paper"), baseline ?? state.settings);
+}
+
+function displaySetting(field, value) {
+  if (field.type === "select") return t(selectOptions(field)[value] ?? value);
+  if (field.type !== "number") return value;
+  const inches = field.unit === "mm" && state.settings.unit === "in";
+  const unit = inches ? "in" : field.key === "indent" && state.language === "ja" ? "字" : field.unit;
+  const number = new Intl.NumberFormat(state.language, { maximumFractionDigits: inches ? 2 : 3 });
+  return number.format(inches ? value / 25.4 : value) + (unit === "%" || unit === "字" ? "" : " ") + unit;
+}
+
+function drawStyleDifferences(changes) {
+  const list = $("style-differences");
+  const dialog = $("style-changes-dialog");
+  const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
+  list.replaceChildren(...changes.map(({ group, field, previous }) => {
+    const item = document.createElement("li");
+    const label = ["titles", "pageNumber"].includes(group)
+      ? t(group) + " · " + settingLabel(field) : settingLabel(field);
+    const values = displaySetting(field, previous) + " → " + displaySetting(field, state.settings[field.key]);
+    const reset = document.createElement("button");
+    reset.className = "btn";
+    reset.type = "button";
+    reset.textContent = t("undo");
+    reset.setAttribute("aria-label", label + " · " + t("undo"));
+    reset.addEventListener("click", () => saveSetting(field.key, previous, true));
+    item.append(label + " " + values + " ", reset);
+    return item;
+  }));
+  if (dialog.open && !changes.length) {
+    dialog.close();
+    $("templates").querySelector("summary").focus();
+  } else if (focused >= 0) list.querySelectorAll("button")[Math.min(focused, changes.length - 1)]?.focus();
+}
+
+function drawTemplatePaper(paper, settings) {
+  const [width, height] = paperSizes[settings.paper];
+  for (const [key, value] of Object.entries({
+    "paper-ratio": width / height,
+    "margin-top": 100 * settings.mt / height + "%",
+    "margin-bottom": 100 * settings.mb / height + "%",
+    "margin-inner": 100 * settings.mi / width + "%",
+    "margin-outer": 100 * settings.mo / width + "%",
+  })) paper.style.setProperty("--" + key, value);
+}
+
+function drawTemplates() {
+  drawTemplateName();
+  $("presets").replaceChildren(...library.recent().map(style => {
+    const button = document.createElement("button");
+    button.className = "btn preset";
+    button.type = "button";
+    const paper = document.createElement("span");
+    paper.className = "template-paper";
+    paper.setAttribute("aria-hidden", "true");
+    drawTemplatePaper(paper, style.settings);
+    const selected = state.styleId || (!state.styleName ? state.template : "");
+    button.setAttribute("aria-pressed", String(style.id === selected));
+    const description = document.createElement("small");
+    description.textContent = Object.hasOwn(presets, style.id) ? t(presets[style.id].description) : style.paper;
+    button.append(paper, style.name, description);
+    button.addEventListener("click", () => library.use(style));
+    return button;
+  }));
+}
+
+function applyStyle(style) {
+  const before = styleSnapshot();
+  adoptSettings({ ...style.settings });
+  const builtIn = Object.hasOwn(presets, style.id);
+  state.template = builtIn ? style.id : "binder";
+  state.styleId = builtIn ? "" : style.id;
+  state.styleName = state.styleId ? style.name : "";
+  state.styleBaseline = state.styleId ? { ...style.settings } : null;
+  recordStyleChange(before);
+  $("templates").open = false;
+  drawControls();
+  drawTemplates();
+  remember();
+  updatePreview();
+}
+
+function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID() } = {}) {
+  const original = text.replace(/^\uFEFF/u, "");
+  mode ??= detectManuscriptMode(original);
+  const fixed = mode === "ulysses" ? normalizeManuscript(original) : { text: original, softBreaks: 0 };
+  return {
+    id, source: fixed.text, original, mode,
+    lang: lang ?? (/[ぁ-んァ-ン]/u.test(text) ? "ja" : state.language),
+    name, sample, opened: Date.now(), breaks: fixed.softBreaks,
+  };
+}
+
+function revisedManuscript(text, name, prior) {
+  const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang });
+  return { ...source, modeOverride: prior.modeOverride, cover: prior.cover };
+}
+
+function setManuscript(source, handle, keepImages = false, book) {
+  const old = state.manuscript?.id;
+  if (!keepImages) {
+    images = new Map();
+    if (old && old !== source.id) void deleteImages(old);
+  }
+  manuscriptHandle = handle;
+  automaticReload = Boolean(handle);
+  if (handle) void writeManuscriptHandle(source.id, handle);
+  manuscriptBook = book;
+  state.manuscript = source;
+  showImageAttention(false);
+  $("setting-cover").value = source.cover ? "yes" : "no";
+  parsed = null;
+  active = true;
+  $("finished").hidden = true;
+  $("srcpane").hidePopover();
+  visibleScreen();
+  remember();
+  updatePreview(true);
+}
+
+async function sampleText(file) {
+  const response = await fetch(new URL("../samples/" + file, import.meta.url));
+  if (!response.ok) throw new Error("Sample unavailable");
+  return response.text();
+}
+
+async function restorePreface(manuscript) {
+  if (manuscript.name !== japanesePreface || manuscript.source !== manuscript.original) return manuscript;
+  const opening = /^(#[^\n]*\n)(> [^\n]*\n)/u.exec(manuscript.source);
+  if (!opening) return manuscript;
+
+  const original = await sampleText(japanesePreface);
+  // The previous bundled copy stripped blank lines and moved the footnote to the end.
+  const lines = original.split("\n").map(line => line.trimEnd()).filter(Boolean);
+  const footnote = lines.findIndex(line => line.startsWith("[^VDem]: "));
+  if (footnote < 0) return manuscript;
+  const [definition] = lines.splice(footnote, 1);
+  const legacy = lines.join("\n") + "\n\n" + definition + "\n";
+  if (opening[1] + manuscript.original.slice(opening[0].length) !== legacy) return manuscript;
+  // An earlier draft included an opening quotation. Keep any copy already in the user's browser.
+  const restored = opening[1] + "\n" + opening[2] + original.slice(opening[1].length);
+  return { ...manuscript, original: restored, source: restored };
+}
+
+async function checkSample(language, fixedLanguage = false) {
+  const name = language === "ja" ? "check.md" : "check." + language + ".md";
+  return { ...manuscriptFrom(await sampleText(name), name, { mode: "ulysses", lang: language, sample: "check" }), fixedLanguage };
+}
+
+async function acceptText(text, name, { purpose = "any", handle, reload = false, version } = {}) {
+  if (version !== loadRevision) return;
+  if (!text.trim()) { message("noText", true); return; }
+  const looksLikeStyle = !/^\s*[#>`~]/u.test(text) &&
+    /^\s*(?:(?:\/\/[^\r\n]*|\$[^=\r\n]+=[^\r\n]*)\s*)*(?:document-settings|defaults|heading-all|heading-[1-6]|paragraph|area-footnotes)[ \t]*\{/u.test(text);
+  if (purpose === "style" || /\.ulss$/iu.test(name) || (purpose === "any" && looksLikeStyle)) {
+    const imported = parseULSS(text, state.settings);
+    if (!imported.count) { message("styleError", true); return; }
+    let documentToOpen = null;
+    if (!state.manuscript) {
+      const language = state.language;
+      documentToOpen = await checkSample(language);
+      if (language !== state.language && version === loadRevision) documentToOpen = await checkSample(state.language);
+    }
+    if (version !== loadRevision) return;
+    const before = styleSnapshot();
+    adoptSettings(imported.settings);
+    state.styleId = "";
+    state.styleBaseline = { ...imported.settings };
+    state.styleName = imported.name || name?.replace(/\.ulss$/iu, "") || t("createdStyle");
+    recordStyleChange(before);
+    drawControls();
+    drawTemplateName();
+    if (documentToOpen) setManuscript(documentToOpen);
+    else if (state.manuscript && !active) setManuscript(state.manuscript, manuscriptHandle, true, manuscriptBook);
+    else { remember(); updatePreview(); }
+    return;
+  }
+  const prior = reload && state.manuscript?.name === name ? state.manuscript : null;
+  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name || t("pasteDocument"));
+  setManuscript(documentValue, handle, !!prior);
+}
+
+async function acceptFile(file, purpose, handle, reload = false) {
+  const version = ++loadRevision;
+  const isPackage = /\.ulstyle$/iu.test(file.name);
+  try {
+    const text = isPackage ? await readStylePackage(file) : await file.text();
+    const name = isPackage ? file.name.replace(/\.ulstyle$/iu, ".ulss") : file.name;
+    await acceptText(text, name, { purpose, handle, reload, version });
+  } catch {
+    if (version === loadRevision) message(isPackage ? "badPackage" : "documentError", true);
+  }
+}
+
+async function pick(purpose, reopen = false) {
+  if (openPromise) return;
+  if (reopen && manuscriptHandle) {
+    try {
+      await acceptFile(await manuscriptHandle.getFile(), "manuscript", manuscriptHandle, true);
+      return;
+    } catch {
+      manuscriptHandle = undefined;
+    }
+  }
+  const styleExtensions = [".ulss", ".ulstyle"];
+  const textExtensions = [".md", ".markdown", ".txt"];
+  const extension = purpose === "style" ? styleExtensions : purpose === "manuscript" ? textExtensions : [...textExtensions, ...styleExtensions];
+  if (window.showOpenFilePicker) {
+    try {
+      openPromise = window.showOpenFilePicker({ types: [{ accept: { "text/plain": extension } }] });
+      const [handle] = await openPromise;
+      await acceptFile(await handle.getFile(), purpose, handle, reopen);
+      return;
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    } finally {
+      openPromise = undefined;
+    }
+  }
+  filePurpose = purpose;
+  reopenInProgress = reopen;
+  $("file-input").accept = extension.join(",");
+  $("file-input").click();
+}
+
+async function addImages(files) {
+  const id = state.manuscript?.id;
+  if (!id) return;
+  for (const file of files) images.set(file.webkitRelativePath || file.name, file);
+  if (!await writeImages(id, images)) message("saveError", true);
+  if (id === state.manuscript?.id) updatePreview();
+}
+
+async function refreshLocalFile() {
+  const handle = manuscriptHandle;
+  const source = state.manuscript;
+  if (!active || !handle || refreshingFile || openPromise || document.visibilityState !== "visible") return;
+  const version = loadRevision;
+  const current = () => active && state.manuscript === source && version === loadRevision && !openPromise;
+  refreshingFile = true;
+  try {
+    if (handle.queryPermission && await handle.queryPermission({ mode: "read" }) !== "granted") throw new Error("Read permission unavailable");
+    const file = await handle.getFile();
+    const text = await file.text();
+    if (!current()) return;
+    automaticReload = true;
+    if (text.replace(/^\uFEFF/u, "") === source.original) {
+      describeDocument();
+      return;
+    }
+    state.manuscript = revisedManuscript(text, file.name, source);
+    remember();
+    updatePreview(true);
+    message("documentUpdated");
+  } catch {
+    if (current()) {
+      automaticReload = false;
+      describeDocument();
+    }
+  } finally {
+    refreshingFile = false;
+  }
+}
+
+function closeDocument() {
+  ++showRevision;
+  ++loadRevision;
+  cancelAnimationFrame(frame);
+  active = false;
+  if ($("source-dialog").open) $("source-dialog").close();
+  $("srcpane").hidePopover();
+  workbench.clear();
+  visibleScreen();
+}
+
+function openDialog(id) {
+  $("srcpane").hidePopover();
+  const dialog = $(id);
+  if (!dialog.open) dialog.showModal();
+}
+
+function downloadStyle(name, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportFilename() {
+  return styleFilename($("style-name").value);
+}
+
+function styleFilename(value) {
+  const name = value.trim().replace(/[<>:"/\\|?*\u0000-\u001F]/gu, "_").replace(/[. ]+$/u, "");
+  return (name || "style").replace(/\.ulss$/iu, "") + ".ulss";
+}
+
+document.querySelectorAll("[data-open]").forEach(button => {
+  button.addEventListener("click", () => {
+    $("srcpane").hidePopover();
+    void pick(button.dataset.open);
+  });
+});
+$("file-input").addEventListener("change", event => {
+  const [file] = event.target.files;
+  if (file) void acceptFile(file, filePurpose, undefined, reopenInProgress);
+  event.target.value = "";
+});
+$("reopen").addEventListener("click", () => {
+  $("srcpane").hidePopover();
+  void pick("manuscript", true);
+});
+window.addEventListener("focus", refreshLocalFile);
+document.addEventListener("visibilitychange", refreshLocalFile);
+$("image-button").addEventListener("click", () => $("image-input").click());
+$("image-input").addEventListener("change", event => {
+  void addImages([...event.target.files]);
+  event.target.value = "";
+});
+$("controls").addEventListener("submit", event => event.preventDefault());
+
+document.addEventListener("dragover", event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  document.body.dataset.dragging = "";
+});
+document.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) delete document.body.dataset.dragging;
+});
+document.addEventListener("drop", async event => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault();
+  delete document.body.dataset.dragging;
+  const files = [...event.dataTransfer.files];
+  const documentFile = files.find(file => /\.(?:md|markdown|txt|ulss|ulstyle)$/iu.test(file.name));
+  if (documentFile) await acceptFile(documentFile, "any");
+  const photos = files.filter(file => file.type.startsWith("image/"));
+  if (photos.length) await addImages(photos);
+});
+document.addEventListener("paste", event => {
+  if (event.target.closest?.("input, textarea, [contenteditable]")) return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text?.trim()) return;
+  event.preventDefault();
+  const version = ++loadRevision;
+  void acceptText(text, "", { version }).catch(() => message("documentError", true));
+});
+document.querySelectorAll("[data-sample]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const version = ++loadRevision;
+    const lang = button.dataset.sample;
+    message("loading");
+    try {
+      const book = await loadPlurality(lang);
+      if (version === loadRevision) {
+        const source = manuscriptFrom("", "Plurality", { mode: "markdown", lang });
+        setManuscript({ ...source, book: lang }, undefined, false, book);
+      }
+    } catch { if (version === loadRevision) message("documentError", true); }
+  });
+});
+
+document.querySelectorAll("[data-check-sample]").forEach(button => {
+  button.addEventListener("click", async () => {
+    const version = ++loadRevision;
+    try {
+      const source = await checkSample(button.dataset.checkSample, true);
+      if (version === loadRevision) setManuscript(source);
+    } catch { if (version === loadRevision) message("documentError", true); }
+  });
+});
+
+$("welcome-paste").addEventListener("click", async () => {
+  const version = ++loadRevision;
+  let text;
+  try { text = await navigator.clipboard?.readText(); } catch { /* Use the manual paste field. */ }
+  if (version !== loadRevision) return;
+  if (!text?.trim()) {
+    openDialog("paste-dialog");
+    return;
+  }
+  await acceptText(text, "", { version }).catch(() => message("documentError", true));
+});
+
+$("paste-button").addEventListener("click", () => openDialog("paste-dialog"));
+$("paste-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const text = $("paste-source").value;
+  $("paste-source").value = "";
+  $("paste-dialog").close();
+  const version = ++loadRevision;
+  void acceptText(text, "", { version }).catch(() => message("documentError", true));
+});
+function showPageSource(step = 0) {
+  const sheets = [...workbench.frontSheets, ...workbench.pages];
+  const index = sheets.indexOf(workbench.currentSheet()) + step;
+  const sheet = sheets[index];
+  if (!sheet) return;
+  if (step) workbench.showSheet(sheet);
+  const label = sheet.dataset.front === "cover" ? t("cover") : sheet.dataset.front === "blank" ? t("coverBack") : q().page(sheet.dataset.pageNumber);
+  $("source-page-number").value = label;
+  $("src").textContent = workbench.sourceFor(sheet) || t("noPageSource");
+  $("src").scrollTop = 0;
+  $("source-previous").disabled = index === 0;
+  $("source-next").disabled = index === sheets.length - 1;
+}
+for (const id of ["page-source", "view-source"]) {
+  $(id).addEventListener("click", () => {
+    showPageSource();
+    openDialog("source-dialog");
+  });
+}
+$("source-previous").addEventListener("click", () => showPageSource(-1));
+$("source-next").addEventListener("click", () => showPageSource(1));
+$("source-dialog").addEventListener("close", () => { $("src").textContent = ""; });
+$("reading-mode").addEventListener("change", event => {
+  if (!event.target.checked) return;
+  const manuscript = state.manuscript;
+  manuscript.modeOverride = event.target.value;
+  const revised = revisedManuscript(manuscript.original, manuscript.name, manuscript);
+  Object.assign(manuscript, { mode: revised.mode, source: revised.source, breaks: revised.breaks });
+  remember();
+  updatePreview(true);
+});
+$("undo-normalize").addEventListener("click", () => {
+  state.manuscript.source = state.manuscript.original;
+  state.manuscript.breaks = 0;
+  remember();
+  updatePreview(true);
+  message("restored");
+});
+
+function changeTheme() {
+  state.theme = state.theme === "light" ? "dark" : "light";
+  showHeader(state.language, state.theme);
+  remember();
+}
+async function changeLanguage(language) {
+  if (state.language === language) return;
+  const before = styleSnapshot();
+  state.language = language;
+  state.settings = { ...state.settings, font: languageFonts[state.language], weight: "400" };
+  recordStyleChange(before);
+  translateUI();
+  remember();
+  if (state.manuscript?.sample === "check" && !state.manuscript.fixedLanguage) {
+    const language = state.language;
+    const current = state.manuscript;
+    try {
+      const sample = await checkSample(language);
+      if (state.language === language && state.manuscript === current) {
+        sample.cover = current.cover;
+        if (active) setManuscript(sample);
+        else { state.manuscript = sample; remember(); }
+        return;
+      }
+    } catch {
+      if (state.language === language) message("documentError", true);
+    }
+  }
+  updatePreview();
+}
+
+$("template-changes").addEventListener("click", event => {
+  event.preventDefault();
+  drawTemplateName();
+  openDialog("style-changes-dialog");
+});
+
+document.addEventListener("keydown", event => {
+  if (!active || event.defaultPrevented || !event.metaKey || event.ctrlKey || event.altKey || event.isComposing ||
+      event.key.toLowerCase() !== "z" || event.target.isContentEditable ||
+      event.target.closest?.("textarea, input:not([type]), input:is([type=text], [type=search], [type=number], [type=email], [type=url], [type=password], [type=tel])") ||
+      document.querySelector("dialog[open]:not(#style-changes-dialog)")) return;
+  const source = event.shiftKey ? redoStyles : undoStyles;
+  const destination = event.shiftKey ? undoStyles : redoStyles;
+  if (!source.length) return;
+  event.preventDefault();
+  destination.push(styleSnapshot());
+  const snapshot = source.pop();
+  if (snapshot.styleId) {
+    const style = library.get(snapshot.styleId);
+    if (style) snapshot.styleName = style.name;
+    else Object.assign(snapshot, { styleId: "", styleName: "", styleBaseline: null });
+  }
+  Object.assign(state, snapshot);
+  drawControls();
+  drawTemplates();
+  remember();
+  updatePreview();
+});
+$("mobile-dismiss").addEventListener("click", () => {
+  state.mobileNotice = false;
+  $("mobile-notice").hidden = true;
+  remember();
+});
+$("toc-toggle").addEventListener("click", () => {
+  $("toc").hidden = !$("toc").hidden;
+  $("toc-toggle").setAttribute("aria-expanded", String(!$("toc").hidden));
+});
+$("panel-toggle").addEventListener("click", () => {
+  state.side = !state.side;
+  visibleScreen();
+  remember();
+});
+function mobileSide(open) {
+  $("side").toggleAttribute("data-mobile-open", open);
+  $("mobile-adjust").setAttribute("aria-expanded", String(open));
+  (open ? $("close-adjust") : $("mobile-adjust")).focus();
+}
+$("mobile-adjust").addEventListener("click", () => mobileSide(true));
+$("close-adjust").addEventListener("click", () => mobileSide(false));
+mobile.addEventListener("change", () => {
+  visibleScreen();
+  drawControls();
+});
+$("guides-toggle").addEventListener("click", () => {
+  state.guides = !state.guides;
+  visibleScreen();
+  remember();
+});
+$("zoom-fit").addEventListener("click", workbench.zoom.fit);
+$("zoom-real").addEventListener("click", workbench.zoom.full);
+$("zoom-in").addEventListener("click", () => workbench.zoom.factor(1.25));
+$("zoom-out").addEventListener("click", () => workbench.zoom.factor(.8));
+
+function openExport() {
+  $("style-name").value = state.styleName || t(presets[state.template].name);
+  $("style-author").value = library.get(state.styleId)?.author ?? "";
+  $("export-filename").value = exportFilename();
+  openDialog("outsec");
+}
+$("export-button").addEventListener("click", openExport);
+$("mobile-export").addEventListener("click", openExport);
+$("style-name").addEventListener("input", () => { $("export-filename").value = exportFilename(); });
+$("export-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const name = $("style-name").value;
+  downloadStyle(exportFilename(), generateULSS(state.settings, { name, author: $("style-author").value }));
+  $("outsec").close();
+});
+$("print-button").addEventListener("click", () => {
+  $("print-summary").textContent = [state.settings.paper, t(state.settings.ts === "yes" ? "duplex" : "simplex"),
+    withCover(q().pages(workbench.pages.length), workbench.frontSheets.length)].join(" · ");
+  $("print-error").hidden = true;
+  $("print-sides-hint").textContent = t(state.settings.ts === "yes" ? "printDuplex" : "printSimplex");
+  for (const hint of $("print-dialog").querySelectorAll("[data-kindle-hint]")) hint.hidden = state.settings.paper !== "Kindle";
+  $("print-cover").checked = false;
+  syncPrintRange();
+  openDialog("print-dialog");
+});
+
+function syncPrintRange() {
+  const custom = new FormData($("print-form")).get("print-range") === "selected";
+  $("print-range").hidden = !custom;
+  $("print-range").disabled = !custom;
+  $("print-cover-option").hidden = !custom || !workbench.frontSheets.length;
+}
+$("print-form").addEventListener("change", syncPrintRange);
+$("print-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const selected = !$("print-range").disabled;
+  const pages = workbench.pages;
+  const frontSheets = workbench.frontSheets;
+  let selection = null;
+  if (selected) {
+    const includeCover = frontSheets.length && $("print-cover").checked;
+    const range = $("print-range").value.trim();
+    const bodySelection = includeCover && !range ? new Set() : printSelection(range, pages.length);
+    if (!bodySelection) {
+      $("print-error").hidden = false;
+      $("print-error").textContent = t("invalidRange");
+      $("print-range").focus();
+      return;
+    }
+    selection = new Set([...bodySelection].map(number => number + frontSheets.length));
+    if (includeCover) frontSheets.forEach((_, index) => selection.add(index + 1));
+  }
+  $("print-dialog").close();
+  printPages([...frontSheets, ...pages], paperSizes[state.settings.paper], selection);
+});
+
+function openFinish() {
+  $("clear-style").checked = false;
+  openDialog("finish-dialog");
+}
+$("mobile-finish").addEventListener("click", openFinish);
+$("finish-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const clearStyle = $("clear-style").checked;
+  closeDocument();
+  $("finish-dialog").close();
+  state.manuscript = null;
+  manuscriptHandle = undefined;
+  manuscriptBook = undefined;
+  parsed = null;
+  images = new Map();
+  undoStyles.length = 0;
+  redoStyles.length = 0;
+  if (clearStyle) {
+    adoptSettings({ ...defaults });
+    state.template = "binder";
+    state.styleId = "";
+    state.styleName = "";
+    state.styleBaseline = null;
+    drawControls();
+    drawTemplateName();
+  }
+  const saved = saveSession(state);
+  const cleared = await clearImages();
+  if (!saved || !cleared) { message("saveError", true); return; }
+  $("finished-details").textContent = t(clearStyle ? "clearedStyle" : "keptStyle");
+  $("finished").hidden = false;
+  visibleScreen();
+  $("restart").focus();
+});
+$("restart").addEventListener("click", () => { $("finished").hidden = true; visibleScreen(); });
+$("style-library").addEventListener("click", () => library.show(false));
+$("my-styles").addEventListener("click", () => library.show(true));
+document.querySelectorAll("[data-dismiss]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+
+showPublicLinks();
+translateUI();
+visibleScreen();
+if (state.manuscript) {
+  const restored = state.manuscript;
+  const version = loadRevision;
+  void Promise.all([readImages(restored.id), readManuscriptHandle(restored.id)]).then(async ([files, handle]) => {
+    if (loadRevision !== version) return;
+    if (restored.book) {
+      try {
+        const book = await loadPlurality(restored.book);
+        if (loadRevision === version) {
+          images = files;
+          setManuscript(restored, undefined, true, book);
+        }
+      } catch {
+        if (loadRevision === version) message("documentError", true);
+      }
+      return;
+    }
+    if (restored.sample === "check" && !restored.fixedLanguage && restored.lang !== state.language) {
+      try {
+        const sample = await checkSample(state.language);
+        sample.cover = restored.cover;
+        if (loadRevision === version) setManuscript(sample);
+      } catch {
+        if (loadRevision === version) setManuscript(restored, undefined, true);
+      }
+      return;
+    }
+    const manuscript = await restorePreface(restored).catch(() => restored);
+    if (loadRevision !== version) return;
+    images = files;
+    setManuscript(manuscript, handle, true);
+    void refreshLocalFile();
+  });
+}
