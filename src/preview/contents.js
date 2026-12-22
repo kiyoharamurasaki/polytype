@@ -1,5 +1,6 @@
 const headingTag = "h1, h2, h3, h4, h5, h6";
 const listTag = "ol, ul";
+const leaderDots = "·".repeat(320);
 const contentsNames = new Set(["目次", "もくじ", "contents", "tableofcontents", "inhalt", "inhaltsverzeichnis"]);
 const oldNumber = /(?:\s*(?:[.．・·]{2,}|[…‥]+)\s*|\s+)[0-9０-９]+\s*$/u;
 const compare = text => text.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
@@ -64,6 +65,7 @@ function makeEntry(label, target, keep) {
   }
   const leader = document.createElement("span");
   leader.className = "printed-toc-leader";
+  leader.dataset.dots = leaderDots;
   leader.setAttribute("aria-hidden", "true");
   const page = document.createElement("span");
   page.className = "printed-toc-page";

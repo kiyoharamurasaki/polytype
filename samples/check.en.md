@@ -52,7 +52,7 @@ $$ n = \left\lfloor \frac{W - (m_{\mathrm{in}} + m_{\mathrm{out}})}{s} \right\rf
 The paragraph after the maths. It is indented. A price like \$100 stays plain if you put `\` before the sign.
 ## Chapter 6　Figures and notes
 A figure sits in the flow of the text, with a caption below.
-![Figure 1　Type area and margins (sample figure)](sample:figure-1)
+![Figure 1　Type area and margins (sample figure)](sample:figure-1 "Type area and margins")
 The paragraph after the figure. A figure is never split; if it does not fit, it moves to the next page.
 ---
 The last paragraph. If something bothered you along the way, change the style and pour this sample in again.

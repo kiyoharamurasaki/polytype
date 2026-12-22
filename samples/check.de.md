@@ -52,7 +52,7 @@ $$ n = \left\lfloor \frac{W - (m_{\mathrm{in}} + m_{\mathrm{out}})}{s} \right\rf
 Der Absatz nach der Formel. Er wird eingezogen. Ein Betrag wie \$100 bleibt normaler Text, wenn vor dem Zeichen ein `\` steht.
 ## Kapitel 6　Abbildungen und Fußnoten
 Eine Abbildung steht im Textfluss, darunter ihre Legende.
-![Abbildung 1　Satzspiegel und Ränder (Musterabbildung)](sample:figure-1)
+![Abbildung 1　Satzspiegel und Ränder (Musterabbildung)](sample:figure-1 "Satzspiegel und Ränder")
 Der Absatz nach der Abbildung. Eine Abbildung wird nie geteilt; passt sie nicht, rückt sie auf die nächste Seite.
 ---
 Der letzte Absatz. Wenn Ihnen unterwegs etwas aufgefallen ist, ändern Sie den Stil und lassen Sie dieses Muster erneut einfließen.

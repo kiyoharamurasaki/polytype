@@ -44,25 +44,35 @@ export function loadPlurality(lang) {
 
 function figureMarkdown(body) {
   const image = /<img\b(?:"[^"]*"|'[^']*'|[^"'<])*?>/iu.exec(body)?.[0];
-  if (!image) return body;
+  if (!image) return null;
   const attribute = name => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "iu").exec(image)?.slice(1).find(value => value !== undefined);
   const source = attribute("src");
-  if (!source) return body;
+  if (!source) return null;
   const alt = (attribute("alt") ?? "").replace(/[\\[\]_*~`<>]/gu, "\\$&");
-  const caption = body.replace(image, "").replace(/<\/?figcaption\b[^>]*>/giu, "").trim().replace(/\s*\r?\n\s*/gu, " ");
-  return "\n\n![" + alt + "](<" + source + ">)" + (caption ? "\n" + caption : "") + "\n\n";
+  const rest = body.replace(image, "").trim();
+  const captionTag = /<\/?figcaption(?:by)?\b[^>]*>/giu;
+  const wrapped = /(?:\*\*|__)?<figcaption(?:by)?\b[^>]*>[\s\S]*?<\/?figcaption\b[^>]*>(?:\*\*|__)?/iu.exec(rest);
+  // Some bundled translations omit the opening tag or write <figcaptionby>.
+  const markedCaption = wrapped?.[0] ?? (/<\/?figcaption(?:by)?\b/iu.test(rest) ? rest : "");
+  const caption = markedCaption.replace(captionTag, "").trim().replace(/\s*\r?\n\s*/gu, " ");
+  const prose = markedCaption ? rest.replace(markedCaption, "").trim() : rest;
+  const markdown = "\n\n![" + alt + "](<" + source + ">)" + (caption ? "\n" + caption : "") + "\n\n";
+  return { markdown: markdown + (prose ? prose + "\n\n" : ""), hasCaption: Boolean(caption) };
 }
 
 function prepareChapter(source) {
   const edits = [];
+  const captionOffsets = new Set();
   let shift = 0;
   const text = source.replace(/<figure\b[^>]*>([\s\S]*?)<\/figure>|<br\s*><\/br>|<sup>([^<>\n]+)<\/sup>/giu,
     (match, figure, reading, start) => {
-      const replacement = figure !== undefined ? figureMarkdown(figure)
+      const converted = figure === undefined ? null : figureMarkdown(figure);
+      const replacement = figure !== undefined ? (converted?.markdown ?? match)
         .replace(/<br\s*><\/br>/giu, "<br>").replace(/<sup>([^<>\n]+)<\/sup>/giu, "($1)")
         : reading !== undefined ? "(" + reading + ")" : "<br>";
       const offset = start + shift;
       const end = start + match.length;
+      if (converted?.hasCaption) captionOffsets.add(offset + 2); // The image follows two newlines.
       edits.push({ offset, limit: offset + replacement.length, start, end });
       shift += replacement.length - match.length;
       return replacement;
@@ -77,6 +87,7 @@ function prepareChapter(source) {
   }
   return {
     text,
+    figureCaptions: new Set(offsets.flatMap((offset, line) => captionOffsets.has(offset) ? [line] : [])),
     sourceExcerpt: ([start, end]) => source.slice(originalOffset(start), originalOffset(end, true)).replace(/(?:\r\n?|\n|\u2029)$/u, ""),
   };
 }
@@ -84,8 +95,8 @@ function prepareChapter(source) {
 export function parsePlurality(book, sourceLabel) {
   const notes = new Map();
   const blocks = book.chapters.flatMap((chapter, index) => {
-    const { text, sourceExcerpt } = prepareChapter(chapter);
-    const parsed = parseMarkdown(text, { mode: "markdown", bookChapter: index + 1, sourceExcerpt });
+    const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter);
+    const parsed = parseMarkdown(text, { mode: "markdown", bookChapter: index + 1, sourceExcerpt, figureCaptions });
     for (const [key, note] of parsed.notes) notes.set(key, note);
     return parsed.blocks;
   });

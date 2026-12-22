@@ -84,6 +84,14 @@ function createParser(ulysses) {
   md.use(manuscriptRules, { ulysses });
   md.use(noteDefinitions);
   if (ulysses) md.use(ulyssesRules);
+  wrapRule(md.inline.ruler, "image", parse => (state, silent) => {
+    const first = state.tokens.length;
+    const matched = parse(state, silent);
+    if (matched && !silent && state.tokens[first]?.type === "image") {
+      state.tokens[first].meta = { ...state.tokens[first].meta, end: state.pos };
+    }
+    return matched;
+  });
   md.core.ruler.after("inline", "unlinked_images", state => {
     for (const { children } of state.tokens) {
       if (!children) continue;
@@ -165,38 +173,54 @@ function labelReferences(tokens, definitions, { bookChapter, noteLines }, source
   return notes;
 }
 
-function renderBlock(tokens, md, env) {
+function renderBlocks(tokens, md, env) {
   const first = tokens[0];
-  const children = tokens[1]?.children?.filter(token => token.type !== "hidden_comment") ?? [];
-  const caption = env.bookChapter && children[1]?.type === "softbreak" ? children.slice(2) : [];
-  const image = first.type === "paragraph_open" && (children.length === 1 || caption.length) &&
-      children[0].type === "image" && !children[0].meta?.inlineOnly ? children[0] : null;
-  if (image) {
+  const inline = tokens[1];
+  let children = inline?.children?.filter(token => token.type !== "hidden_comment") ?? [];
+  const blocks = [];
+  let line = first.map?.[0];
+  while (first.type === "paragraph_open" && children[0]?.type === "image" && !children[0].meta?.inlineOnly) {
+    const image = children[0];
+    const hasNextLine = ["softbreak", "hardbreak"].includes(children[1]?.type) &&
+      /^[ \t]*\\?\n/u.test(inline.content.slice(image.meta.end));
+    if (children.length > 1 && !hasNextLine) break;
+
+    const captionFollows = hasNextLine && env.figureCaptions?.has(line);
+    const imageEnd = hasNextLine && !captionFollows
+      ? first.map[0] + inline.content.slice(0, image.meta.end).split("\n").length : first.map[1];
     const alt = textOnly(md.renderer, image, md.options, env);
     const title = image.attrGet("title") ?? "";
     const path = image.attrGet("src");
     const escape = md.utils.escapeHtml;
-    return {
-      type: "figure", lines: first.map,
-      html: `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>${caption.length ? md.renderer.renderInline(caption, md.options, env) : escape(env.bookChapter ? title : alt || title)}</figcaption></figure>\n`,
-    };
+    const caption = captionFollows ? md.renderer.renderInline(children.slice(2), md.options, env) : escape(title);
+    blocks.push({
+      type: "figure", lines: [line, imageEnd],
+      html: `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>${caption}</figcaption></figure>\n`,
+    });
+    if (!hasNextLine || captionFollows) return blocks;
+    line = imageEnd;
+    children = children.slice(2);
   }
-  return {
+  if (blocks.length) {
+    blocks.push({ type: "paragraph", lines: [line, first.map[1]], html: `<p>${md.renderer.renderInline(children, md.options, env)}</p>\n` });
+    return blocks;
+  }
+  return [{
     type: first.type.replace(/_open$/u, ""),
     lines: first.map,
     ...(first.type === "heading_open" && { level: Number(first.tag[1]), markup: first.markup }),
     html: md.renderer.render(tokens, md.options, env),
-  };
+  }];
 }
 
 /** Parse manuscript text into top-level blocks and a map of page-local note references. */
-export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExcerpt } = {}) {
+export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExcerpt, figureCaptions } = {}) {
   const md = parserFor(mode);
   if (!sourceExcerpt) {
     const lines = source.split(/\r\n?|\n|\u2029/u);
     sourceExcerpt = ([start, end]) => lines.slice(start, end).join("\n");
   }
-  const env = { bookChapter, noteLines: new Map() };
+  const env = { bookChapter, figureCaptions, noteLines: new Map() };
   const { body, definitions } = extractDefinitions(md.parse(source, env), md, env);
   const notes = labelReferences(body, definitions, env, sourceExcerpt);
   const blocks = [];
@@ -204,8 +228,8 @@ export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExc
     let end = start + 1;
     let depth = body[start].nesting;
     while (depth > 0 && end < body.length) depth += body[end++].nesting;
-    const block = renderBlock(body.slice(start, end), md, env);
-    if (block.html) {
+    for (const block of renderBlocks(body.slice(start, end), md, env)) {
+      if (!block.html) continue;
       if (block.lines) block.sourceText = sourceExcerpt(block.lines);
       blocks.push(block);
     }

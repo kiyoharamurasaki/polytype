@@ -76,6 +76,16 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   await page.locator("#pages .spread").first().waitFor({ timeout: 90000 });
   await page.locator("#pages blockquote").filter({ hasText: "ポジティブな行動" }).first().waitFor();
 
+  const authorStyles = await page.locator("#pages .tb > p > strong").filter({ hasText: /^(オードリー・タン|E・グレン・ワイル)$/u })
+    .evaluateAll(authors => authors.map(author => {
+      const { fontSize, textAlign } = getComputedStyle(author.parentElement);
+      return [fontSize, textAlign];
+    }));
+  assert.equal(authorStyles.length, 2);
+  assert.deepEqual(authorStyles[0], authorStyles[1]);
+  assert.equal(await page.locator("#pages figcaption").filter({ hasText: "図 5-7-A Gitcoin" }).count(), 1);
+  assert.equal(await page.locator("#pages .tb > p").filter({ hasText: "出典：アプリケーションからの画面キャプチャ" }).count(), 1);
+
   const breaks = () => page.locator("#pages .page").evaluateAll(pages => pages.map(sheet => {
     const body = sheet.querySelector(".tb").textContent;
     return [body.slice(0, 32), body.slice(-32), body.length, sheet.querySelector(".fn").textContent];
@@ -138,6 +148,19 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   await printedContents.first().waitFor({ timeout: 90000 });
   assert.ok(await printedContents.count() > 1);
   assert.ok((await printedContents.locator(".printed-toc-page").allTextContents()).every(number => Number(number) > 1));
+  const leaders = await printedContents.locator(".printed-toc-entry").evaluateAll(entries => entries.map(entry => {
+    const [, leader, number] = entry.children;
+    return {
+      digits: number.textContent.length,
+      width: leader.offsetWidth,
+      gap: number.getBoundingClientRect().left - leader.getBoundingClientRect().right,
+      dots: getComputedStyle(leader, "::before").content.startsWith('"···'),
+      numeric: getComputedStyle(number).fontVariantNumeric,
+    };
+  }));
+  assert.ok([1, 2, 3].every(digits => leaders.some(leader => leader.digits === digits)));
+  assert.ok(leaders.every(leader => leader.width > 0 && leader.gap > 0 && leader.dots && leader.numeric === "tabular-nums"));
+  assert.ok(leaders.every(leader => Math.abs(leader.gap - leaders[0].gap) < .1));
 });
 
 test("三言語の全文を連続操作して同じ組版に戻せる", fullLibraryOnly, async t => {
@@ -846,7 +869,7 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
     }));
   });
   assert.deepEqual(pictures, [
-    { width: 80, title: "ローカルの題", caption: "図" },
+    { width: 80, title: "ローカルの題", caption: "ローカルの題" },
     { width: undefined, title: undefined, caption: "外部の題" },
   ]);
   assert.deepEqual(external, []);

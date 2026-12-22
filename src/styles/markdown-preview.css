@@ -1,5 +1,11 @@
 @import url("../../vendor/katex/katex.min.css");
 
+@font-face {
+  font-family: "Polytype ideographic overlay";
+  src: local("STSongti-SC-Regular"), local("NotoSansCJKsc-Regular"), local("SourceHanSansSC-Regular");
+  unicode-range: U+2FFB;
+}
+
 .markdown-measuring {
   position: absolute;
   visibility: hidden;
@@ -57,7 +63,7 @@
   min-height: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-family: var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+  font-family: "Polytype ideographic overlay", var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
   font-size: var(--body-size, 10.5pt);
   line-height: var(--body-leading, 1.75);
   text-align: var(--body-align, justify);
@@ -111,15 +117,18 @@
 .markdown-page .tb .printed-toc-list li:has(> .printed-toc-entry, > p > .printed-toc-entry) { list-style: none; }
 .markdown-page .tb .printed-toc-entry {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) var(--toc-number-width, 3ch);
+  grid-template-columns: minmax(0, auto) minmax(1em, 1fr) var(--toc-number-width, 3ch);
+  column-gap: .5em;
   align-items: baseline;
   color: inherit;
   text-decoration: none;
   text-indent: 0;
   text-align: start;
+  font-variant-numeric: tabular-nums;
 }
-.markdown-page .tb .printed-toc-leader { border-bottom: 1px dotted currentColor; }
-.markdown-page .tb .printed-toc-page { text-align: right; font-variant-numeric: tabular-nums; }
+.markdown-page .tb .printed-toc-leader { overflow: hidden; white-space: nowrap; text-align: end; letter-spacing: .16em; }
+.markdown-page .tb .printed-toc-leader::before { content: attr(data-dots); }
+.markdown-page .tb .printed-toc-page { text-align: right; }
 .markdown-page .tb dt { margin-top: 6pt; font-weight: bold; }
 .markdown-page .tb dd { margin: 0 0 0 2em; }
 .markdown-page .tb em { font-style: normal; font-weight: bold; }

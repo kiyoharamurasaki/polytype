@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
+import { parsePlurality } from "../src/plurality.js";
 
 const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
 
@@ -98,10 +99,32 @@ test("図のパスと題を保持し、文中の画像やリンク付き画像�
   const { blocks } = parseMarkdown(source);
   assert.deepEqual(blocks.map(block => block.type), ["figure", "figure", "paragraph", "paragraph"]);
   assert.match(blocks[0].html, /data-image-path="sample:figure-1".*data-image-title="見本"/u);
+  assert.match(blocks[0].html, /<figcaption>見本<\/figcaption>/u);
   assert.match(blocks[1].html, /<figcaption>説明の代わり<\/figcaption>/u);
   assert.equal(blocks[2].html, "<p>文中 ［画像：小図］</p>\n");
   assert.equal(blocks[3].html, "<p>［画像：小図］</p>\n");
   assert.doesNotMatch(html("[見本](sample:figure-1)"), /href=/u);
+});
+
+test("画像だけの行に空行なしで続く紹介は本文になる", () => {
+  const picture = "![代替テキスト](画像.png)";
+  const bio = "**著者紹介**  \nここは本文です。";
+  const { blocks } = parseMarkdown(`${picture}  \n${bio}`, { mode: "markdown" });
+  assert.deepEqual(blocks.map(block => block.lines), [[0, 1], [1, 3]]);
+  assert.deepEqual(blocks.map(block => block.sourceText), [picture + "  ", bio]);
+  assert.match(blocks[0].html, /<figcaption><\/figcaption>/u);
+  assert.equal(blocks[1].html, "<p><strong>著者紹介</strong><br>\nここは本文です。</p>\n");
+  assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。\n続き。</p>\n");
+});
+
+test("Plurality の明示された図の説明と独立した出典行を保つ", () => {
+  const figure = '<figure>\n<img src="図.png" alt="代替テキスト">\n**<figcaption>図の説明</figcaption>**\n</figure>';
+  const credit = "出典：原稿の資料";
+  const { blocks } = parsePlurality({ chapters: [`${figure}\n\n${credit}`] }, "原本");
+  assert.match(blocks[0].html, /<figcaption><strong>図の説明<\/strong><\/figcaption>/u);
+  assert.equal(blocks[0].sourceText.trimEnd(), figure);
+  assert.equal(blocks[1].html, `<p>${credit}</p>\n`);
+  assert.equal(blocks[1].sourceText, credit);
 });
 
 test("記号のエスケープ、HTMLを通さない、brは改行、コメント後の本文は残す", () => {
