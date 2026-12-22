@@ -34,7 +34,7 @@ Polytype は、ブラウザで動く組版の道具です。Markdown（.md）の
 : [Flexoki](https://stephango.com/flexoki) （Steph Ango、MIT ライセンス）
 
 見本の文章
-: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/) （いずれも CC0）
+: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/) （いずれも CC0）。Polytype の公開版では、各言語で他社の画面やロゴを含む4つの図と、序章冒頭のダライ・ラマ14世の引用1つを外しています。
 
 Markdown の解釈
 : [markdown-it](https://github.com/markdown-it/markdown-it) （MIT ライセンス）

@@ -2,19 +2,534 @@
   "ja": {
     "repo": "nishio/plurality-japanese",
     "commit": "989d08b5f3bfdc01f714e188a50f8561857a553f",
-    "chapters": [{ "file": "samples/plurality-preface-ja.md" }],
-    "figures": {}
+    "chapters": [
+      {
+        "file": "library/plurality-public/ja/01.md",
+        "path": "contents/japanese/0-1-著者紹介.md"
+      },
+      {
+        "file": "library/plurality-public/ja/02.md",
+        "path": "contents/japanese/0-2-自分の道を見つける.md"
+      },
+      {
+        "file": "library/plurality-public/ja/03.md",
+        "path": "contents/japanese/1-0-多元性を見る.md"
+      },
+      {
+        "file": "library/plurality-public/ja/04.md",
+        "path": "contents/japanese/2-0-ITと民主主義　拡大する溝.md"
+      },
+      {
+        "file": "library/plurality-public/ja/05.md",
+        "path": "contents/japanese/2-1-玉山からの眺め.md"
+      },
+      {
+        "file": "library/plurality-public/ja/06.md",
+        "path": "contents/japanese/2-2-デジタル民主主義の日常.md"
+      },
+      {
+        "file": "library/plurality-public/ja/07.md",
+        "path": "contents/japanese/3-0-⿻プルラリティ（多元性）とは？.md"
+      },
+      {
+        "file": "library/plurality-public/ja/08.md",
+        "path": "contents/japanese/3-1-⿻世界に生きる.md"
+      },
+      {
+        "file": "library/plurality-public/ja/09.md",
+        "path": "contents/japanese/3-2-つながった社会.md"
+      },
+      {
+        "file": "library/plurality-public/ja/10.md",
+        "path": "contents/japanese/3-3-失われた道.md"
+      },
+      {
+        "file": "library/plurality-public/ja/11.md",
+        "path": "contents/japanese/4-0-権利、オペレーティングシステム、⿻的自由.md"
+      },
+      {
+        "file": "library/plurality-public/ja/12.md",
+        "path": "contents/japanese/4-1-IDと人物性.md"
+      },
+      {
+        "file": "library/plurality-public/ja/13.md",
+        "path": "contents/japanese/4-2-団体と⿻公衆.md"
+      },
+      {
+        "file": "library/plurality-public/ja/14.md",
+        "path": "contents/japanese/4-3-商取引と信頼.md"
+      },
+      {
+        "file": "library/plurality-public/ja/15.md",
+        "path": "contents/japanese/4-4-財産と契約.md"
+      },
+      {
+        "file": "library/plurality-public/ja/16.md",
+        "path": "contents/japanese/4-5-アクセス.md"
+      },
+      {
+        "file": "library/plurality-public/ja/17.md",
+        "path": "contents/japanese/5-0-協働テクノロジーと民主主義.md"
+      },
+      {
+        "file": "library/plurality-public/ja/18.md",
+        "path": "contents/japanese/5-1-ポスト表象コミュニケーション.md"
+      },
+      {
+        "file": "library/plurality-public/ja/19.md",
+        "path": "contents/japanese/5-2-没入型共有現実（ISR）.md"
+      },
+      {
+        "file": "library/plurality-public/ja/20.md",
+        "path": "contents/japanese/5-3-クリエイティブなコラボレーション.md"
+      },
+      {
+        "file": "library/plurality-public/ja/21.md",
+        "path": "contents/japanese/5-4-拡張熟議.md"
+      },
+      {
+        "file": "library/plurality-public/ja/22.md",
+        "path": "contents/japanese/5-5-適応型管理行政.md"
+      },
+      {
+        "file": "library/plurality-public/ja/23.md",
+        "path": "contents/japanese/5-6-⿻投票.md"
+      },
+      {
+        "file": "library/plurality-public/ja/24.md",
+        "path": "contents/japanese/5-7-社会市場.md"
+      },
+      {
+        "file": "library/plurality-public/ja/25.md",
+        "path": "contents/japanese/6-0- ⿻から現実へ.md"
+      },
+      {
+        "file": "library/plurality-public/ja/26.md",
+        "path": "contents/japanese/6-1-職場.md"
+      },
+      {
+        "file": "library/plurality-public/ja/27.md",
+        "path": "contents/japanese/6-2-保健.md"
+      },
+      {
+        "file": "library/plurality-public/ja/28.md",
+        "path": "contents/japanese/6-3-メディア.md"
+      },
+      {
+        "file": "library/plurality-public/ja/29.md",
+        "path": "contents/japanese/6-4-環境.md"
+      },
+      {
+        "file": "library/plurality-public/ja/30.md",
+        "path": "contents/japanese/6-5-学習.md"
+      },
+      {
+        "file": "library/plurality-public/ja/31.md",
+        "path": "contents/japanese/7-0-政策.md"
+      },
+      {
+        "file": "library/plurality-public/ja/32.md",
+        "path": "contents/japanese/7-1-結論.md"
+      }
+    ],
+    "figures": {
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-AudreyGlen.jpg": "library/plurality-public/figures/8da64bc544ec640d1ab4cd1c6b7b00a851667760.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-Community.png": "library/plurality-public/figures/aacc42b42e2098caada416bb75b18182a16bea2b.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/science.jpg": "library/plurality-public/figures/6d4a81ab097c3790243458ed7f510e11fe47bc47.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/3-0-A.jpg": "library/plurality-public/figures/74cdb76cac9d0b45c6021d13431304c43ee33931.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-2-A.jpg": "library/plurality-public/figures/0ffcaf84c5d99216859f1caa391706ecfc4e4b03.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-2-B.jpg": "library/plurality-public/figures/54cff435472ead0877983c43e9c81d38ea8cef66.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-A.jpg": "library/plurality-public/figures/4f7e3c470197e2424edaa4ebe7df9ef3669d2e25.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-B.jpg": "library/plurality-public/figures/39c2cf146b04fcd76a092462e444fd0b3fb109a0.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-C.jpg": "library/plurality-public/figures/91b502652d4bfb8408afea9e9d809f3357577102.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-D.jpg": "library/plurality-public/figures/fac4d48094f9ab0df4b4183000ac7ba5880cbfae.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-E.jpg": "library/plurality-public/figures/bd38baa158a0bb6182c188fa46bc742201ae5b5c.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-F.jpg": "library/plurality-public/figures/2afd85795c9ed04106390f097df5c9d6269a536e.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-G.jpg": "library/plurality-public/figures/fa70ae8889f8df4ef94e8efbd15f9b014c3bdc7d.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/2-0-H.jpg": "library/plurality-public/figures/906c9643c8ea10b8b2dff2329f191be25eba1d22.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-arpanet.png": "library/plurality-public/figures/ddb2095c8194e43dab96c030f7e3e387fb76a254.png",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/3-3-B.jpg": "library/plurality-public/figures/69c6f46806caeb9fc1ef00daa6ec135c7e4b5925.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-TedNelson.jpeg": "library/plurality-public/figures/92fbd21a4429b3467e5b999e2215d654ac878d92.jpeg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/3-3-D.jpg": "library/plurality-public/figures/dbe6f80f3fe0245d605a85de30a213b59d8a3eb1.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-3-bitcoin.png": "library/plurality-public/figures/1adf38382c9f1f68f61f352493bf32304bb032ff.png",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/3-2-A.jpg": "library/plurality-public/figures/a4cb512031f828f5b6781881f958fb8bc2de1b55.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-2-georg.jpg": "library/plurality-public/figures/4c87a0d1743d8576b7083e2136baf477e173f57d.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-0-macintosh.jpeg": "library/plurality-public/figures/f4a822dd7e9bb4efa9eb46d420ba9a3ee529e2fa.jpeg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/4-0-B.jpg": "library/plurality-public/figures/7dbeda7453881376a47659924a84d0f53135ec04.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/5-0-A.jpg": "library/plurality-public/figures/0479de8a9612935b92188fb03e031c72d9e7d0aa.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/5-7-A.jpg": "library/plurality-public/figures/91eb97098ffdb53dd67bc634506ec874d2f3f4cc.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/5-7-C.jpg": "library/plurality-public/figures/f826a5c941e3e22cc6acdb839263f8c5004fa71f.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/farmer.jpg": "library/plurality-public/figures/da81527041c9b7b99e72ce4daf9c10d90ca6a474.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/5-2-A.jpg": "library/plurality-public/figures/ff6e7549b277d2f2a565e77a02dfe5d709f5a794.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/6-2-A.jpg": "library/plurality-public/figures/3fa1cae01b1bc41650ecf37ca4ebb4c93a3521fe.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/6-2-B.jpg": "library/plurality-public/figures/9571d2794beddf41ebc821ecb1d4e3cb534f6514.jpg",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/6-0-B.jpg": "library/plurality-public/figures/d044cc87aec39501bfcacc7ff3ea164fd7c92630.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/squarerootscale.png": "library/plurality-public/figures/1afab423e4e6a9532f7c3cdfe4fd664041a074e8.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Taiwanpolicymodel.png": "library/plurality-public/figures/2cc3a0b697082317f7675bb6a69c9e95c1f15d15.png",
+      "https://raw.githubusercontent.com/nishio/plurality-japanese/japanese/figs/japanese/7-0-B.jpg": "library/plurality-public/figures/70651ed25d38ebb5fc98e1e4094667f799267657.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/apple.jpg": "library/plurality-public/figures/b4be1687c161307fd4a93dca19617bc981c1b71d.jpg"
+    }
   },
   "en": {
     "repo": "pluralitybook/plurality",
     "commit": "5cca93370df137e60aa8a1d821342f0158cedff5",
-    "chapters": [{ "file": "samples/plurality-excerpt-en.md" }],
-    "figures": {}
+    "chapters": [
+      {
+        "file": "library/plurality-public/en/01.md",
+        "path": "contents/english/0-0-endorsements.md"
+      },
+      {
+        "file": "library/plurality-public/en/02.md",
+        "path": "contents/english/0-1-About-the-authors.md"
+      },
+      {
+        "file": "library/plurality-public/en/03.md",
+        "path": "contents/english/0-2-finding-your-dao.md"
+      },
+      {
+        "file": "library/plurality-public/en/04.md",
+        "path": "contents/english/0-3-credits.md"
+      },
+      {
+        "file": "library/plurality-public/en/05.md",
+        "path": "contents/english/1-preface.md"
+      },
+      {
+        "file": "library/plurality-public/en/06.md",
+        "path": "contents/english/2-0-information-technology-and-democracy-a-widening-gulf.md"
+      },
+      {
+        "file": "library/plurality-public/en/07.md",
+        "path": "contents/english/2-1-a-view-from-yushan.md"
+      },
+      {
+        "file": "library/plurality-public/en/08.md",
+        "path": "contents/english/2-2-the-life-of-a-digital-democracy.md"
+      },
+      {
+        "file": "library/plurality-public/en/09.md",
+        "path": "contents/english/3-0-what-is-⿻.md"
+      },
+      {
+        "file": "library/plurality-public/en/10.md",
+        "path": "contents/english/3-1-living-in-a-⿻-world.md"
+      },
+      {
+        "file": "library/plurality-public/en/11.md",
+        "path": "contents/english/3-2-connected-society.md"
+      },
+      {
+        "file": "library/plurality-public/en/12.md",
+        "path": "contents/english/3-3-the-lost-dao.md"
+      },
+      {
+        "file": "library/plurality-public/en/13.md",
+        "path": "contents/english/4-0-rights-os-and-⿻-freedom.md"
+      },
+      {
+        "file": "library/plurality-public/en/14.md",
+        "path": "contents/english/4-1-identity-and-personhood.md"
+      },
+      {
+        "file": "library/plurality-public/en/15.md",
+        "path": "contents/english/4-2-association-and-⿻-publics.md"
+      },
+      {
+        "file": "library/plurality-public/en/16.md",
+        "path": "contents/english/4-3-commerce-and-trust.md"
+      },
+      {
+        "file": "library/plurality-public/en/17.md",
+        "path": "contents/english/4-4-property-and-contract.md"
+      },
+      {
+        "file": "library/plurality-public/en/18.md",
+        "path": "contents/english/4-5-access.md"
+      },
+      {
+        "file": "library/plurality-public/en/19.md",
+        "path": "contents/english/5-0-collaborative-technology-and-democracy.md"
+      },
+      {
+        "file": "library/plurality-public/en/20.md",
+        "path": "contents/english/5-1-post-symbolic-communication.md"
+      },
+      {
+        "file": "library/plurality-public/en/21.md",
+        "path": "contents/english/5-2-immersive-shared-reality.md"
+      },
+      {
+        "file": "library/plurality-public/en/22.md",
+        "path": "contents/english/5-3-creative-collaborations.md"
+      },
+      {
+        "file": "library/plurality-public/en/23.md",
+        "path": "contents/english/5-4-augmented-deliberation.md"
+      },
+      {
+        "file": "library/plurality-public/en/24.md",
+        "path": "contents/english/5-5-adaptive-administration.md"
+      },
+      {
+        "file": "library/plurality-public/en/25.md",
+        "path": "contents/english/5-6-⿻-voting.md"
+      },
+      {
+        "file": "library/plurality-public/en/26.md",
+        "path": "contents/english/5-7-social-markets.md"
+      },
+      {
+        "file": "library/plurality-public/en/27.md",
+        "path": "contents/english/6-0-from-⿻-to-reality.md"
+      },
+      {
+        "file": "library/plurality-public/en/28.md",
+        "path": "contents/english/6-1-workplace.md"
+      },
+      {
+        "file": "library/plurality-public/en/29.md",
+        "path": "contents/english/6-2-health.md"
+      },
+      {
+        "file": "library/plurality-public/en/30.md",
+        "path": "contents/english/6-3-media.md"
+      },
+      {
+        "file": "library/plurality-public/en/31.md",
+        "path": "contents/english/6-4-environment.md"
+      },
+      {
+        "file": "library/plurality-public/en/32.md",
+        "path": "contents/english/6-5-learning.md"
+      },
+      {
+        "file": "library/plurality-public/en/33.md",
+        "path": "contents/english/7-0-policy.md"
+      },
+      {
+        "file": "library/plurality-public/en/34.md",
+        "path": "contents/english/7-1-conclusion.md"
+      },
+      {
+        "file": "library/plurality-public/en/35.md",
+        "path": "contents/english/8-blurb.md"
+      }
+    ],
+    "figures": {
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-AudreyGlen.jpg": "library/plurality-public/figures/8da64bc544ec640d1ab4cd1c6b7b00a851667760.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-Community.png": "library/plurality-public/figures/aacc42b42e2098caada416bb75b18182a16bea2b.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/techlash_ngrams/techlash_ngrams.png": "library/plurality-public/figures/78cb9c5bc511b6b2b0a615dbd47dcd9376ee6644.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/public_rd_funding/public_rd_funding.png": "library/plurality-public/figures/21a3f9e919d5ecc0f762d7cd9bbb9bfc6fb55a96.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/tech_vc_funding/vc_funding_ai.png": "library/plurality-public/figures/e0264621033d522d8afd20b8611d1cfe1c1f6772.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/tech_vc_funding/crypto_vc.png": "library/plurality-public/figures/1717e0ea5cb2cae6294dfbf271430aead64af41b.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/ai_ngrams/ai_ngrams.png": "library/plurality-public/figures/fbe7b84bbcc5709df37bbffc44091ccb724d9815.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/american_economic_growth/golden.png": "library/plurality-public/figures/b1feca09b1b303aa083ced74f7c7f1d29be8d5d2.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/income_and_wealth_inequality/income.png": "library/plurality-public/figures/40a37240366a777ee1357e7c496c31ba5eb75824.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/displace.png": "library/plurality-public/figures/fd9eeaab18fe12b3f6b9ceef989c084f522e0bab.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/g0v-venn.png": "library/plurality-public/figures/314598626812addde53739bf7bc405f913f1b8cc.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/vtaiwan-polis-ai.png": "library/plurality-public/figures/40fce42cb6205ac7d68d0c0aada67d4a245ddcbf.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-0-macintosh.jpeg": "library/plurality-public/figures/f4a822dd7e9bb4efa9eb46d420ba9a3ee529e2fa.jpeg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/hypergraph.png": "library/plurality-public/figures/8dd6944129b9573726b227e9641e140bebfd4885.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/triptych.png": "library/plurality-public/figures/275356daf21bb60167b67421f510f5c30477edde.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/science.jpg": "library/plurality-public/figures/6d4a81ab097c3790243458ed7f510e11fe47bc47.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/taxonomies.png": "library/plurality-public/figures/6992c6a187a275b30f3969d141940f6e697fbca8.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-2-georg.jpg": "library/plurality-public/figures/4c87a0d1743d8576b7083e2136baf477e173f57d.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-3-bitcoin.png": "library/plurality-public/figures/1adf38382c9f1f68f61f352493bf32304bb032ff.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-arpanet.png": "library/plurality-public/figures/ddb2095c8194e43dab96c030f7e3e387fb76a254.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/share_online/share_online.png": "library/plurality-public/figures/7328e450a545c321642a39fd270fd6f8858733cf.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-TedNelson.jpeg": "library/plurality-public/figures/92fbd21a4429b3467e5b999e2215d654ac878d92.jpeg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/oss_impact/oss_impact.gif": "library/plurality-public/figures/9536ceac87967ba7152f5edb283e46367b7a3ff2.gif",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/mediatedreality.png": "library/plurality-public/figures/da568bd6e3c31efbb9ed0711f88748b04ff7c061.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/PPF.png": "library/plurality-public/figures/5c5a29613d525edcb627a7d7804bf95ffbc697f6.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/farmer.jpg": "library/plurality-public/figures/da81527041c9b7b99e72ce4daf9c10d90ca6a474.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/06-02-Fig1.jpg": "library/plurality-public/figures/2df31e175707b186d23f7c753c1ca25d3adcc291.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/06-02-Fig2.jpg": "library/plurality-public/figures/ad25d84a95e3b8b9c7503ac9f00cc0a07d69ca62.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/gitcoin_matching.png": "library/plurality-public/figures/d5fb926c85123859797aa42c70040f2d84109356.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Returnsfig.png": "library/plurality-public/figures/d61a071c4b4b87a79ad46dd13bc707ee72369ecb.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/apple.jpg": "library/plurality-public/figures/b4be1687c161307fd4a93dca19617bc981c1b71d.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Treechart.png": "library/plurality-public/figures/d14d8d30581ba85341e54ec7f913874cd02eb72c.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/squarerootscale.png": "library/plurality-public/figures/1afab423e4e6a9532f7c3cdfe4fd664041a074e8.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Taiwanpolicymodel.png": "library/plurality-public/figures/2cc3a0b697082317f7675bb6a69c9e95c1f15d15.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/oss_funding/oss_funding.png": "library/plurality-public/figures/005f8825c7e68db1ddc3abf972b92f8480efff39.png"
+    }
   },
   "de": {
     "repo": "GermanPluralityBook/pluralitaet",
     "commit": "fdbbd8997b49e118d8937d29e944d145553a1748",
-    "chapters": [{ "file": "samples/plurality-excerpt-de.md" }],
-    "figures": {}
+    "chapters": [
+      {
+        "file": "library/plurality-public/de/01.md",
+        "path": "contents/deutsch/00-00 Stimmen zum Buch.md"
+      },
+      {
+        "file": "library/plurality-public/de/02.md",
+        "path": "contents/deutsch/00-01 Über die Autoren.md"
+      },
+      {
+        "file": "library/plurality-public/de/03.md",
+        "path": "contents/deutsch/00-02 Finden Sie ihr Dao.md"
+      },
+      {
+        "file": "library/plurality-public/de/04.md",
+        "path": "contents/deutsch/00-03 Danksagungen.md"
+      },
+      {
+        "file": "library/plurality-public/de/05.md",
+        "path": "contents/deutsch/01 Vorwort.md"
+      },
+      {
+        "file": "library/plurality-public/de/06.md",
+        "path": "contents/deutsch/02-00 Informationstechnologie und Demokratie_eine sich vergrößerende Kluft.md"
+      },
+      {
+        "file": "library/plurality-public/de/07.md",
+        "path": "contents/deutsch/02-01 Ein Blick auf Yu Shan.md"
+      },
+      {
+        "file": "library/plurality-public/de/08.md",
+        "path": "contents/deutsch/02-02 Das Leben einer digitalen Demokratie.md"
+      },
+      {
+        "file": "library/plurality-public/de/09.md",
+        "path": "contents/deutsch/03-00 Was ist Pluralität.md"
+      },
+      {
+        "file": "library/plurality-public/de/10.md",
+        "path": "contents/deutsch/03-01 Leben in einer pluralistischen Welt.md"
+      },
+      {
+        "file": "library/plurality-public/de/11.md",
+        "path": "contents/deutsch/03-02 Vernetzte Gesellschaft.md"
+      },
+      {
+        "file": "library/plurality-public/de/12.md",
+        "path": "contents/deutsch/03-03 Der verlorene Dao.md"
+      },
+      {
+        "file": "library/plurality-public/de/13.md",
+        "path": "contents/deutsch/04-00 Rechte, Betriebssysteme und ⿻ Freiheit.md"
+      },
+      {
+        "file": "library/plurality-public/de/14.md",
+        "path": "contents/deutsch/04-01 Identität und Persönlichkeit.md"
+      },
+      {
+        "file": "library/plurality-public/de/15.md",
+        "path": "contents/deutsch/04-02 Assoziationsfreiheit und ⿻ Öffentlichkeit.md"
+      },
+      {
+        "file": "library/plurality-public/de/16.md",
+        "path": "contents/deutsch/04-03 Handel und Vertrauen.md"
+      },
+      {
+        "file": "library/plurality-public/de/17.md",
+        "path": "contents/deutsch/04-04 Eigentum und Vertrag.md"
+      },
+      {
+        "file": "library/plurality-public/de/18.md",
+        "path": "contents/deutsch/04-05 Zugang.md"
+      },
+      {
+        "file": "library/plurality-public/de/19.md",
+        "path": "contents/deutsch/05-00 Kollaborative Technologie und Demokratie.md"
+      },
+      {
+        "file": "library/plurality-public/de/20.md",
+        "path": "contents/deutsch/05-01 Post-symbolische Kommunikation.md"
+      },
+      {
+        "file": "library/plurality-public/de/21.md",
+        "path": "contents/deutsch/05-02 Allumfassende geteilte Realität.md"
+      },
+      {
+        "file": "library/plurality-public/de/22.md",
+        "path": "contents/deutsch/05-03 Kreative Zusammenarbeit.md"
+      },
+      {
+        "file": "library/plurality-public/de/23.md",
+        "path": "contents/deutsch/05-04 Erweiterte Meinungsbildung (Deliberation).md"
+      },
+      {
+        "file": "library/plurality-public/de/24.md",
+        "path": "contents/deutsch/05-05 Anpassungsfähige Verwaltung.md"
+      },
+      {
+        "file": "library/plurality-public/de/25.md",
+        "path": "contents/deutsch/05-06 ⿻ Wahlen.md"
+      },
+      {
+        "file": "library/plurality-public/de/26.md",
+        "path": "contents/deutsch/05-07 Soziale Märkte.md"
+      },
+      {
+        "file": "library/plurality-public/de/27.md",
+        "path": "contents/deutsch/06-00 Von der ⿻ zur Realität.md"
+      },
+      {
+        "file": "library/plurality-public/de/28.md",
+        "path": "contents/deutsch/06-01 Arbeitsplatz.md"
+      },
+      {
+        "file": "library/plurality-public/de/29.md",
+        "path": "contents/deutsch/06-02 Gesundheit.md"
+      },
+      {
+        "file": "library/plurality-public/de/30.md",
+        "path": "contents/deutsch/06-03 Medien.md"
+      },
+      {
+        "file": "library/plurality-public/de/31.md",
+        "path": "contents/deutsch/06-04 Umwelt.md"
+      },
+      {
+        "file": "library/plurality-public/de/32.md",
+        "path": "contents/deutsch/06-05 Lernen.md"
+      },
+      {
+        "file": "library/plurality-public/de/33.md",
+        "path": "contents/deutsch/07-00 Politik.md"
+      },
+      {
+        "file": "library/plurality-public/de/34.md",
+        "path": "contents/deutsch/07-01 Schlussfolgerungen.md"
+      }
+    ],
+    "figures": {
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/techlash_ngrams/techlash_ngrams.png": "library/plurality-public/figures/78cb9c5bc511b6b2b0a615dbd47dcd9376ee6644.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/public_rd_funding/public_rd_funding.png": "library/plurality-public/figures/21a3f9e919d5ecc0f762d7cd9bbb9bfc6fb55a96.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/tech_vc_funding/vc_funding_ai.png": "library/plurality-public/figures/e0264621033d522d8afd20b8611d1cfe1c1f6772.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/tech_vc_funding/crypto_vc.png": "library/plurality-public/figures/1717e0ea5cb2cae6294dfbf271430aead64af41b.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/ai_ngrams/ai_ngrams.png": "library/plurality-public/figures/fbe7b84bbcc5709df37bbffc44091ccb724d9815.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/american_economic_growth/golden.png": "library/plurality-public/figures/b1feca09b1b303aa083ced74f7c7f1d29be8d5d2.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/income_and_wealth_inequality/income.png": "library/plurality-public/figures/40a37240366a777ee1357e7c496c31ba5eb75824.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/displace.png": "library/plurality-public/figures/fd9eeaab18fe12b3f6b9ceef989c084f522e0bab.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/g0v-venn.png": "library/plurality-public/figures/314598626812addde53739bf7bc405f913f1b8cc.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/vtaiwan-polis-ai.png": "library/plurality-public/figures/40fce42cb6205ac7d68d0c0aada67d4a245ddcbf.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-AudreyGlen.jpg": "library/plurality-public/figures/8da64bc544ec640d1ab4cd1c6b7b00a851667760.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/author-Community.png": "library/plurality-public/figures/aacc42b42e2098caada416bb75b18182a16bea2b.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/science.jpg": "library/plurality-public/figures/6d4a81ab097c3790243458ed7f510e11fe47bc47.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-3-bitcoin.png": "library/plurality-public/figures/1adf38382c9f1f68f61f352493bf32304bb032ff.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/triptych.png": "library/plurality-public/figures/275356daf21bb60167b67421f510f5c30477edde.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-arpanet.png": "library/plurality-public/figures/ddb2095c8194e43dab96c030f7e3e387fb76a254.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/share_online/share_online.png": "library/plurality-public/figures/7328e450a545c321642a39fd270fd6f8858733cf.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-3-TedNelson.jpeg": "library/plurality-public/figures/92fbd21a4429b3467e5b999e2215d654ac878d92.jpeg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/oss_impact/oss_impact.gif": "library/plurality-public/figures/9536ceac87967ba7152f5edb283e46367b7a3ff2.gif",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/taxonomies.png": "library/plurality-public/figures/6992c6a187a275b30f3969d141940f6e697fbca8.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/3-2-georg.jpg": "library/plurality-public/figures/4c87a0d1743d8576b7083e2136baf477e173f57d.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/4-0-macintosh.jpeg": "library/plurality-public/figures/f4a822dd7e9bb4efa9eb46d420ba9a3ee529e2fa.jpeg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/hypergraph.png": "library/plurality-public/figures/8dd6944129b9573726b227e9641e140bebfd4885.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/farmer.jpg": "library/plurality-public/figures/da81527041c9b7b99e72ce4daf9c10d90ca6a474.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/PPF.png": "library/plurality-public/figures/5c5a29613d525edcb627a7d7804bf95ffbc697f6.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/mediatedreality.png": "library/plurality-public/figures/da568bd6e3c31efbb9ed0711f88748b04ff7c061.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/gitcoin_matching.png": "library/plurality-public/figures/d5fb926c85123859797aa42c70040f2d84109356.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Returnsfig.png": "library/plurality-public/figures/d61a071c4b4b87a79ad46dd13bc707ee72369ecb.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/06-02-Fig1.jpg": "library/plurality-public/figures/2df31e175707b186d23f7c753c1ca25d3adcc291.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/06-02-Fig2.jpg": "library/plurality-public/figures/ad25d84a95e3b8b9c7503ac9f00cc0a07d69ca62.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/apple.jpg": "library/plurality-public/figures/b4be1687c161307fd4a93dca19617bc981c1b71d.jpg",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Treechart.png": "library/plurality-public/figures/d14d8d30581ba85341e54ec7f913874cd02eb72c.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/squarerootscale.png": "library/plurality-public/figures/1afab423e4e6a9532f7c3cdfe4fd664041a074e8.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/Taiwanpolicymodel.png": "library/plurality-public/figures/2cc3a0b697082317f7675bb6a69c9e95c1f15d15.png",
+      "https://raw.githubusercontent.com/pluralitybook/plurality/main/figs/data/oss_funding/oss_funding.png": "library/plurality-public/figures/005f8825c7e68db1ddc3abf972b92f8480efff39.png"
+    }
   }
 }

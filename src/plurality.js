@@ -9,17 +9,26 @@ async function fetchBookFile(path) {
   return response;
 }
 
-async function readBook(lang) {
+async function readEdition(lang) {
+  if (["localhost", "127.0.0.1", "[::1]"].includes(base.hostname)) {
+    const folder = "library/plurality/";
+    const local = await fetchBookFile(folder + "index.json").then(response => response.json()).catch(() => null);
+    if (local?.[lang]) return { edition: local[lang], folder };
+  }
   const manifest = await (await fetchBookFile("samples/plurality-index.json")).json();
-  const edition = manifest[lang];
-  const chapters = await Promise.all(edition.chapters.map(async ({ file }) => (await fetchBookFile(file)).text()));
+  return { edition: manifest[lang], folder: "" };
+}
+
+async function readBook(lang) {
+  const { edition, folder } = await readEdition(lang);
+  const chapters = await Promise.all(edition.chapters.map(async ({ file }) => (await fetchBookFile(folder + file)).text()));
   return {
     chapters,
     source: chapters.join("\n\n"),
     reference: `https://github.com/${edition.repo}/tree/${edition.commit}`,
     provenance: `${edition.repo}@${edition.commit.slice(0, 8)}`,
     bundledImages: new Map(Object.entries(edition.figures).map(([reference, file]) =>
-      [reference, new URL(file, base).href])),
+      [reference, new URL(folder + file, base).href])),
   };
 }
 

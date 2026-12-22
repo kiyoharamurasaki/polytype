@@ -25,7 +25,7 @@ const strings = {
   drop: [".md か .ulss をここにドロップ", "Drop a .md or .ulss file here", ".md- oder .ulss-Datei hier ablegen"],
   chooseFile: ["ファイルを選ぶ", "Choose a file", "Datei wählen"],
   bookSource: ["収録版の出典", "Source edition", "Quellausgabe"],
-  tryPlurality: ["『Plurality』の抜粋を組んでみる", "Try a Plurality excerpt", "Mit einem Plurality-Auszug ausprobieren"],
+  tryPlurality: ["『Plurality』の全文を組んでみる", "Typeset the full text of Plurality", "Den vollständigen Text von Plurality setzen"],
   preview: ["用紙のプレビュー", "Page preview", "Seitenvorschau"],
   toc: ["目次", "Contents", "Inhalt"],
   zoomOut: ["縮小", "Zoom out", "Verkleinern"],

@@ -230,6 +230,19 @@ Codex が新しい画面・部品を足したときに、Claude へのデザイ�
   1. 済（2026-12-22）。About の「コーヒーを一杯」を Ko-fi にリンクする。URL は `https://ko-fi.com/kiyoharamurasaki`（作者が登録済み、Stripe の審査中）。ふつうのリンクだけで、Ko-fi のスクリプトやウィジェットは使わない。
   2. 済（2026-12-22）。左下のフッターに GitHub（`https://github.com/kiyoharamurasaki/polytype`）へのリンクを足す（前の「フッターに GitHub」の項目）。
   3. 済（2026-12-22）。特定商取引法のページで、メールアドレスのあとに「。」が付いて「info@polytype.ink。」になっている。句点を取る。
+- **『Plurality』の全文を、4つの図と1つの引用を外して公開する** 済（2026-12-22）（作者が決定）：作者は、完成したら Plurality のコミュニティに「好きなサイズで印刷できる」と知らせるつもりで、全文が要る。原本で `fair use` と注記された次の4つの図は、画像だけを外す。図の番号と説明文（出どころと fair use の注記を含む）は残す。
+  - 図5-4-A（X のコミュニティノート）、図5-6-A（『Civilization VI』）、図5-7-B（Gitcoin）、図6-0-A（Icons8 のロゴを使ったグラフ）。3言語とも。
+  - 序章冒頭のダライ・ラマ14世の引用も外す（転載の条件を確かめられないため）。英語版とドイツ語版にも同じ引用があるため、作者確認のうえ3言語すべてで外す。
+  - **外したことを、外した場所に書く**（作者の指示）。画像があった場所に、説明文の上に次の1行を置く。
+    - ja：「この図は他社のアプリの画面（またはロゴ）を含むため、Polytype 版では外しています。原本を参照してください。」
+    - en：“This figure contains a screenshot (or logos) from a third-party product, so it is omitted from the Polytype edition. Please see the original book.”
+    - de：„Diese Abbildung enthält ein Bildschirmfoto (bzw. Logos) eines fremden Produkts und fehlt deshalb in der Polytype-Ausgabe. Bitte sehen Sie im Originalbuch nach.“
+    - 引用の場所（ja）：「ここにあった引用は、転載の条件を確かめられなかったため、Polytype 版では外しています。日本語訳の原本を参照してください。」
+    - 「原本」は原本のリポジトリ（日本語訳は日本語訳のリポジトリ）へのふつうのリンクにしてよい（押したときだけ開くので、外部への接続の約束には反しない）。
+  - **About の『Plurality』の謝辞にも書く**：公開版では各言語で4つの図と序章冒頭の引用1つを外していることを、3言語で記載する。
+  - **このパソコンでは全部入りで開けるようにする（急ぎ）** 済（2026-12-22）：ループバックで `library/plurality/index.json` が読めるときは原本を優先し、読めないときは公開用の全文を開く。ローカルの日本語版で序章の引用の表示と全文の印刷を確認した。
+  - 作者がコミュニティと日本語訳の訳者に問い合わせ、許しが出たら画像と引用を戻す。戻しやすいよう、外した画像は削除せずローカルに残す（リポジトリには入れない）。
+  - 固定版の日本語訳に元から収録されていなかった図5-4-A・5-6-Aは、英語原本にリンクした説明を日本語版の対応箇所にも入れた。
 
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 

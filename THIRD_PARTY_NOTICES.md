@@ -72,7 +72,7 @@ SOFTWARE.
 - 原本と各言語版：Audrey Tang, E. Glen Weyl and the Plurality community — https://github.com/pluralitybook/plurality（CC0 1.0 Universal）
 - 日本語訳：https://github.com/nishio/plurality-japanese（CC0 1.0 Universal）
 - ドイツ語訳：https://github.com/GermanPluralityBook/pluralitaet（CC0 1.0 Universal）
-- 公開版に収録する抜粋の固定コミットとファイルは `samples/plurality-index.json` に記載。第三者の引用や図版を含む全文データはリポジトリに含めない。
+- 収録版の固定コミットと章・図の一覧は `samples/plurality-index.json` に記載。公開版では4つの第三者画像（図 5-4-A、5-6-A、5-7-B、6-0-A）と序章冒頭のダライ・ラマ14世の引用を各言語で省き、本文中に省略の説明と出典を載せている。
 
 ## markdown-it とプラグイン（Markdown の解釈）
 

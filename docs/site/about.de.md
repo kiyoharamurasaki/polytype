@@ -34,7 +34,7 @@ Farben
 : [Flexoki](https://stephango.com/flexoki) (Steph Ango, MIT-Lizenz)
 
 Beispieltext
-: Plurality von E. Glen Weyl, Audrey Tang und der ⿻-Community. [Englisches Original](https://plurality.net/), [Japanische Ausgabe](https://plurality.net/ja/), [Deutsche Ausgabe](https://plurality.net/de/) (alle CC0)
+: Plurality von E. Glen Weyl, Audrey Tang und der ⿻-Community. [Englisches Original](https://plurality.net/), [Japanische Ausgabe](https://plurality.net/ja/), [Deutsche Ausgabe](https://plurality.net/de/) (alle CC0). In der öffentlichen Polytype-Ausgabe fehlen in jeder Sprache vier Abbildungen mit Bildschirmfotos oder Logos Dritter sowie ein Zitat des 14. Dalai Lama am Anfang des Vorworts.
 
 Markdown-Verarbeitung
 : [markdown-it](https://github.com/markdown-it/markdown-it) (MIT-Lizenz)

@@ -13,7 +13,7 @@ Polytype は「好きな組版で文章を組み、画面からそのまま印�
 
 以下の1〜8章は Ulysses 向けの試作品から引き継いだ仕様。印刷と多言語に関わる部分は9〜11章が優先する。
 
-公開版の入口は `index.html`。開始画面で『Plurality』の抜粋の言語版を選べる。組版チェック用の原稿は、原稿を開いた後に原稿メニューから言語版を選べる。
+公開版の入口は `index.html`。開始画面で『Plurality』の全文の言語版を選べる。組版チェック用の原稿は、原稿を開いた後に原稿メニューから言語版を選べる。
 
 ULSS の公式リファレンス：https://styles.ulysses.app/reference
 
@@ -217,14 +217,13 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
   - 原本と各言語版：`https://github.com/pluralitybook/plurality`（`contents/<言語>/` に章ごとの Markdown）
   - 日本語：`https://github.com/nishio/plurality-japanese` の **`contents/japanese`（人が訳した版）**。同じリポジトリの `contents/japanese-auto` は機械翻訳なので使わない。
   - フォルダ名・ファイル名・図の置き場所は、取り込みスクリプトを書く前に実際のリポジトリで確かめること（この仕様書では確かめていない）。
-- **本文は改変しない（2026-12-21）**：『Plurality』を読む・印刷する機能では、原本の文章を**引用・エピグラフ・図・脚注も含めて原本どおり**に組む。削ったり書き換えたりしない（本を改変して配ることになるため）。してよいのは組版上の変換だけ（Markdown の記号を組版に直す、リンクを文字や脚注の URL にする、など）。どの版（リポジトリとコミット）から取ったかと出典を、画面と印刷物に示す。
-- 取り込んだ原稿は実行時に GitHub から読み込まない。公開版には著作権を確認した抜粋を `samples/plurality-index.json` とともに同梱する。`tools/sync-plurality.mjs` は、開発用に固定したコミットの Markdown と図を `library/plurality/` に取り込み、章の一覧と出典を記録する。開発用の取得結果は公開リポジトリに入れない。
+- **原本に沿って組む**：原本の文章、引用、図、脚注をそのまま組む。公開版では、図 5-4-A、5-6-A、5-7-B、6-0-A の画像と序章冒頭のダライ・ラマ14世の引用を各言語で省き、その箇所に説明と原本へのリンクを入れる。どの版（リポジトリとコミット）から取ったかを、画面と印刷物に示す。
+- `tools/sync-plurality.mjs` は固定したコミットの Markdown と図を `library/plurality/` に取得する。ループバックで開くと、このフォルダにある原本を優先する。`tools/publish-plurality.mjs` で生成する `library/plurality-public/` と `samples/plurality-index.json` を公開版に同梱する。表示時の原稿と図は同じサイトから読む。
 - 更新：GitHub Actions を月1回などで動かし、差分があればプルリクエストを作る（作者が確認して取り込む）。
 - 画面：原稿欄に「Plurality を読み込む」（言語と章を選ぶ）を置く。選んだ章を Markdown 式で読み込み、すぐ組む。既定の原稿は日本語版の序章など短い章。
-- 同梱の日本語版序章は、[`nishio/plurality-japanese` の `989d08b5` にある `contents/japanese/1-preface.md`](https://github.com/nishio/plurality-japanese/blob/989d08b5/contents/japanese/1-preface.md) をそのまま収録する。原本では本文の9段落が空行で区切られているため、Markdown 式で組む。
-- 開始画面の「『Plurality』の抜粋を組んでみる」では、日本語・英語・ドイツ語から選べる。全文版には第三者の引用と図版があるため、公開版には含めない。
+- 開始画面の「『Plurality』の全文を組んでみる」では、日本語・英語・ドイツ語から選べる。日本語版では人が訳した `contents/japanese/` の章を Markdown 式で組む。
 - クレジット：CC0 なので義務ではないが、敬意として、原本の著者・コミュニティ、日本語の訳者・リポジトリへのリンクを画面と README に出す。印刷物の最終ページに出典を入れるかは選べるようにする（既定オン）。
-- 公開版の日本語訳の抜粋は `samples/plurality-preface-ja.md`。確認できた序章の本文と脚注を使い、巻頭の第三者の発言は含めない。`samples/print-test.md` の英文〔H3〕〔H4〕は英語版の序章（`pluralitybook/plurality` コミット `5cca9337`）から取った。
+- 旧版の日本語版序章の見本は `samples/plurality-preface-ja.md`。本文の9段落と脚注を確認するテストと、旧版からの復元に使う。`samples/print-test.md` の英文〔H3〕〔H4〕は英語版の序章（`pluralitybook/plurality` コミット `5cca9337`）から取った。
 
 ## 11. 多言語の組版
 

@@ -35,7 +35,7 @@ const contentTypes = {
 const fixture = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
   '<link rel="stylesheet" href="/src/styles/markdown-preview.css"><main id="pages"></main>';
 
-function pageServer() {
+function pageServer({ localEditions = false } = {}) {
   return createServer(async (request, response) => {
     const { pathname } = new URL(request.url, "http://localhost/");
     if (pathname === "/") {
@@ -44,7 +44,8 @@ function pageServer() {
       return;
     }
     const contentType = contentTypes[path.extname(pathname)];
-    if (!contentType || (!["/index.html", "/about.html", "/legal.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
+    if (!contentType || (!localEditions && pathname.startsWith("/library/plurality/")) ||
+        (!["/index.html", "/about.html", "/legal.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
       response.writeHead(404).end();
       return;
     }
@@ -58,26 +59,17 @@ function pageServer() {
   });
 }
 
-async function useLocalFullEditions(page) {
-  const manifest = JSON.parse(await readFile(fullLibraryPath, "utf8"));
-  for (const edition of Object.values(manifest)) {
-    for (const chapter of edition.chapters) chapter.file = "library/plurality/" + chapter.file;
-    for (const [key, file] of Object.entries(edition.figures)) edition.figures[key] = "library/plurality/" + file;
-  }
-  await page.route("**/samples/plurality-index.json", route => route.fulfill({ json: manifest }));
-}
-
 test("表示倍率を変えて組み直しても日本語版全文の改ページと印刷が一致する", fullLibraryOnly, async t => {
-  const server = pageServer().listen(0, "127.0.0.1");
+  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await useLocalFullEditions(page);
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
   await page.locator('[data-sample="ja"]').click();
-  await page.locator("#pages .spread").first().waitFor();
+  await page.locator("#pages .spread").first().waitFor({ timeout: 90000 });
+  await page.locator("#pages blockquote").filter({ hasText: "ポジティブな行動" }).first().waitFor();
 
   const breaks = () => page.locator("#pages .page").evaluateAll(pages => pages.map(sheet => {
     const body = sheet.querySelector(".tb").textContent;
@@ -132,7 +124,7 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
 });
 
 test("三言語の全文を連続操作して同じ組版に戻せる", fullLibraryOnly, async t => {
-  const server = pageServer().listen(0, "127.0.0.1");
+  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
@@ -141,7 +133,6 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
 
   for (const language of Object.keys(names)) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await useLocalFullEditions(page);
     await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
     const changeLanguage = async chosen => {
       await page.locator("#language").click();
@@ -748,9 +739,12 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#finish-form .destructive").click();
   await page.locator("#restart").click();
   await page.locator('[data-sample="de"]').click();
-  await page.locator("#pages").getByRole("heading", { name: "Plural sehen", exact: true }).waitFor();
+  await page.locator("#pages").getByRole("heading", { name: "Plural sehen", exact: true }).waitFor({ timeout: 90000 });
   assert.equal(await page.locator("#pages").getAttribute("lang"), "de");
-  assert.equal(await page.locator("#pages figure img").count(), 0);
+  await page.locator("#pages").getByRole("heading", { name: "Schlussfolgerungen", exact: true }).waitFor();
+  assert.ok(await page.locator('#pages figure img[src*="/library/plurality-public/"]').count() > 0);
+  assert.equal(await page.getByText(/Diese Abbildung enthält ein Bildschirmfoto/u).count(), 4);
+  assert.equal(await page.getByText(/Das Zitat an dieser Stelle fehlt/u).count(), 1);
 
   const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50"/></svg>');
   await page.locator("#file-input").setInputFiles({

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
 
@@ -213,4 +213,35 @@ test("組版チェック用サンプルとPlurality序章を通常の入口で�
   assert.match(body[0].html, /^<p>インターネットの到来/u);
   assert.match(body.at(-1).html, /^<p>さあ、未来を解放/u);
   assert.equal(preface.notes.size, 1);
+});
+
+test("公開用のPluralityは全章と省略箇所の説明を収録する", async () => {
+  const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+  const manifest = JSON.parse(await read("samples/plurality-index.json"));
+  const counts = { ja: 32, en: 35, de: 34 };
+  const figureNotices = { ja: "この図は他社", en: "This figure contains a screenshot", de: "Diese Abbildung enthält ein Bildschirmfoto" };
+  const quotationNotices = { ja: "ここにあった引用は", en: "The quotation that appeared here", de: "Das Zitat an dieser Stelle" };
+  const omittedFigures = /\/(?:communitynotes\.png|worldcongress\.png|gitcoin_projectpage\.png|chatgpt_adoption\.png|6-0-A\.jpg)/u;
+  const assets = new Set();
+
+  for (const [language, chapterCount] of Object.entries(counts)) {
+    const { chapters, figures } = manifest[language];
+    assert.equal(chapters.length, chapterCount);
+    for (const chapter of chapters) assert.match(chapter.file, /^library\/plurality-public\//u);
+    for (const [reference, file] of Object.entries(figures)) {
+      assert.doesNotMatch(reference, omittedFigures);
+      assert.match(file, /^library\/plurality-public\/figures\//u);
+      assets.add(file.split("/").at(-1));
+    }
+    const book = (await Promise.all(chapters.map(({ file }) => read(file)))).join("\n\n");
+    assert.doesNotMatch(book, omittedFigures);
+    const paragraphs = book.split(/\r?\n\r?\n/u);
+    const descriptions = paragraphs.flatMap((paragraph, index) =>
+      paragraph.startsWith(figureNotices[language]) ? [paragraphs[index + 1].match(/\d-\d-[A-Z]/u)?.[0]] : []);
+    assert.deepEqual(descriptions, ["5-4-A", "5-6-A", "5-7-B", "6-0-A"]);
+    assert.equal(book.split(/\r?\n/u).filter(line => line.startsWith(quotationNotices[language])).length, 1);
+  }
+
+  const directory = new URL("../library/plurality-public/figures/", import.meta.url);
+  assert.deepEqual((await readdir(directory)).sort(), [...assets].sort());
 });
