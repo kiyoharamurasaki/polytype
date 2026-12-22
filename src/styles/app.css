@@ -253,10 +253,10 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
 .segmented .btn[aria-pressed="true"], .page-navigation [aria-current], .menu-item[aria-checked="true"], #print-form fieldset label:has(:checked) { color: var(--tx); box-shadow: inset 0 0 0 1px var(--accent); }
 .more-settings { margin-block-start: 12px; color: var(--tx-2); }
-/* 「詳細」は組の見出しと見分けられるよう、小さく薄く、言葉のすぐ右に点を置く（作者と決めた形、2026-12-22） */
-.more-settings summary { display: inline-block; padding: 4px 14px 4px 0; list-style: none; font-size: 12px; color: var(--tx-3); cursor: default; background: radial-gradient(circle 2px at calc(100% - 4px) 50%, currentColor 95%, transparent); }
+/* 「詳細」は項目名と同じ大きさ・色。閉じているとき ›、開いているとき ⌄（作者、2026-12-22：点は薄くて小さく見にくかった） */
+.more-settings summary { display: inline-block; padding: 4px 16px 4px 0; list-style: none; font-size: 13px; color: var(--tx-2); cursor: default; background: var(--chevron-right) right 3px center no-repeat; }
+.more-settings[open] > summary { background: var(--chevron-down) right 1px center no-repeat; }
 .more-settings summary::-webkit-details-marker { display: none; }
-/* 「詳細」の点は開いても閉じても同じ（作者、2026-12-22：「・」を常に出し、押すと開閉） */
 .typeface-select { font-family: var(--selected-font), var(--font-ui); }
 .alignment-icon::before {
   content: "";
@@ -297,7 +297,10 @@ dialog select { height: 30px; padding-inline-start: 10px; border: 0; border-radi
 dialog textarea { display: block; width: 100%; padding: 8px; resize: vertical; }
 dialog ::placeholder { color: var(--tx-2); opacity: 1; }
 /* チェックボックスは黄色にしない（作者、2026-12-22）。キーボードで来たときだけ枠を出す */
-dialog input[type="checkbox"], #controls input[type="checkbox"] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: var(--tx-2); }
+/* チェックボックスは枠とチェックの印だけ。塗りつぶさない（作者、2026-12-22） */
+dialog input[type="checkbox"], #controls input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 15px; height: 15px; min-height: 0; margin: 0; border: 1px solid var(--tx-2); border-radius: 3px; background: transparent center / 15px 15px no-repeat; cursor: pointer; }
+dialog input[type="checkbox"]:checked, #controls input[type="checkbox"]:checked { background-image: var(--check-mark); }
+#controls input[type="checkbox"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 /* Safari は窓を開いたときにチェックボックスへ黄色い枠を出すので、窓の中のチェックボックスには枠を付けない（作者、2026-12-22） */
 dialog input[type="checkbox"]:focus { outline: none; }
 dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border-radius: var(--radius-s); background: var(--bg-2); font: 12px/1.7 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -355,6 +358,10 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 .document-menu { display: flex; flex-direction: column; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--ui); color: var(--tx-2); }
 .document-menu .btn { min-height: 28px; }
 /* メニューの最初に来るとき（書き出しメニュー）は、上の線と空きを付けない。書き出しメニューは中身が短いので幅も狭く */
+/* 設定を変えて組み直しているあいだ、用紙を少し薄くし、できたらふわっと戻す（作者、2026-12-22：反映のラグをやわらげる） */
+#pages { transition: opacity .25s ease; }
+#pages[aria-busy="true"] { opacity: .55; transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { #pages, #pages[aria-busy="true"] { transition: none; } }
 .document-popover > .document-menu:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 #export-menu.document-popover { width: 200px; padding: 6px; }
 .page-source-peek.document-popover {
@@ -430,11 +437,11 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 開いたとき：先にパネルが右から入り、少し遅れて用紙が中央から広がる */
-  #workbench:not([hidden]) #side { animation: side-appear .3s cubic-bezier(.2, .7, .2, 1) both; }
+  /* 開いたとき：先にパネルが右から入り、少し遅れて用紙が中央から広がる。パネルを隠して出し直したときも同じ動き（作者、2026-12-22：もう少しゆっくり → .3s から .5s） */
+  #workbench:not([hidden]) #side { animation: side-appear .5s cubic-bezier(.2, .7, .2, 1) both; }
   #workbench:not([hidden]) #pages { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s both; }
   @keyframes side-appear {
-    from { opacity: 0; transform: translateX(16px); }
+    from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes pages-appear {

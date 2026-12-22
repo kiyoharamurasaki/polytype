@@ -72,6 +72,8 @@
   /* ---- The one arrow used everywhere (selects, steppers, menus) ---- */
   --chevron-down: url("../images/chevron-down-dark.svg");  /* base-500, same as --tx-2 */
   --chevron-up:   url("../images/chevron-up-dark.svg");
+  --chevron-right: url("../images/chevron-right-dark.svg");
+  --check-mark:   url("../images/check-dark.svg");      /* base-200, same as --tx */
 
   /* ---- Shape & spacing (provisional) ---- */
   --radius-s: 6px;   /* buttons, fields */
@@ -99,4 +101,6 @@
   --scrollbar: rgba(16, 15, 15, .16);
   --chevron-down: url("../images/chevron-down-light.svg");  /* base-600, same as --tx-2 */
   --chevron-up:   url("../images/chevron-up-light.svg");
+  --chevron-right: url("../images/chevron-right-light.svg");
+  --check-mark:   url("../images/check-light.svg");     /* black, same as --tx */
 }
