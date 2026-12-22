@@ -33,6 +33,9 @@
           <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
           <button class="btn" type="button" data-open="manuscript" data-text="another">別の原稿</button>
           <button class="btn" type="button" id="paste-button" data-text="paste">貼り付け</button>
+          <button class="btn" type="button" data-check-sample="ja"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="ja">日本語</span>)</button>
+          <button class="btn" type="button" data-check-sample="en"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="en">English</span>)</button>
+          <button class="btn" type="button" data-check-sample="de"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="de">Deutsch</span>)</button>
           <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
           <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
           <button class="btn mobile-document-command" type="button" id="mobile-export" data-text="export">.ulss を書き出す</button>
@@ -72,12 +75,6 @@
         <button class="btn text-link" type="button" data-sample="ja">日本語版</button>
         <button class="btn text-link" type="button" data-sample="en">English</button>
         <button class="btn text-link" type="button" data-sample="de">Deutsch</button>
-      </div>
-      <div class="sample-links" id="check-samples">
-        <span data-text="tryCheck">組版チェック用</span>
-        <button class="btn text-link" type="button" lang="ja" data-check-sample="ja">日本語</button>
-        <button class="btn text-link" type="button" lang="en" data-check-sample="en">English</button>
-        <button class="btn text-link" type="button" lang="de" data-check-sample="de">Deutsch</button>
       </div>
     </div>
   </main>

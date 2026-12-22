@@ -190,7 +190,7 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
   }
 });
 
-test("開始画面でクリップボードと三言語の組版チェック原稿を開ける", async t => {
+test("開始画面で貼り付け、原稿メニューで三言語の組版チェック原稿を開ける", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -204,23 +204,32 @@ test("開始画面でクリップボードと三言語の組版チェック原�
     });
   });
   await page.goto(origin + "/index.html");
+  assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
+  assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
   await page.locator("#welcome-paste").click();
   assert.equal(await page.locator("#paste-dialog").isVisible(), true);
   await page.locator("#paste-dialog [data-dismiss]").click();
   await page.evaluate(() => { window.testClipboard = "# 貼り付けの確認\n\nここに本文を入れます。"; });
   await page.locator("#welcome-paste").click();
   await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
-  await page.locator("#document-name").click();
-  assert.equal(await page.locator("#srcpane #reopen").isVisible(), true);
-  await page.locator("#mobile-finish").click();
-  await page.locator("#finish-form .destructive").click();
-  await page.locator("#restart").click();
-  assert.equal(await page.locator("#check-samples button").count(), 3);
-  await page.locator('[data-check-sample="en"]').click();
-  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  for (const [language, heading] of [
+    ["ja", "組版チェック用サンプル"], ["de", "Satz-Prüfmuster"], ["en", "Typesetting check sample"],
+  ]) {
+    await page.locator("#document-name").click();
+    assert.equal(await page.locator("#srcpane #reopen").isVisible(), true);
+    await page.locator(`#srcpane [data-check-sample="${language}"]`).click();
+    await page.locator("#pages").getByRole("heading", { name: heading, exact: true }).waitFor();
+    assert.equal(await page.locator("#pages").getAttribute("lang"), language);
+    assert.equal(await page.locator("#srcpane").isVisible(), false);
+  }
   await page.reload();
   await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
   assert.equal(await page.locator("#pages").getAttribute("lang"), "en");
+  await page.locator("#document-name").click();
+  await page.locator("#mobile-finish").click();
+  await page.locator("#finish-form .destructive").click();
+  await page.locator("#restart").click();
+  assert.equal(await page.locator("#welcome").isVisible(), true);
 });
 
 test("設定を一つずつ取り消し、テンプレートとの差分から個別に戻せる", async t => {
@@ -858,16 +867,20 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English" }).click();
   await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  assert.equal(await page.locator("footer [data-public-link=repository]").getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
   await page.getByRole("link", { name: "About Polytype & credits" }).click();
   const importHeading = page.getByRole("heading", { name: "Bring in a style from Ulysses" });
   const installHeading = page.getByRole("heading", { name: "Add a style to Ulysses" });
   await importHeading.waitFor();
   for (const heading of [importHeading, installHeading]) assert.equal(await heading.evaluate(el => el.nextElementSibling.children.length), 3);
-  assert.equal(await page.locator(".about-coffee .coffee-word").textContent(), "buy the author a coffee");
+  const coffee = page.getByRole("link", { name: "buy the author a coffee" });
+  assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/kiyoharamurasaki");
   await page.getByRole("link", { name: "Legal notice" }).click();
   await page.getByRole("heading", { name: "Legal notice", exact: true }).waitFor();
   assert.equal(await page.locator("article dt").count(), 11);
-  assert.equal(await page.locator('a[href="mailto:info@polytype.ink"]').textContent(), "info@polytype.ink");
+  const email = page.getByRole("link", { name: "info@polytype.ink", exact: true });
+  assert.equal(await email.getAttribute("href"), "mailto:info@polytype.ink");
+  assert.equal(await email.evaluate(link => link.closest("dd").textContent.trim()), "info@polytype.ink");
   await page.goBack();
   await importHeading.waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");

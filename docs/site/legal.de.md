@@ -13,7 +13,7 @@ Telefon
 : Wird auf Anfrage unverzüglich offengelegt.
 
 E-Mail
-: [Wird nach Prüfung des Empfangs veröffentlicht](#contact).
+: [Wird nach Prüfung des Empfangs veröffentlicht](#contact)
 
 Preis
 : Polytype ist kostenlos. Wenn Sie das Projekt unterstützen möchten, wählen Sie den Betrag auf Ko-fi.

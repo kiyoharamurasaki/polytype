@@ -1,6 +1,5 @@
-// Set these URLs when the public repository and support page are ready.
-const repository = "";
-const coffee = "";
+const repository = "https://github.com/kiyoharamurasaki/polytype";
+const coffee = "https://ko-fi.com/kiyoharamurasaki";
 const submission = "";
 // The owner has confirmed receipt at this support address.
 const supportMailbox = "info";

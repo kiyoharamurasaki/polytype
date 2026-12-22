@@ -13,7 +13,7 @@ Telephone
 : Disclosed without delay on request.
 
 Email
-: [To be listed after receipt is verified](#contact).
+: [To be listed after receipt is verified](#contact)
 
 Price
 : Polytype is free. If you choose to support it, you select the amount on Ko-fi.
