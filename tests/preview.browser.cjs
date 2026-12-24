@@ -373,7 +373,7 @@ test("用紙を押すと原文の小窓が開き、同じページを広い窓�
   assert.equal(await page.locator("#zoom-real").getAttribute("aria-pressed"), "true");
 });
 
-test("短いページでも脚注の線の上を指定した間隔にできる", async t => {
+test("短いページでも脚注は版面の下に揃い、指定した間隔を確保する", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -386,14 +386,51 @@ test("短いページでも脚注の線の上を指定した間隔にできる",
   const note = page.locator("#pages .fn:not(:empty)");
   await note.waitFor();
   const gap = () => note.evaluate(element => element.getBoundingClientRect().top - element.previousElementSibling.getBoundingClientRect().bottom);
+  const bottom = () => note.evaluate(element => element.parentElement.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom);
   assert.ok(await gap() > 5);
+  assert.ok(Math.abs(await bottom()) < 1);
   await page.locator("#notes-details > summary").click();
   await page.locator("#setting-fnt").fill("0");
   await page.locator("#setting-fnt").blur();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.ok(Math.abs(await gap()) < 1);
+  assert.ok(Math.abs(await bottom()) < 1);
   await page.emulateMedia({ media: "print" });
   assert.ok(Math.abs(await gap()) < 1);
+  assert.ok(Math.abs(await bottom()) < 1);
+});
+
+test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const result = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><rect width="400" height="700"/></svg>';
+    const source = [
+      Array(6).fill("図の前の本文。").join("  \n"),
+      '![](local.svg "図の説明")',
+      "出典：手元の資料",
+      "この本文を図より先に組みます。",
+      "## 次の節",
+      "これは次の見出しの本文です。",
+    ].join("\n\n");
+    const manuscript = { ...parseMarkdown(source, { mode: "markdown" }), bundledImages: new Map() };
+    const root = document.getElementById("pages");
+    const images = new Map([["local.svg", new File([svg], "local.svg", { type: "image/svg+xml" })]]);
+    const options = { images, width: 90, height: 110, margins: [10, 10, 10, 10] };
+    const rendered = await paginateMarkdown(root, manuscript, options);
+    return rendered.map(sheet => [...sheet.querySelector(".tb").children].map(node => [node.tagName, node.textContent]));
+  });
+  assert.deepEqual(result[0].map(([tag]) => tag), ["P", "P"]);
+  assert.equal(result[0][1][1], "この本文を図より先に組みます。");
+  assert.deepEqual(result[1].slice(0, 2), [["FIGURE", "図の説明"], ["P", "出典：手元の資料"]]);
+  assert.equal(result.flat().filter(([, text]) => text === "次の節").length, 1);
 });
 
 test("設定を一つずつ取り消し、テンプレートとの差分から個別に戻せる", async t => {

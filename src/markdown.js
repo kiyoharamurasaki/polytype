@@ -31,7 +31,7 @@ function noteDefinitions(md) {
   });
   md.renderer.rules.footnote_ref = (tokens, index) => {
     const { key, number, label } = tokens[index].meta;
-    return key ? `<sup data-footnote="${key}">${number}</sup>` : md.utils.escapeHtml(`[^${label}]`);
+    return key ? `\u2060<sup data-footnote="${key}">${number}</sup>` : md.utils.escapeHtml(`[^${label}]`);
   };
 }
 
@@ -47,6 +47,14 @@ function configureOutput(md) {
     `<pre><code>${md.utils.escapeHtml(tokens[index].content)}</code></pre>\n`;
   renderer.rules.image = (tokens, index, options, env) =>
     `［画像：${md.utils.escapeHtml(textOnly(renderer, tokens[index], options, env))}］`;
+  renderer.rules.link_open = (tokens, index, options, env, self) => {
+    const token = tokens[index];
+    if (/^https?:\/\//iu.test(token.attrGet("href") ?? "") &&
+        tokens[index + 1]?.type === "text" && /^https?:\/\/\S+$/iu.test(tokens[index + 1].content)) {
+      token.attrJoin("class", "url");
+    }
+    return self.renderToken(tokens, index, options);
+  };
 
   md.core.ruler.after("github-task-lists", "printable_tasks", state => {
     for (const token of state.tokens) {

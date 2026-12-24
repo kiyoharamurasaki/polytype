@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<meta charset="utf-8">
+<title>Open in Polytype の確認画面の見本</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/app.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<style>
+  body { display: block; height: auto; overflow: visible; padding: 36px 40px; background: var(--desk); }
+  .board { display: grid; gap: 28px; }
+  .note { margin: 0; font-size: 13px; color: var(--tx-2); }
+  .board { grid-template-columns: repeat(3, 1fr); }
+  .state { display: grid; grid-template-rows: 1fr auto; gap: 12px; text-align: center; }
+  .top { margin: 0 0 26px; justify-content: center; }
+  /* ここから下が、本物に入れる CSS の案 */
+  .open-card { display: flex; flex-direction: column; padding: 22px 24px 20px; background: var(--bg); border-radius: var(--radius-l); box-shadow: 0 0 0 1px var(--ui); text-align: start; }
+  .open-card h1 { margin: 0 0 12px; font-size: 15px; line-height: 1.5; font-feature-settings: "palt"; word-break: auto-phrase; }
+  .open-card p { margin: 0 0 10px; font-size: 12px; line-height: 1.7; color: var(--tx-2); text-wrap: pretty; word-break: auto-phrase; }
+  .open-card .open-url { padding: 8px 10px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); font: 12px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+  .open-card .dialog-actions { margin-top: auto; padding-top: 10px; }
+  .open-card .btn { min-height: 32px; }
+</style>
+<div class="wordmark top">Polytype<span>.</span></div>
+<main class="board">
+<section class="state"><div class="open-card"><h1>example.com からこの原稿を読み込みます</h1><p class="open-url">https://example.com/essays/essay.md</p><p>「開く」を押すと example.com につなぎます。押すまでは、どこにもつなぎません。</p><div class="dialog-actions"><button type="button" class="btn">やめる</button><button type="button" class="btn primary">開く</button></div></div><p class="note">1　リンクを押したとき</p></section>
+<section class="state"><div class="open-card"><h1>example.com からこの原稿を読み込みます</h1><p class="open-url">https://example.com/essays/essay.md</p><p>今開いている「check.md」と入れ替わります。スタイルの設定はそのまま残ります。</p><div class="dialog-actions"><button type="button" class="btn">やめる</button><button type="button" class="btn primary">入れ替えて開く</button></div></div><p class="note">2　ほかの原稿を開いているとき</p></section>
+<section class="state"><div class="open-card"><h1>この原稿は読み込めませんでした</h1><p class="open-url">https://example.com/essays/essay.md</p><p>example.com が、ほかのサイトからの読み込みを許していないようです。ファイルを保存して、Polytype にドロップしてください。</p><div class="dialog-actions"><button type="button" class="btn">Polytype を開く</button><button type="button" class="btn primary">原稿のページへ</button></div></div><p class="note">3　読み込めなかったとき</p></section>
+</main>

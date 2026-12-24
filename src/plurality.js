@@ -2,6 +2,10 @@ import { parseMarkdown } from "./markdown.js";
 
 const base = new URL("../", import.meta.url);
 const books = new Map();
+const japaneseSource = "nishio/plurality-japanese@989d08b5";
+// The Japanese edition references this note but ends at [^115]. Copy [^demsupp]
+// from the matching passage in the English source (5cca9337, chapter 08).
+const democracySupportNote = '[^116]: “Taiwan Country Report Report,” BTI Transformation Index, n.d., https://bti-project.org/en/reports/country-report/TWN.';
 
 async function fetchBookFile(path) {
   const response = await fetch(new URL(path, base));
@@ -54,7 +58,8 @@ function figureMarkdown(body) {
   const wrapped = /(?:\*\*|__)?<figcaption(?:by)?\b[^>]*>[\s\S]*?<\/?figcaption\b[^>]*>(?:\*\*|__)?/iu.exec(rest);
   // Some bundled translations omit the opening tag or write <figcaptionby>.
   const markedCaption = wrapped?.[0] ?? (/<\/?figcaption(?:by)?\b/iu.test(rest) ? rest : "");
-  const caption = markedCaption.replace(captionTag, "").trim().replace(/\s*\r?\n\s*/gu, " ");
+  const caption = markedCaption.replace(captionTag, "").trim().replace(/\s*\r?\n\s*/gu, " ")
+    .replace(/^(\*\*|__)\s*(\S.*?)\s*\1$/u, "$1$2$1");
   const prose = markedCaption ? rest.replace(markedCaption, "").trim() : rest;
   const markdown = "\n\n![" + alt + "](<" + source + ">)" + (caption ? "\n" + caption : "") + "\n\n";
   return { markdown: markdown + (prose ? prose + "\n\n" : ""), hasCaption: Boolean(caption) };
@@ -64,12 +69,15 @@ function prepareChapter(source) {
   const edits = [];
   const captionOffsets = new Set();
   let shift = 0;
-  const text = source.replace(/<figure\b[^>]*>([\s\S]*?)<\/figure>|<br\s*><\/br>|<sup>([^<>\n]+)<\/sup>/giu,
-    (match, figure, reading, start) => {
+  const markup = /<figure\b[^>]*>([\s\S]*?)<\/figure>|<br\s*><\/br>|<sup>([^<>\n]+)<\/sup>|\*\*(\[\^[^\]\r\n]+\]|⿻)\*\*|https?:\/\/[^\s<>"]+/giu;
+  const text = source.replace(markup,
+    (match, figure, reading, marker, start) => {
       const converted = figure === undefined ? null : figureMarkdown(figure);
       const replacement = figure !== undefined ? (converted?.markdown ?? match)
         .replace(/<br\s*><\/br>/giu, "<br>").replace(/<sup>([^<>\n]+)<\/sup>/giu, "($1)")
-        : reading !== undefined ? "(" + reading + ")" : "<br>";
+        : reading !== undefined ? "(" + reading + ")" : marker ?? (/^<br/iu.test(match) ? "<br>"
+          : match.replace(/\\([_&#~().])/gu, "$1"));
+      if (replacement === match) return match;
       const offset = start + shift;
       const end = start + match.length;
       if (converted?.hasCaption) captionOffsets.add(offset + 2); // The image follows two newlines.
@@ -95,6 +103,9 @@ function prepareChapter(source) {
 export function parsePlurality(book, sourceLabel) {
   const notes = new Map();
   const blocks = book.chapters.flatMap((chapter, index) => {
+    if (book.provenance === japaneseSource && index === 5 && chapter.includes("[^116]") && !/^\[\^116\]:/mu.test(chapter)) {
+      chapter += "\n\n" + democracySupportNote + "\n";
+    }
     const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter);
     const parsed = parseMarkdown(text, { mode: "markdown", bookChapter: index + 1, sourceExcerpt, figureCaptions });
     for (const [key, note] of parsed.notes) notes.set(key, note);

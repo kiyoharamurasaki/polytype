@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>暗い表示と明るい表示を並べる</title>
+<style>body { margin: 0; } iframe { display: block; width: 100%; height: 50vh; border: 0; }</style>
+<iframe title="暗い表示"></iframe><iframe title="明るい表示"></iframe>
+<script>
+  const page = new URLSearchParams(location.search).get("page");
+  const name = ["rainbow", "colors", "open"].includes(page) ? page : "rainbow";
+  document.querySelectorAll("iframe").forEach((frame, i) => { frame.src = `${name}.html?theme=${i ? "light" : "dark"}`; });
+</script>

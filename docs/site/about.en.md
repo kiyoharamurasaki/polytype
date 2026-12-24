@@ -12,6 +12,8 @@ I made Polytype because I love Ulysses, where I’ve been writing for about ten 
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
 3. **Adjust and print.** Set the paper size, margins, type and colours, then print or save as PDF. Export a .ulss to use those settings in Ulysses.
 
+For printing Japanese or saving it as a PDF, we recommend Chrome for its support for Japanese punctuation spacing.
+
 ## Bring in a style from Ulysses
 
 1. Choose a style under Settings › Styles in Ulysses and click Export Style.

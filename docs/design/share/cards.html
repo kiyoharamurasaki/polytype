@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>共有カードの見え方</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<!-- Discord は公式の説明（docs.discord.com/developers/link-previews/overview）、note は公式ヘルプ「note:card」と実物の寸法（2026-12-24）から描いた図。X は未確認の想像図。実物そのものではない。 -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px; background: var(--flexoki-base-50); color: var(--flexoki-black); font: 13px/1.6 var(--font-ui); }
+  main { display: grid; grid-template-columns: 500px 468px 500px; gap: 34px 40px; align-items: start; }
+  h2 { margin: 0 0 10px; font-size: 14px; }
+  h2 small { margin-inline-start: 8px; font-weight: 400; font-size: 12px; color: var(--flexoki-base-600); }
+  img { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; }
+  .x { position: relative; border-radius: 16px; overflow: hidden; }
+  .x span { position: absolute; left: 12px; bottom: 12px; padding: 1px 8px; border-radius: 4px; background: rgb(0 0 0 / .77); color: #fff; font-size: 13px; }
+  .discord { padding: 18px; background: #313338; border-radius: 12px; color: #dbdee1; }
+  .discord p { margin: 0; }
+  .discord .link { margin-bottom: 8px; color: #00a8fc; }
+  .discord .embed { max-width: 432px; padding: 10px 14px 14px; border-inline-start: 4px solid var(--flexoki-yellow-400); border-radius: 4px; background: #2b2d31; }
+  .discord .site { font-size: 12px; }
+  .discord .title { margin: 4px 0; font-size: 15px; font-weight: 600; color: #00a8fc; }
+  .discord img { margin-top: 12px; border-radius: 4px; }
+  .note { background: #fff; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+  .note b { display: block; font-size: 16px; line-height: 1.5; }
+  .note em { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 8px 0 4px; font: 12px/18px var(--font-ui); color: #666; }
+  .note span { font-size: 12px; }
+  .large { max-width: 520px; } .large div { padding: 14px 16px; }
+  .small { display: grid; grid-template-columns: 1fr 220px; width: 661px; height: 152px; }
+  .small div { align-self: center; padding: 0 16px; } .small img { height: 150px; aspect-ratio: auto; }
+  .wide { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 44px; }
+  .square img { width: 152px; aspect-ratio: 1; border-radius: 12px; }
+</style>
+<main>
+  <section><h2>X <small>大きな画像のカード</small></h2>
+    <div class="x"><img src="../../../src/images/og.png" alt=""><span>Polytype — Typeset Markdown for print</span></div></section>
+  <section><h2>Discord <small>左の帯を黄色にする</small></h2>
+    <div class="discord"><p class="link">https://polytype.ink/</p><div class="embed"><p class="site">Polytype</p><p class="title">Polytype — Typeset Markdown for print</p><p>Typeset Markdown for print or PDF, free in your browser. Edit Ulysses styles (.ulss) with a live preview. Your manuscript is never uploaded. Markdown をブラウザで組版して印刷・PDF にする無料ツール。Ulyssesのスタイル（.ulss）を画面を見ながら編集できます。原稿はどこにも送りません。</p><img src="../../../src/images/og.png" alt=""></div></div></section>
+  <section><h2>note <small>大きいカード（指定を1行足す）</small></h2>
+    <div class="note large"><img src="../../../src/images/og.png" alt=""><div><b>Polytype — Typeset Markdown for print</b><em>Typeset Markdown for print or PDF, free in your browser. Edit Ulysses styles (.ulss) with a live preview. Your manuscript is never uploaded. Markdown をブラウザで組版して印刷・PDF にする無料ツール。Ulyssesのスタイル（.ulss）を画面を見ながら編集できます。原稿はどこにも送りません。</em><span>polytype.ink</span></div></div></section>
+  <div class="wide">
+    <section><h2>note <small>小さいカード（指定が効かなかったとき）</small></h2>
+      <div class="note small"><div><b>Polytype — Typeset Markdown for print</b><em>Typeset Markdown for print or PDF, free in your browser. Edit Ulysses styles (.ulss) with a live preview. Your manuscript is never uploaded. Markdown をブラウザで組版して印刷・PDF にする無料ツール。Ulyssesのスタイル（.ulss）を画面を見ながら編集できます。原稿はどこにも送りません。</em><span>polytype.ink</span></div><img src="../../../src/images/og.png" alt=""></div></section>
+    <section class="square"><h2>正方形に切られたとき</h2><img src="../../../src/images/og.png" alt=""></section>
+  </div>
+</main>

@@ -12,6 +12,8 @@ Seit rund zehn Jahren schreibe ich in Ulysses. Weil ich Ulysses mag und meine Te
 2. **Vorlage wählen.** Wählen Sie eine Vorlage für den Druck im Ordner oder für ein PDF. Wenn Sie eine .ulss-Datei geöffnet haben, beginnen Sie mit diesem Stil.
 3. **Anpassen und drucken.** Stellen Sie Papierformat, Ränder, Schrift und Farben ein und drucken Sie den Text oder speichern Sie ihn als PDF. Exportieren Sie eine .ulss-Datei, um die Einstellungen in Ulysses zu verwenden.
 
+Für den Druck und PDF-Export japanischer Texte empfehlen wir Chrome, da der Browser die Abstände japanischer Satzzeichen unterstützt.
+
 ## Einen Stil aus Ulysses übernehmen
 
 1. Wählen Sie in Ulysses unter Einstellungen › Stile einen Stil und klicken Sie auf „Stil exportieren“.

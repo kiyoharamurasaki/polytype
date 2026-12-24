@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<meta charset="utf-8">
+<title>Flexoki の色えらびの見本</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<link rel="stylesheet" href="../../../src/styles/app.css">
+<script>if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<style>
+  body { display: block; height: auto; overflow: visible; padding: 36px 40px; background: var(--desk); }
+  .board { display: grid; gap: 28px; }
+  .note { margin: 0; font-size: 13px; color: var(--tx-2); }
+  .board { grid-template-columns: 300px 1fr; gap: 56px; align-items: start; }
+  .panel { padding: 14px 16px 206px; background: var(--bg); border-radius: var(--radius-l); position: relative; }
+  .panel h2 { margin: 0 0 6px; font-size: 13px; }
+  .plus { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; corner-shape: round; color: var(--tx-2); font-size: 16px; line-height: 1; }
+  .plus[aria-expanded="true"] { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .swatches { gap: 2px; flex-wrap: nowrap; }
+  ul { margin: 0; padding-inline-start: 1.2em; font-size: 14px; line-height: 2; color: var(--tx-2); }
+  /* ここから下が、本物に入れる CSS の案 */
+  .color-popover.document-popover { position: absolute; inset: 86px 16px auto auto; width: 248px; padding: 14px; }
+  .color-grid { display: grid; grid-template-columns: repeat(8, 1fr); justify-items: center; row-gap: 4px; }
+  .color-grid .color-swatch { display: grid; place-items: center; width: 26px; min-height: 26px; padding: 0; border-radius: 50%; }
+  .color-grid .color-swatch::after { width: 18px; height: 18px; border-color: var(--ui-3); }
+  .color-code { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--ui); color: var(--tx-2); }
+  .color-code input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 0; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); font-family: var(--font-mono); }
+</style>
+<main class="board">
+  <section class="panel">
+    <h2>リンクとコード</h2>
+    <div class="row"><label>リンクの色</label><span class="in swatches"><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-black)" aria-label="黒" title="黒" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-blue-600)" aria-label="青" title="青" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-purple-600)" aria-label="紫" title="紫" aria-pressed="false"></button><button type="button" class="btn plus" aria-expanded="true" aria-label="ほかの色">+</button></span></div>
+    <section class="document-popover color-popover">
+      <div class="color-grid"><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-red-600)" aria-label="赤（濃い）" title="赤（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-orange-600)" aria-label="橙（濃い）" title="橙（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-yellow-600)" aria-label="黄（濃い）" title="黄（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-green-600)" aria-label="緑（濃い）" title="緑（濃い）" aria-pressed="true"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-cyan-600)" aria-label="青緑（濃い）" title="青緑（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-blue-600)" aria-label="青（濃い）" title="青（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-purple-600)" aria-label="紫（濃い）" title="紫（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-magenta-600)" aria-label="赤紫（濃い）" title="赤紫（濃い）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-red-400)" aria-label="赤（明るい）" title="赤（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-orange-400)" aria-label="橙（明るい）" title="橙（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-yellow-400)" aria-label="黄（明るい）" title="黄（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-green-400)" aria-label="緑（明るい）" title="緑（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-cyan-400)" aria-label="青緑（明るい）" title="青緑（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-blue-400)" aria-label="青（明るい）" title="青（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-purple-400)" aria-label="紫（明るい）" title="紫（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-magenta-400)" aria-label="赤紫（明るい）" title="赤紫（明るい）" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-black)" aria-label="黒" title="黒" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-base-700)" aria-label="灰色 700" title="灰色 700" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-base-600)" aria-label="灰色 600" title="灰色 600" aria-pressed="false"></button><button type="button" class="btn color-swatch" style="--swatch: var(--flexoki-base-500)" aria-label="灰色 500" title="灰色 500" aria-pressed="false"></button></div>
+      <label class="color-code">色番号 <input value="#66800B" spellcheck="false"></label>
+    </section>
+  </section>
+  <ul>
+    <li>「+」を押すと、その場に小さな窓が開く</li>
+    <li>上の段は濃い色。白い紙で読みやすい</li>
+    <li>下の段は明るい色</li>
+    <li>3段目は黒と灰色</li>
+    <li>ほかの色は、色番号を打つ</li>
+  </ul>
+</main>

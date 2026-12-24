@@ -71,9 +71,10 @@
 }
 
 .markdown-page :is(.tb, .fn):lang(ja) { line-break: strict; }
-
-/* The note gap is measured from the end of the body, even on a short page. */
-.markdown-page .ta:has(> .fn:not(:empty)) > .tb { flex: 0 1 auto; }
+.markdown-page :is(.tb, .fn) :is(p, li):lang(ja) { text-wrap: pretty; }
+.markdown-page :is(.tb, .fn) :is([data-footnote], .keep-together) { white-space: nowrap; }
+.markdown-page :is(.tb, .fn):lang(ja) { text-autospace: normal; }
+.markdown-page :is(.tb, .fn) :is(code, .url) { text-autospace: no-autospace; }
 
 .markdown-page .tb > p {
   margin: 0;

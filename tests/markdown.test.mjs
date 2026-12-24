@@ -127,6 +127,24 @@ test("Plurality の明示された図の説明と独立した出典行を保つ"
   assert.equal(blocks[1].sourceText, credit);
 });
 
+test("Plurality の強調・脚注・URL を原文と対応させて組む", () => {
+  const chapters = Array(5).fill("");
+  chapters.push([
+    "### 未来の**⿻**？",
+    "出典：Report**[^116]**",
+    '[[^1]] と ![見本](図.png "図の説明")',
+    '<figure><img src="図.png">**<figcaption> 前後に空きのある説明 </figcaption>**</figure>',
+    "[^1]: https://example.org/post\\_page?a=b\\&c=d",
+  ].join("\n\n"));
+  const { blocks, notes } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
+  assert.equal(blocks[0].html, "<h3>未来の⿻？</h3>\n");
+  assert.match(blocks[1].html, /Report\u2060<sup data-footnote="6-0-1">1<\/sup>/u);
+  assert.match(blocks[3].html, /<figcaption><strong>前後に空きのある説明<\/strong><\/figcaption>/u);
+  assert.match(notes.get("6-0-1").html, /bti-project\.org\/en\/reports\/country-report\/TWN/u);
+  assert.match(notes.get("6-0-2").html, /post_page\?a=b&amp;c=d/u);
+  assert.doesNotMatch(notes.get("6-0-2").html, /\\|%5C/u);
+});
+
 test("記号のエスケープ、HTMLを通さない、brは改行、コメント後の本文は残す", () => {
   const source = "\\*一\\* \\_二\\_ \\# \\| \\$ \\`三\\`\n\\# 先頭\n1\\. 先頭\n" +
     "一<br>二<br />三<br/>四 <b>平文</b> &lt;br&gt; `<br>`\n" +
@@ -165,7 +183,7 @@ test("定義リスト、取り消し線、チェックリスト、絵文字と�
 test("削除の中身を出力せず、文中コードやエスケープした縦棒は残す", () => {
   const source = "前||**消す文字**[^a]||後[^b]。\n`||コード||` \\|\\|通常\\|\\|\n[^a]: 消す注\n[^b]: 残る注";
   const result = parseMarkdown(source);
-  assert.equal(result.blocks[0].html, '<p>前後<sup data-footnote="0-1">1</sup>。</p>\n');
+  assert.equal(result.blocks[0].html, '<p>前後\u2060<sup data-footnote="0-1">1</sup>。</p>\n');
   assert.equal(result.blocks[1].html, "<p><code>||コード||</code> ||通常||</p>\n");
   assert.doesNotMatch(html(source), /消す文字|<del>/u);
   assert.deepEqual([...result.notes.values()], [{ number: 1, html: "<p>残る注</p>\n", sourceText: "[^b]: 残る注" }]);

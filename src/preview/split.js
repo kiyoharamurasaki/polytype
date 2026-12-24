@@ -1,9 +1,10 @@
-const lineStartProhibited = /^[、。，．）」』］】〉》！？!?)\]・ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々]/u;
-const lineEndProhibited = /^[（「『［【〈《(\[]$/u;
+const lineStartProhibited = /^[、。，．）」』］】〉》！？!?)\]・ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々ゎヮヵヶ：；:;…‥—―─％”’〕｝]/u;
+const lineEndProhibited = /^[（「『［【〈《(\[“‘〔｛]$/u;
+const wordJoiner = "\u2060";
 const latinLetter = /^[A-Za-z\u2019'-]$/u;
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const listItemBlocks = "p, ol, ul, blockquote, pre, div, figure, table";
-const indivisibleInline = "[data-footnote], .katex, img, svg";
+const indivisibleInline = "[data-footnote], .keep-together, .katex, img, svg";
 
 function blockListItem(element) {
   return element.matches("li") && [...element.childNodes].every(node =>
@@ -31,8 +32,9 @@ function paragraphBoundaries(paragraph) {
   let previous = "";
   return points.slice(0, -1).flatMap((point, i) => {
     const next = points[i + 1];
-    if (point.text?.trim()) previous = point.text;
-    if (next.footnote || lineStartProhibited.test(next.text ?? "") || lineEndProhibited.test(previous)) return [];
+    if (point.text?.trim() && point.text !== wordJoiner) previous = point.text;
+    if (next.footnote || next.text === wordJoiner || point.text === wordJoiner ||
+        lineStartProhibited.test(next.text ?? "") || lineEndProhibited.test(previous)) return [];
     return [{ ...point, withinWord: latinLetter.test(point.text) && latinLetter.test(next.text) }];
   });
 }
