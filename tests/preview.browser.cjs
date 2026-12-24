@@ -464,6 +464,75 @@ test("図を次のページに送ったときは、同じ節の本文だけを�
   assert.equal(result.flat().filter(([, text]) => text === "次の節").length, 1);
 });
 
+test("自分のスタイルを一つの窓で保存し、製本の設定ごと選び直せる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const open = async name => {
+    await page.locator("#file-input").setInputFiles({ name: name + ".md", mimeType: "text/markdown",
+      buffer: Buffer.from("# " + name + "\n\n## 最初の節\n\n図のない印刷テストです。") });
+    await page.waitForFunction(name => document.querySelector("#document-filename").textContent === name + ".md" &&
+      !document.getElementById("print-button").disabled, name);
+  };
+  const format = async (cover, toc, binding) => {
+    assert.equal(await page.locator("#setting-cover").isChecked(), cover);
+    assert.equal(await page.locator("#setting-toc").isChecked(), toc);
+    assert.equal(await page.locator("#setting-binding").inputValue(), binding);
+  };
+  await open("第一冊");
+  await page.locator("#setting-binding").selectOption("file");
+  await page.locator("#setting-cover").check();
+  await page.locator("#setting-toc").check();
+  await page.locator("#template-name").click();
+  await page.locator("#save-current-style").click();
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+  assert.equal(await page.locator("#saved-style-author").isVisible(), false);
+  await page.locator("#saved-style-name").fill("製本の見本");
+  await page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function (key, value) {
+      if (key !== "polytype.styles.v1") return setItem.call(this, key, value);
+      Storage.prototype.setItem = setItem;
+      throw new DOMException("Test storage quota", "QuotaExceededError");
+    };
+  });
+  const save = page.locator('#saved-style-form [data-text="storeStyle"]');
+  await save.click();
+  assert.equal(await page.locator("#saved-style-dialog [role=alert]").isVisible(), true);
+  assert.equal(await page.locator("#personal-presets .preset").count(), 0);
+  await save.click();
+  await format(true, true, "file");
+
+  await page.locator("#setting-toc").uncheck();
+  await page.locator("#template-changes").click();
+  const differences = page.locator("#style-changes-dialog");
+  assert.match(await differences.locator("#style-differences").textContent(), /目次/u);
+  await differences.locator('[data-save-style="copy"]').click();
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+  await page.locator("#saved-style-name").fill("目次なし");
+  await save.click();
+  await page.locator("#template-name").click();
+  const saved = page.locator("#personal-presets .preset");
+  assert.deepEqual(await saved.allTextContents(), ["製本の見本A4", "目次なしA4"]);
+  await saved.filter({ hasText: "製本の見本" }).click();
+  await format(true, true, "file");
+  await page.locator("#setting-cover").uncheck();
+  await page.locator("#template-changes").click();
+  await differences.locator('[data-save-style="overwrite"]').click();
+  assert.equal(await differences.isVisible(), false);
+  await page.reload();
+  await page.locator("[data-generated-contents]").first().waitFor();
+  await open("第二冊");
+  await format(false, true, "file");
+  await page.locator("#template-name").click();
+  await saved.filter({ hasText: "目次なし" }).click();
+  await format(true, false, "file");
+});
+
 test("設定を一つずつ取り消し、テンプレートとの差分から個別に戻せる", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -1124,14 +1193,14 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
 
   await page.locator("#template-name").click();
   assert.equal(await page.locator("#presets .preset").count(), 3);
-  await page.locator("#my-styles").click();
   await page.locator("#save-current-style").click();
   await page.locator("#saved-style-name").fill("手元のスタイル");
+  await page.locator("#saved-style-details > summary").click();
   await page.locator("#saved-style-author").fill("組版テスト作者");
   await page.locator("#saved-style-form").getByRole("button", { name: "保存", exact: true }).click();
   assert.match(await page.locator("#template-name").textContent(), /手元のスタイル/u);
   await page.locator("#template-name").click();
-  assert.equal(await page.locator('#presets .preset[aria-pressed="true"]').textContent(), "手元のスタイルA4");
+  assert.equal(await page.locator('#personal-presets .preset[aria-pressed="true"]').textContent(), "手元のスタイルA4");
   await page.locator("#style-library").click();
   await page.locator("#style-search").fill("組版テスト作者");
   assert.equal(await page.locator("#style-results li").count(), 1);

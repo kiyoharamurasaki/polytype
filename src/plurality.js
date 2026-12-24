@@ -11,7 +11,8 @@ const rubyBases = "敏捷性|數位|主導|玉山|収斂|客家|巡撫|閩南|�
 const bookMarkup = new RegExp(
   String.raw`(?:(?<rubyBase>${rubyBases})|\[(?<linkedBase>金盾)\]\((?<rubyLink>https?:\/\/[^\s()]+)\))<sup>(?<reading>[^<>\r\n]+)<\/sup>` +
   String.raw`|<figure\b[^>]*>(?<figure>[\s\S]*?)<\/figure>|<br\s*><\/br>|\*\*(?<marker>\[\^[^\]\r\n]+\]|⿻)\*\*` +
-  String.raw`|(?<!\d)100(?<power>[2-5])(?=\\=)|https?:\/\/(?:(?!(?:${rubyBases})<sup>)[^\s<>"])+`,
+  String.raw`|(?<!\d)100(?<power>[2-5])(?=\\=)|(?<plato>\[Platoプロジェクト\]\(\(http:\/\/friendlyorangeglow\.com\/\))` +
+  String.raw`|https?:\/\/(?:(?!(?:${rubyBases})<sup>)[^\s<>"])+`,
   "giu",
 );
 
@@ -87,7 +88,7 @@ function prepareChapter(source, restorePowers) {
   let shift = 0;
   const text = source.replace(bookMarkup,
     (match, ...captures) => {
-      const { rubyBase, linkedBase, rubyLink, reading, figure, marker, power } = captures.at(-1);
+      const { rubyBase, linkedBase, rubyLink, reading, figure, marker, power, plato } = captures.at(-1);
       const start = captures.at(-3);
       const converted = figure === undefined ? null : figureMarkdown(figure);
       let replacement = marker ?? match;
@@ -96,6 +97,7 @@ function prepareChapter(source, restorePowers) {
         const ruby = rubyMarkdown(rubyBase ?? linkedBase, reading);
         replacement = rubyLink ? "[" + ruby + "](" + rubyLink + ")" : ruby;
       } else if (power && restorePowers) replacement = "100^" + power + "^";
+      else if (plato) replacement = plato.replace("]((", "]("); // An extra opening parenthesis exposes the full URL in chapter 15.
       else if (/^<br/iu.test(match)) replacement = "<br>";
       else if (!marker && figure === undefined) replacement = match.replace(/\\([_&#~().])/gu, "$1");
       if (replacement === match) return match;

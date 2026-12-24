@@ -134,12 +134,15 @@ test("Plurality の強調・脚注・URL を原文と対応させて組む", () 
     "出典：Report**[^116]**",
     '[[^1]] と ![見本](図.png "図の説明")',
     '<figure><img src="図.png">**<figcaption> 前後に空きのある説明 </figcaption>**</figure>',
+    '[Platoプロジェクト]((http://friendlyorangeglow.com/)',
     "[^1]: https://example.org/post\\_page?a=b\\&c=d",
   ].join("\n\n"));
   const { blocks, notes } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
   assert.equal(blocks[0].html, "<h3>未来の⿻？</h3>\n");
   assert.match(blocks[1].html, /Report\u2060<sup data-footnote="6-0-1">1<\/sup>/u);
   assert.match(blocks[3].html, /<figcaption><strong>前後に空きのある説明<\/strong><\/figcaption>/u);
+  assert.equal(blocks[4].html, '<p><a href="http://friendlyorangeglow.com/">Platoプロジェクト</a></p>\n');
+  assert.equal(blocks[4].sourceText, '[Platoプロジェクト]((http://friendlyorangeglow.com/)');
   assert.match(notes.get("6-0-1").html, /bti-project\.org\/en\/reports\/country-report\/TWN/u);
   assert.match(notes.get("6-0-2").html, /post_page\?a=b&amp;c=d/u);
   assert.doesNotMatch(notes.get("6-0-2").html, /\\|%5C/u);

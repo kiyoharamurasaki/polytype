@@ -133,10 +133,19 @@
       <details id="templates">
         <summary><span class="template-paper" aria-hidden="true"></span><span class="template-label"><small data-text="template">テンプレート</small><span id="template-name"></span> <button class="btn text-link" id="template-changes" type="button" aria-haspopup="dialog" data-text="modified" hidden>（変更あり）</button></span><span class="chevron" aria-hidden="true"></span></summary>
         <div class="presets" id="presets"></div>
+        <section id="personal-templates" aria-labelledby="personal-templates-title" hidden>
+          <h3 id="personal-templates-title" data-text="myStyles">自分のスタイル</h3>
+          <div class="presets" id="personal-presets"></div>
+        </section>
         <div class="template-links">
-          <button class="btn" type="button" id="my-styles" data-text="myStyles">自分のスタイル</button>
+          <button class="btn" type="button" id="my-styles" data-text="manageStyles">自分のスタイルを管理</button>
           <button class="btn" type="button" data-open="style" data-text="importStyle">.ulss を読み込む</button>
           <button class="btn" type="button" id="style-library" data-text="library">スタイル集をひらく</button>
+        </div>
+        <div class="template-links style-save-actions">
+          <button class="btn" type="button" id="save-current-style" data-save-style="new" data-text="saveStyleAction" aria-haspopup="dialog">今の設定を保存…</button>
+          <button class="btn" type="button" data-save-style="overwrite" data-text="overwriteStyle" hidden>上書き保存</button>
+          <button class="btn" type="button" data-save-style="copy" data-text="saveStyleCopy" aria-haspopup="dialog" hidden>別の名前で保存</button>
         </div>
       </details>
       <form id="controls"></form>
@@ -250,25 +259,35 @@
     <label><span data-text="searchStyles">名前・作者で検索</span><input id="style-search" type="search"></label>
     <p id="style-empty" hidden><span></span> <a id="style-contribute" data-public-link="submission" hidden data-text="submitStyle">スタイルを投稿する</a></p>
     <ul id="style-results"></ul>
-    <button class="btn primary" id="save-current-style" type="button" data-text="saveStyle">今の設定をスタイルに保存</button>
+    <p data-style-error role="alert" hidden></p>
     <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="close">閉じる</button></div>
   </dialog>
   <dialog id="saved-style-dialog" aria-labelledby="saved-style-title">
     <h2 id="saved-style-title"></h2>
     <form id="saved-style-form">
       <label><span data-text="styleName">スタイル名</span><input id="saved-style-name" required maxlength="100"></label>
-      <label><span data-text="author">作者</span><input id="saved-style-author" maxlength="100" data-placeholder="optional"></label>
-      <label><span data-text="language">言語</span>
-        <select id="saved-style-language">
-          <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
-        </select>
-      </label>
+      <details class="more-settings" id="saved-style-details">
+        <summary data-text="headingDetails">詳細</summary>
+        <label><span data-text="author">作者</span><input id="saved-style-author" maxlength="100" data-placeholder="optional"></label>
+        <label><span data-text="language">言語</span>
+          <select id="saved-style-language">
+            <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
+          </select>
+        </label>
+      </details>
+      <p data-style-error role="alert" hidden></p>
       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="storeStyle">保存</button></div>
     </form>
   </dialog>
   <dialog id="style-changes-dialog" aria-labelledby="template-changes">
     <ul id="style-differences"></ul>
-    <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="close">閉じる</button></div>
+    <p data-style-error role="alert" hidden></p>
+    <div class="dialog-actions style-save-actions">
+      <button class="btn" type="button" data-save-style="new" data-text="saveStyleAction" aria-haspopup="dialog">今の設定を保存…</button>
+      <button class="btn" type="button" data-save-style="overwrite" data-text="overwriteStyle" hidden>上書き保存</button>
+      <button class="btn" type="button" data-save-style="copy" data-text="saveStyleCopy" aria-haspopup="dialog" hidden>別の名前で保存</button>
+      <button class="btn" type="button" data-dismiss data-text="close">閉じる</button>
+    </div>
   </dialog>
 </body>
 </html>
