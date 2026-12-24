@@ -7,7 +7,7 @@ export function coverInformation(blocks, filename, document) {
     if (!block) return "";
     const heading = document.createElement("template");
     heading.innerHTML = block.html;
-    heading.content.querySelectorAll("[data-footnote], .katex-html, annotation").forEach(element => element.remove());
+    heading.content.querySelectorAll("rt, [data-footnote], .katex-html, annotation").forEach(element => element.remove());
     return heading.content.textContent.replace(/\s+/gu, " ").trim();
   }
   const fallback = filename.replace(/\.[^.]+$/u, "").trim() || filename;

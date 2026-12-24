@@ -400,6 +400,37 @@ test("短いページでも脚注は版面の下に揃い、指定した間隔�
   assert.ok(Math.abs(await bottom()) < 1);
 });
 
+test("ルビは半分の大きさで親字の上に組み、目次には親字だけを載せる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const source = "# <ruby>地図<rt>ちず</rt></ruby>\n\n普通の行。  \n<ruby>星座<rt>せいざ</rt></ruby>の行。  \n普通の行。\n\n普通の行。  \n普通の行。  \n普通の行。";
+  await page.locator("#file-input").setInputFiles({ name: "ルビ.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  await page.locator("#pages ruby").first().waitFor();
+  assert.equal(await page.locator("#toc button").first().textContent(), "地図");
+  const values = await page.locator("#pages .tb").first().evaluate(area => {
+    const [first, second] = area.querySelectorAll("p");
+    const ruby = first.querySelector("ruby");
+    const rt = ruby.querySelector("rt");
+    const sameHeight = first.offsetHeight === second.offsetHeight;
+    area.style.setProperty("--body-leading", "1");
+    const tightSameHeight = first.offsetHeight === second.offsetHeight;
+    area.style.removeProperty("--body-leading");
+    return { sameHeight, tightSameHeight,
+      ratio: parseFloat(getComputedStyle(rt).fontSize) / parseFloat(getComputedStyle(ruby).fontSize),
+      above: rt.getBoundingClientRect().top < ruby.getBoundingClientRect().top };
+  });
+  assert.deepEqual(values, { sameHeight: true, tightSameHeight: true, ratio: .5, above: true });
+  await page.locator("#setting-toc").check();
+  await page.locator("[data-generated-contents] .printed-toc-entry").first().waitFor();
+  assert.match(await page.locator("[data-generated-contents]").innerText(), /地図/u);
+  assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
+});
+
 test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");

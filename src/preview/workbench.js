@@ -1,5 +1,6 @@
 import { paginateMarkdown, cancelMarkdownRender, clearMarkdownPages } from "./paginate.js";
 import { pageAnchor, restorePageAnchor } from "./anchor.js";
+import { visibleHeading } from "./contents.js";
 import { createCoverSheets, fitCoverText } from "./cover.js";
 import { pageMarkdown } from "./page-source.js";
 import { createZoom } from "./zoom.js";
@@ -288,7 +289,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       button.type = "button";
       button.className = "btn";
       button.dataset.level = heading.tagName[1];
-      button.textContent = heading.textContent;
+      button.textContent = visibleHeading(heading);
       const entry = { heading, button, spread: indexes.get(heading.closest(".spread")) };
       button.addEventListener("click", () => {
         showHeading(heading);

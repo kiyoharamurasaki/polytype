@@ -75,6 +75,10 @@
 .markdown-page :is(.tb, .fn) :is([data-footnote], .keep-together) { white-space: nowrap; }
 .markdown-page :is(.tb, .fn):lang(ja) { text-autospace: normal; }
 .markdown-page :is(.tb, .fn) :is(code, .url) { text-autospace: no-autospace; }
+.markdown-page ruby { ruby-position: over; white-space: nowrap; }
+.markdown-page rt { font-size: .5em; line-height: 1; }
+.markdown-page[data-ruby-layout] .tb { line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
+.markdown-page .fn:has(ruby) { line-height: max(1.55em, var(--note-leading, 12pt)); }
 
 .markdown-page .tb > p {
   margin: 0;

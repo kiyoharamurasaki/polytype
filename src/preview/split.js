@@ -4,7 +4,7 @@ const wordJoiner = "\u2060";
 const latinLetter = /^[A-Za-z\u2019'-]$/u;
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const listItemBlocks = "p, ol, ul, blockquote, pre, div, figure, table";
-const indivisibleInline = "[data-footnote], .keep-together, .katex, img, svg";
+const indivisibleInline = "[data-footnote], .keep-together, .katex, img, svg, ruby";
 
 function blockListItem(element) {
   return element.matches("li") && [...element.childNodes].every(node =>

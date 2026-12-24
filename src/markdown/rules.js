@@ -59,6 +59,19 @@ function htmlBreak(state, silent) {
   return true;
 }
 
+function rubyAnnotation(state, silent) {
+  if (!state.src.startsWith("<ruby>", state.pos)) return false;
+  const match = /^<ruby>([^<>\r\n]+)<rt>([^<>\r\n]+)<\/rt><\/ruby>/u.exec(state.src.slice(state.pos, state.posMax));
+  if (!match || !match[1].trim() || !match[2].trim()) return false;
+  if (!silent) {
+    const token = state.push("ruby_annotation", "ruby", 0);
+    token.content = state.md.utils.unescapeAll(match[1]);
+    token.meta = { reading: state.md.utils.unescapeAll(match[2]) };
+  }
+  state.pos += match[0].length;
+  return true;
+}
+
 function htmlComment(state, silent) {
   if (skipInlineComment(state, silent, "<!--", "-->")) return true;
   if (state.env.commentProbe && state.src.startsWith("<!--", state.pos)) {
@@ -181,8 +194,14 @@ export function manuscriptRules(md, { ulysses }) {
   });
   inline.ruler.before("autolink", "html_comment", htmlComment);
   inline.ruler.before("autolink", "html_break", htmlBreak);
+  inline.ruler.before("autolink", "ruby_annotation", rubyAnnotation);
   inline.ruler.after("autolink", "unicode_email", unicodeEmail);
   renderer.rules.hidden_comment = () => "";
+  renderer.rules.ruby_annotation = (tokens, index) => {
+    const { content, meta } = tokens[index];
+    const escape = md.utils.escapeHtml;
+    return `<ruby>${escape(content)}<rt>${escape(meta.reading)}</rt></ruby>`;
+  };
   core.ruler.before("inline", "heading_names", headingNames);
   sampleImage(md);
   protectTablePipes(md, ulysses);

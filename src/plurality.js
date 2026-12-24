@@ -6,6 +6,22 @@ const japaneseSource = "nishio/plurality-japanese@989d08b5";
 // The Japanese edition references this note but ends at [^115]. Copy [^demsupp]
 // from the matching passage in the English source (5cca9337, chapter 08).
 const democracySupportNote = '[^116]: “Taiwan Country Report Report,” BTI Transformation Index, n.d., https://bti-project.org/en/reports/country-report/TWN.';
+const rubyBases = "敏捷性|數位|主導|玉山|収斂|客家|巡撫|閩南|閾値|逓増|嚆矢|較正|足枷|金盾|[露貶道捧違遡則]";
+// The four bare powers are only corrected in chapter 12 of the pinned Japanese translation.
+const bookMarkup = new RegExp(
+  String.raw`(?:(?<rubyBase>${rubyBases})|\[(?<linkedBase>金盾)\]\((?<rubyLink>https?:\/\/[^\s()]+)\))<sup>(?<reading>[^<>\r\n]+)<\/sup>` +
+  String.raw`|<figure\b[^>]*>(?<figure>[\s\S]*?)<\/figure>|<br\s*><\/br>|\*\*(?<marker>\[\^[^\]\r\n]+\]|⿻)\*\*` +
+  String.raw`|(?<!\d)100(?<power>[2-5])(?=\\=)|https?:\/\/(?:(?!(?:${rubyBases})<sup>)[^\s<>"])+`,
+  "giu",
+);
+
+function rubyMarkdown(base, reading) {
+  const readings = reading.split("　");
+  const chars = [...base];
+  const pair = (text, gloss) => "<ruby>" + text + "<rt>" + gloss + "</rt></ruby>";
+  return readings.length === chars.length
+    ? chars.map((char, index) => pair(char, readings[index])).join("") : pair(base, reading);
+}
 
 async function fetchBookFile(path) {
   const response = await fetch(new URL(path, base));
@@ -65,18 +81,23 @@ function figureMarkdown(body) {
   return { markdown: markdown + (prose ? prose + "\n\n" : ""), hasCaption: Boolean(caption) };
 }
 
-function prepareChapter(source) {
+function prepareChapter(source, restorePowers) {
   const edits = [];
   const captionOffsets = new Set();
   let shift = 0;
-  const markup = /<figure\b[^>]*>([\s\S]*?)<\/figure>|<br\s*><\/br>|<sup>([^<>\n]+)<\/sup>|\*\*(\[\^[^\]\r\n]+\]|⿻)\*\*|https?:\/\/[^\s<>"]+/giu;
-  const text = source.replace(markup,
-    (match, figure, reading, marker, start) => {
+  const text = source.replace(bookMarkup,
+    (match, ...captures) => {
+      const { rubyBase, linkedBase, rubyLink, reading, figure, marker, power } = captures.at(-1);
+      const start = captures.at(-3);
       const converted = figure === undefined ? null : figureMarkdown(figure);
-      const replacement = figure !== undefined ? (converted?.markdown ?? match)
-        .replace(/<br\s*><\/br>/giu, "<br>").replace(/<sup>([^<>\n]+)<\/sup>/giu, "($1)")
-        : reading !== undefined ? "(" + reading + ")" : marker ?? (/^<br/iu.test(match) ? "<br>"
-          : match.replace(/\\([_&#~().])/gu, "$1"));
+      let replacement = marker ?? match;
+      if (converted) replacement = converted.markdown.replace(/<br\s*><\/br>/giu, "<br>");
+      else if (reading !== undefined) {
+        const ruby = rubyMarkdown(rubyBase ?? linkedBase, reading);
+        replacement = rubyLink ? "[" + ruby + "](" + rubyLink + ")" : ruby;
+      } else if (power && restorePowers) replacement = "100^" + power + "^";
+      else if (/^<br/iu.test(match)) replacement = "<br>";
+      else if (!marker && figure === undefined) replacement = match.replace(/\\([_&#~().])/gu, "$1");
       if (replacement === match) return match;
       const offset = start + shift;
       const end = start + match.length;
@@ -106,7 +127,7 @@ export function parsePlurality(book, sourceLabel) {
     if (book.provenance === japaneseSource && index === 5 && chapter.includes("[^116]") && !/^\[\^116\]:/mu.test(chapter)) {
       chapter += "\n\n" + democracySupportNote + "\n";
     }
-    const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter);
+    const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter, book.provenance === japaneseSource && index === 11);
     const parsed = parseMarkdown(text, { mode: "markdown", bookChapter: index + 1, sourceExcerpt, figureCaptions });
     for (const [key, note] of parsed.notes) notes.set(key, note);
     return parsed.blocks;

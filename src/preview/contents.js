@@ -6,9 +6,9 @@ const oldNumber = /(?:\s*(?:[.．・·]{2,}|[…‥]+)\s*|\s+)[0-9０-９]+\s*$/
 const compare = text => text.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
 const slugify = text => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, "").replace(/\s/gu, "-");
 
-function visibleHeading(heading) {
+export function visibleHeading(heading) {
   const copy = heading.cloneNode(true);
-  copy.querySelectorAll("[data-footnote], .katex-html, annotation").forEach(node => node.remove());
+  copy.querySelectorAll("rt, [data-footnote], .katex-html, annotation").forEach(node => node.remove());
   return copy.textContent.trim();
 }
 
@@ -78,6 +78,7 @@ function makeEntry(label, target, keep) {
 function entryMatcher(headings) {
   const seen = new Map();
   return label => {
+    label.querySelectorAll("rt").forEach(reading => reading.remove());
     const text = label.textContent.trimEnd();
     const key = compare(text);
     const link = label.querySelector("a[href]");
@@ -135,7 +136,7 @@ function shortLines(paragraph) {
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const element = node.nodeType === 1 ? node : node.parentElement;
-    if (element.closest(".katex, code")) continue;
+    if (element.closest(".katex, code, ruby")) continue;
     if (element.matches("br")) {
       range.setEndBefore(element);
       addLine();

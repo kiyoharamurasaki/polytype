@@ -53,6 +53,7 @@ function makePage(root, index, options) {
   const doc = root.ownerDocument;
   const page = doc.createElement("section");
   page.className = "page markdown-page";
+  page.toggleAttribute("data-ruby-layout", Boolean(options.hasRuby));
   const [top, bottom, inner, outer] = options.margins;
   const mirrored = options.twoSided && index % 2 === 0;
   const css = page.style;
@@ -268,7 +269,8 @@ export async function paginateMarkdown(container, manuscript, {
   const japanese = /^ja(?:-|$)/iu.test(staging.lang || container.closest("[lang]")?.lang || "");
   const createNote = createNoteTemplates(doc, manuscript.notes, japanese);
   const options = { width, height, margins, twoSided,
-    fitLongNote: Boolean(manuscript.bundledImages), floatFigures: Boolean(manuscript.bundledImages) };
+    fitLongNote: Boolean(manuscript.bundledImages), floatFigures: Boolean(manuscript.bundledImages),
+    hasRuby: manuscript.blocks.some(block => block.html.includes("<ruby>")) };
   const measurement = makePage(staging, 1, options);
   const template = doc.createElement("template");
   const blocks = manuscript.blocks.flatMap((block, index) => {

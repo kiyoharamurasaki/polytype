@@ -8,7 +8,7 @@ export function protectJapaneseLines(root) {
   const textNodes = [];
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (!node.parentElement.closest("code, .url, .katex, [data-footnote]")) textNodes.push(node);
+    if (!node.parentElement.closest("code, .url, .katex, [data-footnote], ruby")) textNodes.push(node);
   }
   for (const node of textNodes) {
     const matches = [...node.data.matchAll(keepTogether)];

@@ -145,6 +145,19 @@ test("Plurality の強調・脚注・URL を原文と対応させて組む", () 
   assert.doesNotMatch(notes.get("6-0-2").html, /\\|%5C/u);
 });
 
+test("文字ごとのルビとリンクのルビを組み、原文には訳文の表記を残す", () => {
+  const chapters = Array(11).fill("");
+  chapters.push("## 道<sup>ダオ</sup>\n\n巡撫<sup>じゅん　ぶ</sup>と[金盾](https://example.org/)<sup>きん　じゅん</sup>。1002\\=10,000件。");
+  const { blocks } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
+  assert.equal(blocks[0].html, "<h2><ruby>道<rt>ダオ</rt></ruby></h2>\n");
+  assert.match(blocks[1].html, /<ruby>巡<rt>じゅん<\/rt><\/ruby><ruby>撫<rt>ぶ<\/rt><\/ruby>/u);
+  assert.match(blocks[1].html, /<a href="https:\/\/example.org\/">.*<ruby>盾<rt>じゅん<\/rt><\/ruby><\/a>/u);
+  assert.match(blocks[1].html, /100<sup>2<\/sup>=10,000/u);
+  assert.match(blocks[1].sourceText, /1002\\=/u);
+  assert.equal(html("<ruby>星座<rt>せいざ</rt></ruby>"), "<p><ruby>星座<rt>せいざ</rt></ruby></p>\n");
+  assert.match(html('<ruby onmouseover="x">星座<rt>せいざ</rt></ruby>'), /&lt;ruby onmouseover=/u);
+});
+
 test("記号のエスケープ、HTMLを通さない、brは改行、コメント後の本文は残す", () => {
   const source = "\\*一\\* \\_二\\_ \\# \\| \\$ \\`三\\`\n\\# 先頭\n1\\. 先頭\n" +
     "一<br>二<br />三<br/>四 <b>平文</b> &lt;br&gt; `<br>`\n" +
