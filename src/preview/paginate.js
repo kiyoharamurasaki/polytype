@@ -91,10 +91,10 @@ function drawNotes(page, definitions, fitLongNote) {
   }
 }
 
-async function fillPages(root, content, notes, options, isCurrent) {
+async function fillPages(root, content, notes, options, isCurrent, start = 1, limit = Infinity) {
   const pages = [];
   const newPage = () => {
-    const page = makePage(root, pages.length + 1, options);
+    const page = makePage(root, start + pages.length, options);
     pages.push(page.page);
     return page;
   };
@@ -115,7 +115,10 @@ async function fillPages(root, content, notes, options, isCurrent) {
       deadline = performance.now() + 25;
     }
     if (page.page.classList.contains("markdown-page-overflow") ||
-        (original.matches("h1, [data-start-page]") && page.body.childElementCount)) page = newPage();
+        (original.matches("h1, [data-start-page]") && page.body.childElementCount)) {
+      if (pages.length === limit) return pages;
+      page = newPage();
+    }
     let element = original;
     while (element && !append(element)) {
       const fits = candidate => {
@@ -140,8 +143,12 @@ async function fillPages(root, content, notes, options, isCurrent) {
         page.body.append(parts[0]);
         drawNotes(page, notes, options.fitLongNote);
         element = parts[1];
-        if (element) page = newPage();
+        if (element) {
+          if (pages.length === limit) return pages;
+          page = newPage();
+        }
       } else if (page.body.childElementCount) {
+        if (pages.length === limit) return pages;
         const last = page.body.lastElementChild;
         // When possible, keep a section heading with the next block.
         const carry = page.body.childElementCount > 1 && last.matches("h2, h3, h4, h5, h6") ? last : null;
@@ -168,12 +175,25 @@ function revokeURLs(urls = []) {
   for (const url of urls) URL.revokeObjectURL(url);
 }
 
+export function cancelMarkdownRender(container) {
+  renders.delete(container);
+}
+
 /** Release files associated with a rendered preview when closing it. */
 export function clearMarkdownPages(container) {
-  renders.delete(container);
+  cancelMarkdownRender(container);
   revokeURLs(imageURLs.get(container));
   imageURLs.delete(container);
   container.replaceChildren();
+}
+
+function* previewBlocks(content, start) {
+  for (let index = start; index < content.length; index++) {
+    const copy = content[index].cloneNode(true);
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
+    yield copy;
+  }
 }
 
 /**
@@ -182,6 +202,7 @@ export function clearMarkdownPages(container) {
  */
 export async function paginateMarkdown(container, manuscript, {
   images = new Map(), width = 210, height = 297, margins = [27, 25, 37, 26], twoSided = true, contentsTitle = "",
+  prepare, preview, install = pages => container.replaceChildren(...pages),
 } = {}) {
   const request = {};
   renders.set(container, request);
@@ -189,6 +210,7 @@ export async function paginateMarkdown(container, manuscript, {
   const urls = [];
   const staging = doc.createElement("div");
   staging.className = "markdown-measuring";
+  prepare?.(staging);
   const options = { width, height, margins, twoSided, fitLongNote: Boolean(manuscript.bundledImages) };
   const measurement = makePage(staging, 1, options);
   const template = doc.createElement("template");
@@ -222,6 +244,19 @@ export async function paginateMarkdown(container, manuscript, {
     const isCurrent = () => renders.get(container) === request;
     const attempts = hasEntries ? 3 : 1;
     if (hasEntries) options.tocDigits = 3;
+    if (preview) {
+      const start = content.findIndex(element => Number(element.dataset.sourceBlock) === preview.block);
+      if (start >= 0) {
+        const provisional = await fillPages(staging, previewBlocks(content, start), manuscript.notes,
+          options, isCurrent, preview.page, 2);
+        if (!provisional || !isCurrent()) return null;
+        if (preview.show(provisional)) {
+          // Yield to the browser before starting the full pass.
+          await new Promise(resolve => setTimeout(resolve, 0));
+          if (!isCurrent()) return null;
+        }
+      }
+    }
     let pages;
     for (let attempt = 0; attempt < attempts; attempt++) {
       staging.replaceChildren();
@@ -232,7 +267,7 @@ export async function paginateMarkdown(container, manuscript, {
       options.tocDigits = digits;
     }
     if (hasEntries) numberPrintedContents(pages);
-    container.replaceChildren(...pages);
+    install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);
     installed = true;

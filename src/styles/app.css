@@ -37,10 +37,16 @@ a { color: inherit; }
 .site-header { min-height: 56px; padding-inline: 16px; gap: 20px; border-bottom: 1px solid var(--bg-2); }
 .site-actions { margin-inline-start: auto; }
 .site-actions .btn { min-height: 30px; }
-.site-footer { min-height: 28px; padding-inline: 16px; border-top: 1px solid var(--bg-2); justify-content: space-between; font-size: 11px; color: var(--tx-2); }
+/* 高さは 28px から広げた。About に気づけるように、リンクは本文の色にする（作者、2026-12-24） */
+.site-footer { min-height: 44px; padding-inline: 16px; border-top: 1px solid var(--bg-2); justify-content: space-between; font-size: 12px; color: var(--tx-2); }
+.site-footer .text-link { color: var(--tx); }
 .wordmark { display: flex; align-items: center; font: 600 20px/1 var(--font-display); text-decoration: none; }
 .wordmark::before { content: ""; width: 24px; height: 28px; margin-inline-end: 8px; background: url("../images/icon-mark-small.svg") center / contain no-repeat; flex: none; }  /* 枠なし（作者、2026-12-22）。枠の分だけ絵を大きく切り出してある */
 .wordmark span, .welcome-title span, .welcome-features li::marker { color: var(--accent); }
+/* v0.1.0 Preview の印（作者、2026-12-24）。黄色い点より目立たないように、小さく灰色で添える */
+.wordmark .preview-label, .welcome-title .preview-label { font-family: var(--font-ui); font-weight: 400; letter-spacing: .02em; color: var(--tx-2); }
+.wordmark .preview-label { align-self: end; margin-inline-start: 8px; font-size: 12px; line-height: 1.6; }
+.welcome-title .preview-label { margin-inline-start: 10px; font-size: 15px; }
 .document-actions { min-width: 0; }
 /* 原稿の名前はロゴから離し、ヘッダーの中央に置く（作者、2026-12-22）。スマホでは元の並び */
 /* 中央に置くのは、右のボタンと重ならない幅のときだけ。狭い窓ではロゴの右に並ぶ */
@@ -102,6 +108,8 @@ body:has(#welcome:not([hidden])) .site-header .wordmark { visibility: hidden; }
 #drop-label { font-size: 14px; font-weight: 600; font-feature-settings: "palt"; margin: 0; }
 .drop-area .hint { font-size: 12px; margin: 3px 0 14px; text-wrap: balance; }
 .drop-area .primary { min-height: 30px; padding-inline: 18px; }
+/* 題とボタンがくっついて見えたので空ける（作者、2026-12-24） */
+.drop-area .welcome-actions { margin-block-start: 16px; }
 [data-theme="light"] .drop-area { border-color: var(--tx-3); }
 body[data-dragging] .drop-area { border-color: var(--accent); }
 .sample-links { flex-wrap: wrap; margin-top: 56px; justify-content: center; color: var(--tx-2); font-size: 12px; gap: 6px; }
@@ -118,6 +126,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #page-count { margin-inline-start: auto; padding-inline: 8px; white-space: nowrap; }
 .preview-body { flex: 1; min-height: 0; display: flex; }
 #view { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px 48px; background: var(--desk); }
+#view[data-pan-ready], #view[data-pan-ready] * { cursor: grab; }
+#view[data-panning], #view[data-panning] * { cursor: grabbing; user-select: none; }
 #preview-wrap { position: relative; width: var(--preview-width, 0px); min-width: 100%; height: var(--preview-height, 0px); overflow: clip; overflow-clip-margin: 24px; }
 #pages { position: absolute; top: 0; left: 50%; width: max-content; transform: translateX(-50%) scale(var(--zoom-scale, 1)); transform-origin: top center; }
 .spread { display: flex; justify-content: center; margin-block-end: calc(40px / var(--zoom-scale, 1)); }
@@ -360,19 +370,47 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 /* メニューの最初に来るとき（書き出しメニュー）は、上の線と空きを付けない。書き出しメニューは中身が短いので幅も狭く */
 /* 設定を変えて組み直しているあいだ、用紙を少し薄くし、できたらふわっと戻す（作者、2026-12-22：反映のラグをやわらげる） */
 #pages { transition: opacity .25s ease; }
-#pages[aria-busy="true"] { opacity: .55; transition-duration: .12s; }
+#pages[aria-busy="true"]:not([data-provisional]) { opacity: .55; transition-duration: .12s; }
+#pages[data-provisional] :is(.pn, .printed-toc-page), #page-count[data-provisional], #page-buttons[data-provisional] { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { #pages, #pages[aria-busy="true"] { transition: none; } }
 .document-popover > .document-menu:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-#export-menu.document-popover { width: 200px; padding: 6px; }
+/* 選びやすいように、字も行も原稿メニューより大きく（作者、2026-12-24） */
+#export-menu.document-popover { width: 220px; padding: 6px; }
+#export-menu .document-menu { color: var(--tx); }
+#export-menu .document-menu .btn { min-height: 38px; padding-inline: 12px; font-size: 14px; }
 .page-source-peek.document-popover {
   inset: var(--peek-top, 8px) auto auto var(--peek-left, 8px);
-  width: min(320px, calc(100vw - 16px));
+  width: min(320px, var(--peek-max-width, calc(100vw - 16px)));
   max-height: 40dvh;
 }
 .page-source-peek pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-#finished h1 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
-#finished p { max-width: 380px; margin: 0 auto 20px; color: var(--tx-2); }
+#finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
+#finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }
+#finished p { max-width: 360px; margin: 0 auto 20px; font-size: 12px; color: var(--tx-2); word-break: auto-phrase; }
+
+/* 終了画面：ロゴが織られる（作者、2026-12-22。見本は docs/design/finish/weave.html）
+   布が出る → 4本の線が左から右へ1本ずつ → 房が中央から左右へ同時に下りる → 言葉。全体で約2.1秒。
+   SVG の中の並び：1 番目が布（.cloth）、2〜5 番目が線、6〜12 番目が房の <g>（左から） */
+.finish-mark { display: block; width: 92px; height: auto; margin: 0 auto 22px; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #finished:not([hidden]) { --pace: 1.75; }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(1) { animation: finish-cloth calc(.2s * var(--pace)) ease-out both; }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(n+2):nth-child(-n+5) { stroke-dasharray: 1; animation: finish-weft calc(.3s * var(--pace)) cubic-bezier(.4, 0, .2, 1) both; }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(2) { animation-delay: calc(.15s * var(--pace)); }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(3) { animation-delay: calc(.27s * var(--pace)); }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(4) { animation-delay: calc(.39s * var(--pace)); }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(5) { animation-delay: calc(.51s * var(--pace)); }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(n+6) { --d: 3; transform-box: fill-box; transform-origin: 50% 0; animation: finish-tassel calc(.36s * var(--pace)) cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc((.75s + var(--d) * .07s) * var(--pace)); }
+  #finished:not([hidden]) .finish-mark > g > :nth-child(9) { --d: 0; }
+  #finished:not([hidden]) .finish-mark > g > :is(:nth-child(8), :nth-child(10)) { --d: 1; }
+  #finished:not([hidden]) .finish-mark > g > :is(:nth-child(7), :nth-child(11)) { --d: 2; }
+  #finished:not([hidden]) > :not(.finish-mark) { animation: finish-after calc(.35s * var(--pace)) ease-out calc(1.1s * var(--pace)) both; }
+}
+@keyframes finish-cloth { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes finish-weft { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes finish-tassel { from { opacity: 0; transform: translateY(-14px) scaleY(.6); } }
+@keyframes finish-after { from { opacity: 0; transform: translateY(6px); } }
 #restart { justify-self: center; min-height: 30px; padding-inline: 16px; background: var(--ui); }
 #status { position: fixed; inset: auto 12px 36px auto; max-width: min(90vw, 32rem); padding: 8px 12px; border-radius: var(--radius-s); background: var(--bg); box-shadow: 0 0 0 1px var(--ui-3), 0 8px 24px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
 #status[data-error], #print-error { color: var(--danger); }
@@ -439,7 +477,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 @media (prefers-reduced-motion: no-preference) {
   /* 開いたとき：先にパネルが右から入り、少し遅れて用紙が中央から広がる。パネルを隠して出し直したときも同じ動き（作者、2026-12-22：もう少しゆっくり → .3s から .5s） */
   #workbench:not([hidden]) #side { animation: side-appear .5s cubic-bezier(.2, .7, .2, 1) both; }
-  #workbench:not([hidden]) #pages { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s both; }
+  #workbench:not([hidden]) #pages { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s backwards; }
   @keyframes side-appear {
     from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }

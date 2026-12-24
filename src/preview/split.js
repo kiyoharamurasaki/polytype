@@ -1,4 +1,5 @@
 const lineStartProhibited = /^[、。，．）」』］】〉》！？!?)\]・ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々]/u;
+const lineEndProhibited = /^[（「『［【〈《(\[]$/u;
 const latinLetter = /^[A-Za-z\u2019'-]$/u;
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const listItemBlocks = "p, ol, ul, blockquote, pre, div, figure, table";
@@ -27,9 +28,11 @@ function paragraphBoundaries(paragraph) {
     });
   }
   visit(paragraph);
+  let previous = "";
   return points.slice(0, -1).flatMap((point, i) => {
     const next = points[i + 1];
-    if (next.footnote || lineStartProhibited.test(next.text ?? "")) return [];
+    if (point.text?.trim()) previous = point.text;
+    if (next.footnote || lineStartProhibited.test(next.text ?? "") || lineEndProhibited.test(previous)) return [];
     return [{ ...point, withinWord: latinLetter.test(point.text) && latinLetter.test(next.text) }];
   });
 }
@@ -61,6 +64,10 @@ function paragraphParts(paragraph) {
       const part = paragraph.cloneNode(false);
       part.append(range.cloneContents());
       if ((part.querySelector("br") || !/\S/u.test(part.textContent)) && !discardEdgeBreaks(part, before)) return null;
+      if (!before && paragraph.hasAttribute("data-source-block")) {
+        part.dataset.fragmentStart = Number(paragraph.dataset.fragmentStart ?? 0) +
+          paragraph.textContent.length - part.textContent.length;
+      }
       if (paragraph.hasAttribute("data-source-start")) {
         if (before) part.dataset.sourceEnd = Number(paragraph.dataset.sourceStart) + part.textContent.length;
         else part.dataset.sourceStart = Number(paragraph.dataset.sourceEnd) - part.textContent.length;

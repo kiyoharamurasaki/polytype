@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>終了画面の動き（見本）</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css">
+<style>
+  /* 見本だけの画面。本物では #finished に同じ動きを入れる（Claude、2026-12-22） */
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; font: 13px/1.6 var(--font-ui); color: var(--tx); background: var(--desk); }
+
+  .mock-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; font-size: 12px; color: var(--tx-2); background: var(--bg); border-bottom: 1px solid var(--bg-2); }
+  .mock-bar b { font-weight: 600; color: var(--tx); }
+  .mock-bar button { font: inherit; color: var(--tx); background: var(--bg-2); border: 1px solid transparent; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .mock-bar button[aria-pressed="true"] { border-color: var(--accent); }
+  .mock-bar .group { display: flex; gap: 4px; align-items: center; }
+
+  #finished { flex: 1; display: grid; place-content: center; text-align: center; }
+  .weave-mark { width: 92px; height: auto; margin: 0 auto 22px; display: block; overflow: visible; }
+  .phrase { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
+  .phrase:is([lang="en"], [lang="de"]) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }
+  .cleared { margin: 0 auto 20px; max-width: 360px; font-size: 12px; color: var(--tx-2); text-wrap: pretty; word-break: auto-phrase; }
+  .restart { justify-self: center; min-height: 30px; padding: 0 16px; font: inherit; color: var(--tx); background: var(--bg-2); border: 0; border-radius: 6px; }
+
+  /* ── 動き ─────────────────────────────
+     1. 布（黄色の四角）がすっと出る          0〜0.2 秒
+     2. 4本の線が左から1本ずつ織り込まれる    0.15〜0.8 秒
+     3. 房が中央から左右へ同時に下りる（少し弾む） 0.75〜1.3 秒（作者、2026-12-22）
+     4. 言葉が下から出る                      1.05〜1.4 秒
+     --pace で全体の速さを変える（1 = 約1.2秒。作者が選んだのは 1.75 = 約2.1秒） */
+  :root { --pace: 1.75; }
+  @media (prefers-reduced-motion: no-preference) {
+    .play .cloth   { animation: cloth-in calc(.2s * var(--pace)) ease-out both; }
+    .play .weft    { stroke-dasharray: 1; animation: weft-in calc(.3s * var(--pace)) cubic-bezier(.4, 0, .2, 1) both; animation-delay: calc((.15s + var(--i) * .12s) * var(--pace)); }
+    .play .tassel  { transform-box: fill-box; transform-origin: 50% 0; animation: tassel-in calc(.36s * var(--pace)) cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc((.75s + var(--d) * .07s) * var(--pace)); }
+    .play .after   { animation: after-in calc(.35s * var(--pace)) ease-out both; animation-delay: calc(1.1s * var(--pace)); }
+  }
+  @keyframes cloth-in  { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes weft-in   { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes tassel-in { from { opacity: 0; transform: translateY(-14px) scaleY(.6); } }
+  @keyframes after-in  { from { opacity: 0; transform: translateY(6px); } }
+</style>
+</head>
+<body>
+  <div class="mock-bar">
+    <b>終了画面の動き（見本）</b>
+    <button type="button" id="replay">もう一度</button>
+    <span class="group">速さ
+      <button type="button" data-pace="1">約1.2秒</button>
+      <button type="button" data-pace="1.5">約1.8秒</button>
+      <button type="button" data-pace="1.75" aria-pressed="true">約2.1秒</button>
+      <button type="button" data-pace="2">約2.4秒</button>
+    </span>
+    <span class="group">言葉
+      <button type="button" data-set="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set="en">English</button>
+      <button type="button" data-set="de">Deutsch</button>
+    </span>
+    <span class="group">設定
+      <button type="button" data-kept="no" aria-pressed="true">消した</button>
+      <button type="button" data-kept="yes">残した</button>
+    </span>
+    <span class="group">表示
+      <button type="button" data-theme-set="dark" aria-pressed="true">暗い</button>
+      <button type="button" data-theme-set="light">明るい</button>
+    </span>
+  </div>
+
+  <main id="finished" class="play">
+    <svg class="weave-mark" viewBox="121 56 270 400" aria-hidden="true">
+      <g transform="translate(256 262)" fill="none" stroke="#D0A215" stroke-linecap="round">
+        <path class="cloth" d="M-119 -189H119V-19H-119z" fill="#D0A215" stroke-width="14" stroke-linejoin="round"/>
+        <path class="weft" style="--i:0" pathLength="1" d="M-56 -158H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" style="--i:1" pathLength="1" d="M-94 -122H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" style="--i:2" pathLength="1" d="M-94 -86H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" style="--i:3" pathLength="1" d="M-94 -50H30" stroke="#100F0F" stroke-width="11"/>
+        <g class="tassel" style="--d:3"><path d="M-114-14V34" stroke-width="10"/><circle cx="-114" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-114 40Q-123 62 -123 115M-114 40Q-105 62 -105 115" stroke-width="9"/></g>
+        <g class="tassel" style="--d:2"><path d="M-76-14V34" stroke-width="10"/><circle cx="-76" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-76 40Q-85 62 -85 139M-76 40Q-67 62 -67 139" stroke-width="9"/></g>
+        <g class="tassel" style="--d:1"><path d="M-38-14V34" stroke-width="10"/><circle cx="-38" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-38 40Q-47 62 -47 162M-38 40Q-29 62 -29 162" stroke-width="9"/></g>
+        <g class="tassel" style="--d:0"><path d="M0-14V34" stroke-width="10"/><circle cx="0" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M0 40Q-9 62 -9 186M0 40Q9 62 9 186" stroke-width="9"/></g>
+        <g class="tassel" style="--d:1"><path d="M38-14V34" stroke-width="10"/><circle cx="38" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M38 40Q29 62 29 162M38 40Q47 62 47 162" stroke-width="9"/></g>
+        <g class="tassel" style="--d:2"><path d="M76-14V34" stroke-width="10"/><circle cx="76" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M76 40Q67 62 67 139M76 40Q85 62 85 139" stroke-width="9"/></g>
+        <g class="tassel" style="--d:3"><path d="M114-14V34" stroke-width="10"/><circle cx="114" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M114 40Q105 62 105 115M114 40Q123 62 123 115" stroke-width="9"/></g>
+      </g>
+    </svg>
+    <p class="phrase after" id="phrase" lang="ja">またね。</p>
+    <p class="cleared after" id="detail">原稿も画像もスタイルの設定も、全て消しました。</p>
+    <button class="restart after" id="restart" type="button">新しく始める</button>
+  </main>
+
+<script>
+  const stage = document.getElementById("finished");
+  const replay = () => { stage.classList.remove("play"); void stage.offsetWidth; stage.classList.add("play"); };
+  const press = (sel, btn) => document.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", b === btn));
+  document.getElementById("replay").onclick = replay;
+  document.querySelectorAll("[data-pace]").forEach(b => b.onclick = () => { document.documentElement.style.setProperty("--pace", b.dataset.pace); press("[data-pace]", b); replay(); });
+  const T = {
+    ja: { lang: "ja", phrase: "またね。",
+          no: "原稿も画像もスタイルの設定も、全て消しました。",
+          yes: "原稿も画像も全て消しました。",
+          restart: "新しく始める" },
+    en: { lang: "en", phrase: "See you.",
+          no: "Your manuscript, images and style settings are all cleared.",
+          yes: "Your manuscript and images are all cleared.",
+          restart: "Start again" },
+    de: { lang: "de", phrase: "Bis bald.",
+          no: "Manuskript, Bilder und Stileinstellungen sind vollständig gelöscht.",
+          yes: "Manuskript und Bilder sind vollständig gelöscht.",
+          restart: "Neu beginnen" } };
+  let set = "ja", kept = "no";
+  const render = () => { const t = T[set]; const $ = id => document.getElementById(id);
+    $("phrase").textContent = t.phrase; $("detail").textContent = t[kept]; $("restart").textContent = t.restart;
+    stage.lang = t.lang; ["phrase","detail"].forEach(id => $(id).lang = t.lang); replay(); };
+  document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => { set = b.dataset.set; press("[data-set]", b); render(); });
+  document.querySelectorAll("[data-kept]").forEach(b => b.onclick = () => { kept = b.dataset.kept; press("[data-kept]", b); render(); });
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.themeSet; press("[data-theme-set]", b); replay(); });
+</script>
+</body>
+</html>

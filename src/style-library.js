@@ -102,7 +102,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     editing = item;
     $("saved-style-title").textContent = t(item ? "renameStyle" : "saveStyle");
     $("saved-style-name").value = item?.name ?? "";
-    $("saved-style-author").value = item?.author ?? "";
+    $("saved-style-author").value = item?.author ?? current().imported?.author ?? "";
     $("saved-style-language").value = item?.language ?? current().language;
     editor.showModal();
   }
@@ -127,13 +127,14 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       $("saved-style-name").reportValidity();
       return;
     }
-    const { settings } = current();
+    const { settings, imported } = current();
     const style = {
       id: editing?.id ?? crypto.randomUUID(),
       name, author: $("saved-style-author").value.trim(),
       language: $("saved-style-language").value,
       paper: editing?.paper ?? settings.paper,
       settings: editing?.settings ?? { ...settings },
+      imported: editing ? editing.imported : imported,
     };
     data.styles = editing ? data.styles.map(item => item.id === editing.id ? style : item) : [...data.styles, style];
     editor.close();

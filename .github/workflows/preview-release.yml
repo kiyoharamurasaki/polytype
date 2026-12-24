@@ -1,0 +1,57 @@
+name: Publish v0.1.0 Preview
+
+on:
+  schedule:
+    - cron: '7 15 30 12 *' # December 31, 00:07 in Japan
+    - cron: '37 6 31 12 *' # Retry on December 31 at 15:37 in Japan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: publish-v0.1.0-preview
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the release date
+        id: date
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          today=$(TZ=Asia/Tokyo date +%F)
+          if [[ "$today" == 2026-12-31 || ( "$EVENT" == workflow_dispatch && "$today" > 2026-12-31 ) ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.date.outputs.publish == 'true'
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        if: steps.date.outputs.publish == 'true'
+        with:
+          node-version: '24'
+      - name: Commit, tag, and publish
+        if: steps.date.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v0.1.0
+          if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+            node tools/prepare-preview-release.mjs
+            node --test tests/
+            git add index.html README.md src/ulss/generate.js styles/wabun-binder.ulss
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Release Polytype v0.1.0 Preview'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$tag" -m 'Polytype v0.1.0 Preview'
+            git push --atomic origin HEAD:main "refs/tags/$tag"
+          fi
+          git merge-base --is-ancestor "$tag" HEAD
+          endpoint="repos/$GITHUB_REPOSITORY/pages/builds"
+          built=$(gh api "$endpoint/latest" --jq 'select(.status == "built") | .commit')
+          if [[ -z "$built" ]] || ! git merge-base --is-ancestor "$tag" "$built"; then
+            gh api --method POST "$endpoint"
+          fi

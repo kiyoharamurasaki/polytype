@@ -14,6 +14,9 @@
 | 注と罫線 | Footnotes and separator · Separator length · Separator thickness | Fußnoten und Trennlinie · Linienlänge · Linienstärke | Notes と rule だけでは意味が広い |
 | 印刷 | Print / Save as PDF · Specific pages · In the print dialog, choose “Save as PDF”. For double-sided printing, flip on the long edge. | Drucken / Als PDF speichern · Bestimmte Seiten · Wählen Sie im Druckdialog „Als PDF speichern“. Beim beidseitigen Druck an der langen Kante wenden. | ボタンと印刷画面で行う操作を具体的に示す |
 | 終了 | End session · Delete and finish · Your manuscript and images will be deleted from this browser. | Sitzung beenden · Löschen und beenden · Manuskript und Bilder werden aus diesem Browser gelöscht. | 何を消すかを明示する。現在の “Remove what this browser holds” は範囲が広すぎる |
+| 終了画面の題 | See you. | Bis bald. | 日本語は「またね。」 |
+| 終了画面（設定を残す） | Your manuscript and images are all cleared. | Manuskript und Bilder sind vollständig gelöscht. | 消したものだけを一行で表示 |
+| 終了画面（設定も消す） | Your manuscript, images and style settings are all cleared. | Manuskript, Bilder und Stileinstellungen sind vollständig gelöscht. | スタイルの設定も消した場合 |
 | About の導入 | Polytype is a browser-based typesetting tool. Lay out Markdown for print or PDF, or preview and edit Ulysses styles. | Polytype ist ein Satzwerkzeug für den Browser. Setzen Sie Markdown-Texte für Druck oder PDF und bearbeiten Sie Ulysses-Stile mit einer Druckvorschau. | 製品の二つの使い方を簡潔に示す |
 | About の使い方 | Open a manuscript or style. Choose a template or a saved style. Adjust the layout, then print or save a PDF. | Öffnen Sie ein Manuskript oder einen Stil. Wählen Sie eine Vorlage oder einen gespeicherten Stil. Passen Sie den Satz an und drucken Sie oder speichern Sie ein PDF. | スタイル保存の追加と「和文 Binder」1件への変更に合わせる |
 | About の Ulysses | Import a style from Ulysses | Einen Ulysses-Stil importieren | 見出しを短くそろえる。操作手順の .ulstyle と .ulss の区別は現行を推奨 |

@@ -73,7 +73,9 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
   await page.locator('[data-sample="ja"]').click();
+  await page.locator('#pages[aria-busy="true"]').waitFor({ state: "attached" });
   await page.locator("#pages .spread").first().waitFor({ timeout: 90000 });
+  assert.equal(await page.locator("#pages").getAttribute("aria-busy"), null);
   await page.locator("#pages blockquote").filter({ hasText: "ポジティブな行動" }).first().waitFor();
 
   const authorStyles = await page.locator("#pages .tb > p > strong").filter({ hasText: /^(オードリー・タン|E・グレン・ワイル)$/u })
@@ -94,6 +96,28 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   assert.ok(baseline.length > 300);
   assert.equal(await page.locator("#pages .footnote").evaluateAll(notes =>
     notes.filter(note => note.scrollWidth > note.clientWidth + 1).length), 0);
+  const originalAnchor = await page.evaluate(async () => {
+    const { pageAnchor } = await import("/src/preview/anchor.js");
+    const view = document.getElementById("view");
+    const sheet = [...document.querySelectorAll("#pages .spread > .page:first-child")].find(page =>
+      Number(page.dataset.pageNumber) > 120 &&
+      page.querySelector(".tb > :first-child")?.matches("p:not(.paragraph-continuation)"));
+    view.scrollTop += sheet.getBoundingClientRect().top - view.getBoundingClientRect().top - 18;
+    await new Promise(requestAnimationFrame);
+    return pageAnchor(sheet, view);
+  });
+  const oldCount = await page.locator("#page-count").textContent();
+  await page.locator("#setting-mt").fill("28");
+  await page.locator("#setting-mt").blur();
+  await page.locator("#pages[data-provisional]").waitFor({ state: "attached" });
+  assert.equal(await page.locator("#pages .page[inert]").count(), 2);
+  assert.equal(await page.locator("#print-button").isDisabled(), true);
+  assert.equal(await page.locator("#page-count").textContent(), oldCount);
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await page.locator("#pages .page[inert]").count(), 0);
+  const anchoredTop = await page.locator('#pages .tb > [data-source-block="' + originalAnchor.block + '"]').first().evaluate(
+    element => element.getBoundingClientRect().top - document.getElementById("view").getBoundingClientRect().top);
+  assert.ok(Math.abs(anchoredTop - originalAnchor.y) <= 2, `reading position ${originalAnchor.y} → ${anchoredTop}`);
   for (const factor of [.39, .58]) {
     await page.evaluate(target => {
       const wrap = document.getElementById("preview-wrap");
@@ -280,7 +304,9 @@ test("用紙を押すと原文の小窓が開き、同じページを広い窓�
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
   const first = "# 第一頁\n\n最初の紙面です。";
   const second = "# 第二頁\n\n**原稿の記号**はそのまま見えます。[^note]\n\n[^note]: 注の本文です。";
-  await page.locator("#file-input").setInputFiles({ name: "原文の確認.md", mimeType: "text/markdown", buffer: Buffer.from(first + "\n\n" + second) });
+  const third = "# 第三頁\n\n向かい側の紙面です。";
+  await page.locator("#file-input").setInputFiles({ name: "原文の確認.md", mimeType: "text/markdown",
+    buffer: Buffer.from([first, second, third].join("\n\n")) });
   const secondHeading = page.locator("#pages").getByRole("heading", { name: "第二頁", exact: true });
   await secondHeading.waitFor();
   const peek = page.locator(".page-source-peek");
@@ -288,11 +314,16 @@ test("用紙を押すと原文の小窓が開き、同じページを広い窓�
   await peek.waitFor();
   assert.equal(await peek.locator("pre").textContent(), second);
   assert.equal(await peek.locator("pre strong").count(), 0);
-  assert.ok(await peek.evaluate(popover => {
+  const position = await peek.evaluate(popover => {
     const bounds = popover.getBoundingClientRect();
-    return bounds.width <= 320 && bounds.height <= innerHeight * .4 && bounds.left >= 0 && bounds.right <= innerWidth &&
-      bounds.top >= 0 && bounds.bottom <= innerHeight;
-  }));
+    const view = document.getElementById("view").getBoundingClientRect();
+    const facing = document.querySelector('#pages [data-page-number="3"]').getBoundingClientRect();
+    return { bounds: bounds.toJSON(), view: view.toJSON(), facing: facing.toJSON(), maxHeight: innerHeight * .4 };
+  });
+  const { bounds, view: viewport, maxHeight } = position;
+  assert.ok(bounds.width <= 320 && bounds.height <= maxHeight && bounds.left >= viewport.left && bounds.right <= viewport.right &&
+    bounds.top >= viewport.top && bounds.bottom <= viewport.bottom, JSON.stringify(position));
+  assert.ok(bounds.left >= position.facing.left - 1 && bounds.right <= position.facing.right + 1, JSON.stringify(position));
   await page.keyboard.press("Escape");
   assert.equal(await peek.isVisible(), false);
   await secondHeading.click();
@@ -309,6 +340,37 @@ test("用紙を押すと原文の小窓が開き、同じページを広い窓�
   await visibleHeading.click();
   await peek.waitFor();
   assert.ok(await peek.evaluate(element => element.getBoundingClientRect().right <= innerWidth));
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const view = page.locator("#view");
+  await view.click({ position: { x: 10, y: 10 } });
+  await page.keyboard.press("Meta+1");
+  assert.equal(await page.locator("#zoom-value").textContent(), "100%");
+  await page.keyboard.press("Meta+=");
+  assert.equal(await page.locator("#zoom-value").textContent(), "125%");
+  await view.evaluate(view => view.scrollTo(0, 0));
+  const box = await view.boundingBox();
+  for (const key of ["Space", "Shift"]) {
+    const before = await view.evaluate(view => [view.scrollLeft, view.scrollTop]);
+    await page.keyboard.down(key);
+    assert.equal(await view.evaluate(view => getComputedStyle(view).cursor), "grab");
+    await page.mouse.move(box.x + 240, box.y + 250);
+    await page.mouse.down();
+    assert.equal(await view.evaluate(view => getComputedStyle(view).cursor), "grabbing");
+    await page.mouse.move(box.x + 160, box.y + 170);
+    await page.mouse.up();
+    await page.keyboard.up(key);
+    const after = await view.evaluate(view => [view.scrollLeft, view.scrollTop]);
+    assert.ok(after.every((position, i) => position > before[i]));
+    assert.equal(await peek.isVisible(), false);
+  }
+  await page.locator("#setting-mt").focus();
+  const zoom = await page.locator("#zoom-value").textContent();
+  await page.keyboard.press("Meta+0");
+  assert.equal(await page.locator("#zoom-value").textContent(), zoom);
+  await page.locator("#setting-mt").blur();
+  await page.keyboard.press("Meta+0");
+  assert.equal(await page.locator("#zoom-real").getAttribute("aria-pressed"), "true");
 });
 
 test("短いページでも脚注の線の上を指定した間隔にできる", async t => {
@@ -808,6 +870,13 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
     "ここへ" + paragraph.slice(95).join(""));
   assert.ok(split.every(page => !page.overflow));
   assert.ok(split.slice(1).every(page => !/^[、。]/u.test(page.start)));
+  assert.ok(await page.locator(".tb, .fn").evaluateAll(areas => areas.every(area => getComputedStyle(area).lineBreak === "strict")));
+  assert.deepEqual(await page.evaluate(async () => {
+    const { splitToFit } = await import("/src/preview/split.js");
+    const p = document.createElement("p");
+    p.textContent = "甲「乙丙";
+    return splitToFit(p, part => part.textContent.length <= 2).map(part => part.textContent);
+  }), ["甲", "「乙丙"]);
   const plain = await render(paragraph.join(""));
   assert.ok(plain.length > 1);
   assert.deepEqual(plain.map(sheet => sheet.source), plain.map(sheet => sheet.paragraphs.join("")));
@@ -913,7 +982,8 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   });
   await page.goto(origin + "/index.html");
   await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
-  assert.equal(await page.locator("#welcome h1").textContent(), "Polytype.");
+  const previewLabel = await page.locator("#welcome .preview-label").isVisible();
+  assert.equal(await page.locator("#welcome h1").innerText(), previewLabel ? "Polytype.Preview" : "Polytype.");
   assert.equal(await page.locator("#workbench").isVisible(), false);
   await page.locator("#theme-button").click();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
@@ -1049,7 +1119,11 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#document-name").click();
   await page.locator("#mobile-finish").click();
   await page.getByRole("button", { name: "消して終了", exact: true }).click();
-  await page.getByRole("heading", { name: "このブラウザから消しました", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "またね。", exact: true }).waitFor();
+  assert.equal(await page.locator("#finished-details").textContent(), "原稿も画像も全て消しました。");
+  assert.equal(await page.locator("#finished .finish-mark > g > g").count(), 7);
+  assert.equal(await page.locator('#finished .finish-mark path[pathLength="1"]').count(), 4);
+  assert.equal(await page.locator("#finished .finish-mark path").first().evaluate(path => getComputedStyle(path).animationName), "finish-cloth");
   await page.locator("#restart").click();
   await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
   await page.reload();
@@ -1057,11 +1131,23 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
 
   const folder = await mkdtemp(path.join(tmpdir(), "polytype-style-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
-  await writeFile(path.join(folder, "Style.ulss"), exported);
+  const extraRules = "\ndocument-settings { column-count: 2 }\ndefaults { ligatures: all }\n" +
+    'area-header:right-page { content: "%heading-1" }\n';
+  await writeFile(path.join(folder, "Style.ulss"), exported + extraRules);
   await writeFile(path.join(folder, "Info.plist"), '<?xml version="1.0"?><plist><dict><key>styleSheet</key><string>Style.ulss</string></dict></plist>');
   execFileSync("zip", ["-q", "確認.ulstyle", "Style.ulss", "Info.plist"], { cwd: folder });
   await page.locator("#file-input").setInputFiles(path.join(folder, "確認.ulstyle"));
   await page.locator("#pages").getByRole("heading", { name: "組版チェック用サンプル", exact: true }).waitFor();
+  await page.reload();
+  await page.locator("#pages").getByRole("heading", { name: "組版チェック用サンプル", exact: true }).waitFor();
+  await page.locator("#setting-mt").fill("31");
+  await page.locator("#setting-mt").blur();
+  await chooseExport(page, "export-style");
+  const reexport = page.waitForEvent("download");
+  await page.getByRole("button", { name: "書き出す", exact: true }).click();
+  const updatedStyle = await readFile(await (await reexport).path(), "utf8");
+  assert.ok(updatedStyle.includes(extraRules));
+  assert.match(updatedStyle, /page-inset-top: 31mm\s*\}\s*$/u);
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English" }).click();
   await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
@@ -1133,6 +1219,14 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("zurückkehren"));
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#document-name").click();
+  await page.locator("#mobile-finish").click();
+  await page.locator("#clear-style").check();
+  await page.locator('#finish-form [data-text="deleteFinish"]').click();
+  await page.getByRole("heading", { name: "Bis bald.", exact: true }).waitFor();
+  assert.equal(await page.locator("#finished-details").textContent(), "Manuskript, Bilder und Stileinstellungen sind vollständig gelöscht.");
+  assert.equal(await page.locator("#finished .finish-mark path").first().evaluate(path => getComputedStyle(path).animationName), "none");
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(disallowed, []);
 });

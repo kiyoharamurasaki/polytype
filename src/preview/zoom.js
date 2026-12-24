@@ -49,5 +49,5 @@ export function createZoom(view, wrap, pages, output, dimensions, navigator, mod
     set(level === "full" ? 1 : "full", event.clientX - bounds.left, event.clientY - bounds.top);
   });
   new ResizeObserver(apply).observe(view);
-  return { apply, fit: () => set("width"), full: () => set("full"), factor: delta => set(scale() * delta) };
+  return { apply, fit: () => set("width"), full: () => set("full"), actual: () => set(1), factor: delta => set(scale() * delta) };
 }

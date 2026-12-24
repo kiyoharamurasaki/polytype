@@ -38,6 +38,8 @@ const state = {
   styleName: typeof previous.styleName === "string" ? previous.styleName : "",
   styleId: typeof previous.styleId === "string" ? previous.styleId : "",
   styleBaseline: previous.styleName ? restoreSettings(previous.styleBaseline ?? previous.settings) : null,
+  importedStyle: typeof previous.importedStyle?.source === "string" && previous.importedStyle.baseline
+    ? previous.importedStyle : null,
   manuscript: typeof previous.manuscript?.source === "string" ? previous.manuscript : null,
   guides: previous.guides !== false,
   side: previous.side !== false,
@@ -54,6 +56,7 @@ let images = new Map();
 let parsed;
 let active = false;
 let frame = 0;
+let busyTimer;
 let loadRevision = 0;
 let showRevision = 0;
 let filePurpose = "any";
@@ -62,6 +65,7 @@ let openPromise;
 let statusTimer;
 let sendingToKindle = false;
 let peekSheet;
+let peekScroll;
 const undoStyles = [];
 const redoStyles = [];
 
@@ -77,7 +81,7 @@ const workbench = createWorkbench({
 }, mobile, t, (count, frontCount) => withCover(q().totalPages(count), frontCount));
 const library = createStyleLibrary({
   t, language: () => state.language,
-  current: () => ({ settings: state.settings, language: state.manuscript?.lang ?? state.language }),
+  current: () => ({ settings: state.settings, imported: state.importedStyle, language: state.manuscript?.lang ?? state.language }),
   select: applyStyle,
   renamed(style) {
     if (state.styleId === style.id) state.styleName = style.name;
@@ -89,6 +93,7 @@ const library = createStyleLibrary({
       state.styleId = "";
       state.styleName = "";
       state.styleBaseline = null;
+      state.importedStyle = null;
     }
     remember();
     drawTemplates();
@@ -125,9 +130,6 @@ function withCover(label, frontCount) {
 
 function translateUI() {
   showHeader(state.language, state.theme);
-  for (const meta of document.querySelectorAll('meta[name="description"], meta[property="og:description"]')) {
-    meta.content = t("siteDescription");
-  }
   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
   document.querySelectorAll("[data-label]").forEach(e => {
@@ -191,26 +193,27 @@ function describeDocument() {
 function updatePreview(reset = false) {
   if (!state.manuscript || !active) return;
   closeSourcePeek();
-  if (reset || !parsed) {
-    const { source, original, mode } = state.manuscript;
-    let sourceExcerpt;
-    if (mode === "ulysses" && source !== original && typeof original === "string") {
-      const sourceLines = [];
-      if (normalizeManuscript(original, { sourceLines }).text === source) {
-        sourceExcerpt = ([start, end]) => sourceLines.slice(start, end).join("\n");
-      }
-    }
-    parsed = manuscriptBook
-      ? parsePlurality(manuscriptBook, translate(state.manuscript.lang, "bookSource"))
-      : parseMarkdown(source, { mode, sourceExcerpt });
-    describeDocument();
-  }
   cancelAnimationFrame(frame);
+  workbench.cancel();
   const version = ++showRevision;
   for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = true;
+  busyTimer ??= setTimeout(() => $("pages").setAttribute("aria-busy", "true"), 120);
+  if (reset) parsed = null;
   frame = requestAnimationFrame(async () => {
     try {
       const source = state.manuscript;
+      if (!parsed) {
+        let sourceExcerpt;
+        if (source.mode === "ulysses" && source.source !== source.original && typeof source.original === "string") {
+          const lines = [];
+          if (normalizeManuscript(source.original, { sourceLines: lines }).text === source.source) {
+            sourceExcerpt = ([start, end]) => lines.slice(start, end).join("\n");
+          }
+        }
+        parsed = manuscriptBook ? parsePlurality(manuscriptBook, translate(source.lang, "bookSource"))
+          : parseMarkdown(source.source, { mode: source.mode, sourceExcerpt });
+        describeDocument();
+      }
       const cover = source.cover && (manuscriptBook
         ? { title: "Plurality", author: translate(source.lang, "pluralityAuthors") }
         : coverInformation(parsed.blocks, source.name, document));
@@ -222,9 +225,20 @@ function updatePreview(reset = false) {
         if ($("source-dialog").open) showPageSource();
       }
     } catch {
-      if (version === showRevision && active) message("renderError", true);
+      if (version === showRevision && active) {
+        workbench.cancel();
+        message("renderError", true);
+      }
+    } finally {
+      if (version === showRevision) finishPreview();
     }
   });
+}
+
+function finishPreview() {
+  clearTimeout(busyTimer);
+  busyTimer = undefined;
+  $("pages").removeAttribute("aria-busy");
 }
 
 function showImageAttention(missing) {
@@ -233,8 +247,8 @@ function showImageAttention(missing) {
 }
 
 function styleSnapshot() {
-  const { settings, template, styleId, styleName, styleBaseline, kindlePrevious } = state;
-  return { settings, template, styleId, styleName, styleBaseline, kindlePrevious };
+  const { settings, template, styleId, styleName, styleBaseline, importedStyle, kindlePrevious } = state;
+  return { settings, template, styleId, styleName, styleBaseline, importedStyle, kindlePrevious };
 }
 
 function paperLayout(settings) {
@@ -252,6 +266,7 @@ function recordStyleChange(before) {
   const sameValues = (left, right) => left === right || (left && right &&
     Object.keys(defaults).every(key => left[key] === right[key]));
   if (before.template === state.template && before.styleId === state.styleId && before.styleName === state.styleName &&
+      before.importedStyle === state.importedStyle &&
       sameValues(before.styleBaseline, state.styleBaseline) && sameValues(before.settings, state.settings)) return;
   undoStyles.push(before);
   redoStyles.length = 0;
@@ -573,6 +588,7 @@ function applyStyle(style) {
   state.styleId = builtIn ? "" : style.id;
   state.styleName = state.styleId ? style.name : "";
   state.styleBaseline = state.styleId ? { ...style.settings } : null;
+  state.importedStyle = style.imported ?? null;
   recordStyleChange(before);
   $("templates").open = false;
   drawControls();
@@ -656,7 +672,7 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
     /^\s*(?:(?:\/\/[^\r\n]*|\$[^=\r\n]+=[^\r\n]*)\s*)*(?:document-settings|defaults|heading-all|heading-[1-6]|paragraph|area-footnotes)[ \t]*\{/u.test(text);
   if (purpose === "style" || /\.ulss$/iu.test(name) || (purpose === "any" && looksLikeStyle)) {
     const imported = parseULSS(text, state.settings);
-    if (!imported.count) { message("styleError", true); return; }
+    if (!imported.valid) { message("styleError", true); return; }
     let documentToOpen = null;
     if (!state.manuscript) {
       const language = state.language;
@@ -668,6 +684,7 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
     adoptSettings(imported.settings);
     state.styleId = "";
     state.styleBaseline = { ...imported.settings };
+    state.importedStyle = { source: text, baseline: imported.settings, author: imported.author };
     state.styleName = imported.name || name?.replace(/\.ulss$/iu, "") || t("createdStyle");
     recordStyleChange(before);
     drawControls();
@@ -770,6 +787,7 @@ function closeDocument() {
   ++showRevision;
   ++loadRevision;
   cancelAnimationFrame(frame);
+  finishPreview();
   active = false;
   closeSourcePeek();
   if ($("source-dialog").open) $("source-dialog").close();
@@ -915,24 +933,32 @@ function showSourcePeek(sheet) {
   $("page-source-peek-title").textContent = sourcePageLabel(sheet);
   text.lang = state.manuscript.lang;
   text.textContent = workbench.sourceFor(sheet) || t("noPageSource");
+  const view = $("view");
+  const viewport = view.getBoundingClientRect();
+  const gap = 8;
+  const minLeft = viewport.left + view.clientLeft + gap;
+  const rightEdge = viewport.left + view.clientLeft + view.clientWidth - gap;
+  peek.style.setProperty("--peek-max-width", Math.max(0, rightEdge - minLeft) + "px");
   if (!peek.matches(":popover-open")) peek.showPopover();
   peek.scrollTop = 0;
-
   const bounds = sheet.getBoundingClientRect();
   const { width, height } = peek.getBoundingClientRect();
-  const { clientWidth, clientHeight } = document.documentElement;
-  const gap = 8;
+  const maxLeft = Math.max(minLeft, rightEdge - width);
   const right = bounds.right + gap;
   const left = bounds.left - width - gap;
-  const maxLeft = clientWidth - width - gap;
-  const x = right <= maxLeft ? right : left >= gap ? left : maxLeft;
-  peek.style.setProperty("--peek-left", Math.max(gap, x) + "px");
-  peek.style.setProperty("--peek-top", Math.max(gap, Math.min(bounds.top, clientHeight - height - gap)) + "px");
+  const other = (sheet.nextElementSibling ?? sheet.previousElementSibling)?.getBoundingClientRect();
+  const facingPage = other && other.right > minLeft && other.left < rightEdge
+    ? (other.left > bounds.left ? other.left : other.right - width) : bounds.right - width;
+  const x = right <= maxLeft ? right : left >= minLeft ? left : facingPage;
+  peek.style.setProperty("--peek-left", Math.min(maxLeft, Math.max(minLeft, x)) + "px");
+  peek.style.setProperty("--peek-top", Math.max(viewport.top + gap, Math.min(bounds.top, viewport.bottom - height - gap)) + "px");
+  peekScroll = [view.scrollLeft, view.scrollTop];
 }
 
 function closeSourcePeek() {
   $("page-source-peek").hidePopover();
   peekSheet = undefined;
+  peekScroll = undefined;
 }
 
 function showPageSource(step = 0, from = workbench.currentSheet()) {
@@ -958,7 +984,9 @@ $("page-source-peek-open").addEventListener("click", () => {
   showPageSource(0, peekSheet);
   openDialog("source-dialog");
 });
-$("view").addEventListener("scroll", closeSourcePeek, { passive: true });
+$("view").addEventListener("scroll", ({ currentTarget }) => {
+  if (peekScroll && (currentTarget.scrollLeft !== peekScroll[0] || currentTarget.scrollTop !== peekScroll[1])) closeSourcePeek();
+}, { passive: true });
 window.addEventListener("resize", closeSourcePeek);
 $("source-previous").addEventListener("click", () => showPageSource(-1));
 $("source-next").addEventListener("click", () => showPageSource(1));
@@ -1032,7 +1060,7 @@ document.addEventListener("keydown", event => {
   if (snapshot.styleId) {
     const style = library.get(snapshot.styleId);
     if (style) snapshot.styleName = style.name;
-    else Object.assign(snapshot, { styleId: "", styleName: "", styleBaseline: null });
+    else Object.assign(snapshot, { styleId: "", styleName: "", styleBaseline: null, importedStyle: null });
   }
   Object.assign(state, snapshot);
   drawControls();
@@ -1077,7 +1105,7 @@ $("zoom-out").addEventListener("click", () => workbench.zoom.factor(.8));
 
 function openExport() {
   $("style-name").value = state.styleName || t(presets[state.template].name);
-  $("style-author").value = library.get(state.styleId)?.author ?? "";
+  $("style-author").value = library.get(state.styleId)?.author ?? state.importedStyle?.author ?? "";
   $("export-filename").value = exportFilename();
   openDialog("outsec");
 }
@@ -1086,7 +1114,7 @@ $("style-name").addEventListener("input", () => { $("export-filename").value = e
 $("export-form").addEventListener("submit", event => {
   event.preventDefault();
   const name = $("style-name").value;
-  downloadStyle(exportFilename(), generateULSS(state.settings, { name, author: $("style-author").value }));
+  downloadStyle(exportFilename(), generateULSS(state.settings, { name, author: $("style-author").value, imported: state.importedStyle }));
   $("outsec").close();
 });
 function syncPrintDialog() {
@@ -1171,13 +1199,16 @@ $("finish-form").addEventListener("submit", async event => {
     state.styleId = "";
     state.styleName = "";
     state.styleBaseline = null;
+    state.importedStyle = null;
     drawControls();
     drawTemplateName();
   }
   const saved = saveSession(state);
   const cleared = await clearImages();
   if (!saved || !cleared) { message("saveError", true); return; }
-  $("finished-details").textContent = t(clearStyle ? "clearedStyle" : "keptStyle");
+  const detailKey = clearStyle ? "clearedStyle" : "keptStyle";
+  $("finished-details").dataset.text = detailKey;
+  $("finished-details").textContent = t(detailKey);
   $("finished").hidden = false;
   visibleScreen();
   $("restart").focus();

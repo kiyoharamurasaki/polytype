@@ -1,17 +1,76 @@
 import { headingLevels, paperSizes, restoreSettings } from "../settings.js";
+import { propertyMap } from "./parse.js";
 
 const metadataText = value => String(value ?? "").replace(/[\r\n\u2028\u2029]/gu, " ").trim();
 const block = (selector, properties) => selector + " {\n" +
   Object.entries(properties).map(([name, value]) => "  " + name + ": " + value).join("\n") + "\n}";
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
+const generator = "Polytype 0.1";
+const metadataSettings = ["paper", "unit", "binding", "weight"];
 
-export function generateULSS(input, { name = "", author = "" } = {}) {
+function importedULSS(s, { source, baseline }, name, author) {
+  const changed = key => s[key] !== baseline[key];
+  const rules = new Map();
+  function set(selector, property, value) {
+    if (!rules.has(selector)) rules.set(selector, {});
+    rules.get(selector)[property] = value;
+  }
+  for (const [selector, properties] of Object.entries(propertyMap)) {
+    for (const [key, [property, unit = ""]] of Object.entries(properties)) {
+      if (!changed(key) || key === "blue") continue;
+      const value = key === "font" ? JSON.stringify(s.font) : key === "qa" && s.qa === "inherit" ? "auto" : s[key] + unit;
+      set(selector, property, value);
+    }
+  }
+  for (const level of headingLevels) {
+    const selector = "heading-" + level;
+    if (changed("h" + level)) set(selector, "font-size", s["h" + level] + "pt");
+    if (changed("h" + level + "t")) set(selector, "margin-top", s["h" + level + "t"] + "pt");
+    if (changed("hc" + level)) set(selector, "font-color", s["hc" + level]);
+  }
+  if (changed("weight")) set("defaults", "font-weight", Number(s.weight) >= 600 ? "bold" : "normal");
+  if (changed("paper")) {
+    const [width, height] = paperSizes[s.paper];
+    set("document-settings", "page-width", width + "mm");
+    set("document-settings", "page-height", height + "mm");
+  }
+  if (changed("em") || changed("ec")) {
+    const emphasis = rules.get("inline-emphasis") ?? {};
+    if (changed("em")) {
+      emphasis["font-weight"] = s.em === "bold" ? "bold" : "normal";
+      emphasis["font-slant"] = s.em === "italic" ? "italic" : "normal";
+    }
+    for (const [property, value] of Object.entries(emphasis)) {
+      set("inline-emphasis", property, value);
+      set("inline-citation", property, value);
+    }
+  }
+  if (changed("blue")) {
+    for (const selector of ["inline-link", "block-quote inline-link", "block-code", "inline-code"]) {
+      set(selector, "font-color", s.blue);
+    }
+  }
+  const newline = source.includes("\r\n") ? "\r\n" : "\n";
+  const metadata = new Map([["name", name], ["author", author], ["generator", generator],
+    ...metadataSettings.filter(changed).map(key => ["polytype-" + key, s[key]])]);
+  const header = [...metadata].filter(([, value]) => value).map(([key, value]) => "// @" + key + " " + value);
+  const original = source.replace(/^\uFEFF/u, "").replace(/^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu,
+    (line, key) => metadata.has(key) ? "" : line);
+  // Ulysses applies later declarations last. Keep original rules, including variables and mixins,
+  // and append overrides for the settings the author actually edited.
+  const overrides = [...rules].map(([selector, properties]) => block(selector, properties).replaceAll("\n", newline));
+  return header.join(newline) + newline + newline + original +
+    (overrides.length ? newline + newline + overrides.join(newline + newline) + newline : "");
+}
+
+export function generateULSS(input, { name = "", author = "", imported } = {}) {
   const s = restoreSettings(input);
+  if (imported) return importedULSS(s, imported, metadataText(name) || "Polytype", metadataText(author));
   const lines = [
     "// @name " + (metadataText(name) || "Polytype"),
     ...(metadataText(author) ? ["// @author " + metadataText(author)] : []),
-    "// @generator Polytype 0.1",
-    ...["paper", "unit", "binding", "weight"].map(key => "// @polytype-" + key + " " + s[key]),
+    "// @generator " + generator,
+    ...metadataSettings.map(key => "// @polytype-" + key + " " + s[key]),
     block("document-settings", {
       ...(s.paper === "Kindle" && {
         "page-width": paperSizes.Kindle[0] + "mm", "page-height": paperSizes.Kindle[1] + "mm",

@@ -15,7 +15,7 @@ function numeric(raw, target, size) {
   return Number.isFinite(converted) ? Number(converted.toFixed(6)) : undefined;
 }
 
-const propertyMap = {
+export const propertyMap = {
   "document-settings": { mt: ["page-inset-top", "mm"], mb: ["page-inset-bottom", "mm"], mi: ["page-inset-inner", "mm"], mo: ["page-inset-outer", "mm"], ts: ["two-sided"] },
   defaults: { font: ["font-family"], size: ["font-size", "pt"], lh: ["line-height", "%"], align: ["text-alignment"], hyph: ["hyphenation"], tc: ["font-color"] },
   paragraph: { indent: ["first-line-indent", "em"] },
@@ -63,6 +63,7 @@ export function parseULSS(source, current) {
       let value = raw(selector, property);
       if (key === "h1a") value ??= raw("heading-all", property);
       if (key === "blue") value ??= resolve(variables.get("cool-blue"));
+      if (key === "qa" && value === "auto") value = "inherit";
       if (key === "font" && value) {
         if (value.startsWith('"')) {
           try { value = JSON.parse(value); } catch { value = undefined; }
@@ -88,6 +89,8 @@ export function parseULSS(source, current) {
   for (const [, key, value] of source.matchAll(/^\/\/\s*@polytype-(paper|unit|binding|weight)[ \t]+([^\r\n]+)$/gmu)) {
     set(key, value.trim());
   }
-  const name = /^\/\/\s*@name\s+(.+)$/mu.exec(source)?.[1]?.trim();
-  return { settings, count: found.size, name };
+  const name = /^\/\/[ \t]*@name[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
+  const author = /^\/\/[ \t]*@author[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
+  const valid = found.size > 0 || /^[ \t]*[@\w][^{}\r\n]*\{[^{}]*\b[\w-]+[ \t]*:[ \t]*\S[^{}]*\}/mu.test(cleaned);
+  return { settings, count: found.size, name, author, valid };
 }

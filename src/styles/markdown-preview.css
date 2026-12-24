@@ -70,6 +70,8 @@
   text-align: var(--body-align, justify);
 }
 
+.markdown-page :is(.tb, .fn):lang(ja) { line-break: strict; }
+
 /* The note gap is measured from the end of the body, even on a short page. */
 .markdown-page .ta:has(> .fn:not(:empty)) > .tb { flex: 0 1 auto; }
 

@@ -1,7 +1,9 @@
-import { paginateMarkdown, clearMarkdownPages } from "./paginate.js";
+import { paginateMarkdown, cancelMarkdownRender, clearMarkdownPages } from "./paginate.js";
+import { pageAnchor, restorePageAnchor } from "./anchor.js";
 import { createCoverSheets, fitCoverText } from "./cover.js";
 import { pageMarkdown } from "./page-source.js";
 import { createZoom } from "./zoom.js";
+import { bindPaperNavigation } from "./pan.js";
 import { headingColors, headingLevels, paperSizes } from "../settings.js";
 
 const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "pna", "pnb"]);
@@ -75,6 +77,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   let contents = [];
   let currentHeading;
   let clickedHeadingAt;
+  let provisional;
 
   function highlight(entry) {
     if (currentHeading === entry) return;
@@ -149,6 +152,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     height: settings ? paperSizes[settings.paper][1] : 0,
     spread: !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1,
   }), track, zoomModes);
+  const resetPaperNavigation = bindPaperNavigation(view, zoom);
 
   function go(index) {
     const spread = spreads[index];
@@ -184,14 +188,14 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   }
 
   function showHeading(heading) {
+    if (provisional && !root.contains(heading)) discardProvisional();
     showSheet(heading.closest(".page"));
     view.scrollTop += heading.getBoundingClientRect().top - view.getBoundingClientRect().top;
     selectedAt = view.scrollTop;
   }
 
-  function arrange(showCover = false) {
+  function arrange(showCover = false, sheet = currentSheet(), readingPosition) {
     if (!settings) return;
-    const anchor = currentSheet();
     const sheets = [...frontSheets, ...pages];
     spreads = [];
     for (let index = 0; index < sheets.length;) {
@@ -210,19 +214,71 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       });
       index += size;
     }
-    const offset = showCover || !anchor ? 0 : sheets.findIndex(sheet => anchor.dataset.pageNumber
-      ? sheet.dataset.pageNumber === anchor.dataset.pageNumber
-      : sheet.dataset.front === anchor.dataset.front);
+    const anchoredPage = readingPosition && sheets.findLast(page => {
+      const fragments = [...page.querySelectorAll('.tb > [data-source-block="' + readingPosition.block + '"]')];
+      return fragments.some(element => Number(element.dataset.fragmentStart ?? 0) <= readingPosition.offset);
+    });
+    const offset = showCover ? 0 : anchoredPage ? sheets.indexOf(anchoredPage) : sheet ? sheets.findIndex(page => sheet.dataset.pageNumber
+      ? page.dataset.pageNumber === sheet.dataset.pageNumber
+      : page.dataset.front === sheet.dataset.front) : 0;
     root.replaceChildren(...spreads.map(item => item.node));
     const target = Math.max(0, spreads.findLastIndex(item => item.start <= offset));
     active = target;
     updateContents();
     if (!mobile.matches) zoom.apply();
     go(target);
-    if (anchor && sheets[offset]) {
+    if (readingPosition && !showCover) restorePageAnchor(root, view, readingPosition);
+    if (sheet && sheets[offset]) {
       selectedSheet = sheets[offset];
       selectedAt = view.scrollTop;
     }
+  }
+
+  function discardProvisional(restore = true) {
+    if (!provisional) return;
+    if (restore) {
+      for (const [before, after] of provisional.sheets) after.replaceWith(before);
+      settings = layout?.settings ?? settings;
+      zoom.apply();
+    }
+    provisional = undefined;
+    root.removeAttribute("data-provisional");
+    count.removeAttribute("data-provisional");
+    pageButtons.removeAttribute("data-provisional");
+  }
+
+  function showProvisional(sheets, anchor, newSettings) {
+    const visible = pageAnchor(currentSheet(), view);
+    if (visible?.page !== anchor.page || visible.block !== anchor.block) return false;
+    const previousNumbers = new Map([...root.querySelectorAll(".printed-toc-entry")]
+      .map(entry => [entry.getAttribute("href"), entry.lastElementChild.textContent]));
+    const pairs = sheets.flatMap((sheet, index) => {
+      const number = anchor.page + index;
+      const before = pages[number - 1];
+      if (!before?.isConnected) return [];
+      typography(sheet, newSettings);
+      sheet.inert = true;
+      for (const entry of sheet.querySelectorAll(".printed-toc-entry")) {
+        entry.lastElementChild.textContent = previousNumbers.get(entry.getAttribute("href")) ?? "";
+      }
+      addPageFurniture(sheet, number, { ...newSettings, paper: layout.settings.paper });
+      before.replaceWith(sheet);
+      return [[before, sheet]];
+    });
+    if (!pairs.length) return false;
+    root.dataset.provisional = "";
+    count.dataset.provisional = "";
+    pageButtons.dataset.provisional = "";
+    zoom.apply();
+    restorePageAnchor(root, view, visible);
+    provisional = { sheets: pairs, anchor: visible, scrollTop: view.scrollTop };
+    return true;
+  }
+
+  function cancel() {
+    revision++;
+    cancelMarkdownRender(root);
+    discardProvisional();
   }
 
   function updateContents() {
@@ -285,8 +341,11 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     },
     zoom, navigation, updateContents,
     guides: enabled => root.toggleAttribute("data-guides", enabled),
+    cancel,
     clear() {
-      revision++; pages = []; frontSheets = []; spreads = []; active = 0;
+      cancel();
+      resetPaperNavigation();
+      pages = []; frontSheets = []; spreads = []; active = 0;
       selectedSheet = selectedAt = renderedManuscript = coverSource = undefined;
       layout = undefined;
       clearMarkdownPages(root);
@@ -296,38 +355,48 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     async render(manuscript, newSettings, images, language, front, contentsTitle) {
       const version = ++revision;
       settings = newSettings;
-      root.lang = language;
-      typography(root, newSettings);
       const coverKey = JSON.stringify(front);
       if (layout && renderedManuscript === manuscript && layout.images === images &&
           layout.language === language && layout.coverKey === coverKey && layout.contentsTitle === contentsTitle &&
           Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
+        typography(root, newSettings);
         if (newSettings.pna !== layout.settings.pna) {
           for (const number of root.querySelectorAll(".pn")) number.style.textAlign = newSettings.pna;
         }
         layout.settings = newSettings;
         return;
       }
-      layout = undefined;
       const [width, height] = paperSizes[newSettings.paper];
       const { mt, mb, mi, mo, ts } = newSettings;
-      const rendered = await paginateMarkdown(root, manuscript, {
+      const sameManuscript = renderedManuscript === manuscript;
+      const anchor = sameManuscript && pages.length > 6 && pageAnchor(currentSheet(), view);
+      await paginateMarkdown(root, manuscript, {
         images, width, height, margins: [mt, mb, mi, mo], twoSided: ts === "yes", contentsTitle,
+        prepare(staging) {
+          staging.lang = language;
+          typography(staging, newSettings);
+        },
+        preview: anchor && { ...anchor, show: sheets => showProvisional(sheets, anchor, newSettings) },
+        install(rendered) {
+          if (version !== revision) return;
+          const previousSheet = currentSheet();
+          const readingPosition = sameManuscript && (provisional?.scrollTop === view.scrollTop
+            ? provisional.anchor : pageAnchor(previousSheet, view));
+          discardProvisional(false);
+          root.lang = language;
+          typography(root, newSettings);
+          pages = rendered;
+          renderedManuscript = manuscript;
+          coverSource = front?.sourceText;
+          const showCover = Boolean(front) && !frontSheets.length;
+          frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
+          frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
+          pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings));
+          arrange(showCover, previousSheet, readingPosition);
+          if (frontSheets.length) fitCoverText(frontSheets[0]);
+          layout = { images, language, coverKey, contentsTitle, settings: newSettings };
+        },
       });
-      if (version !== revision || !rendered) return;
-      pages = rendered;
-      renderedManuscript = manuscript;
-      coverSource = front?.sourceText;
-      const showCover = Boolean(front) && !frontSheets.length;
-      frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
-      if (frontSheets.length) {
-        root.prepend(...frontSheets);
-        fitCoverText(frontSheets[0]);
-        frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
-      }
-      pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings));
-      arrange(showCover);
-      layout = { images, language, coverKey, contentsTitle, settings: newSettings };
     },
   };
 }

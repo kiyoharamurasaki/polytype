@@ -26,3 +26,30 @@ test("リンクとコードの既定色を黒で出力し、引用内にも選�
   assert.match(source, /block-quote inline-link \{\s+font-color: \$cool-blue/u);
   assert.equal(parseULSS(generateULSS({ blue: "#5e409d" })).settings.blue, "#5e409d");
 });
+
+test("読み込んだスタイルは原文を保ち、変更した設定だけを上書きする", () => {
+  const original = [
+    "// @name 二段組",
+    "// @author 書き手",
+    "$size = 11pt",
+    "document-settings { column-count: 2; column-spacing-width: 16pt }",
+    "defaults { font-size: $size; ligatures: all }",
+    'area-header:right-page { content: "%heading-1" }',
+    "block-quote { text-alignment: left }",
+    "area-footer { text-alignment: right; content: page-number }",
+  ].join("\r\n") + "\r\n";
+  const { settings: baseline, author } = parseULSS(original);
+  const imported = { source: original, baseline };
+  const unchanged = generateULSS(baseline, { imported, name: "二段組", author });
+  const body = original.slice(original.indexOf("$size"));
+  assert.ok(unchanged.endsWith(body));
+  const edited = generateULSS({ ...baseline, size: 13, qa: "inherit" }, { imported, name: "二段組", author });
+  assert.ok(edited.includes(body));
+  assert.equal(parseULSS(edited).settings.size, 13);
+  assert.equal(parseULSS(edited).settings.qa, "inherit");
+  assert.equal(parseULSS(edited).author, "書き手");
+  assert.equal(edited.match(/^document-settings/gmu).length, 1);
+  assert.equal(edited.match(/^defaults/gmu).length, 2);
+  assert.equal(parseULSS("document-settings { column-count: 2 }").valid, true);
+  assert.equal(parseULSS("この文章には設定がありません。").valid, false);
+});

@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Polytype.</title>
-  <meta name="description" content="Markdown（.md）を組版して PDF にできます。Ulysses のスタイル（.ulss）も仕上がりを見ながら編集できます。">
+  <title>Polytype — Typeset Markdown for print</title>
+  <meta name="description" content="Typeset Markdown for print or PDF, free in your browser. Edit Ulysses styles (.ulss) with a live preview. Your manuscript is never uploaded. Markdown をブラウザで組版して印刷・PDF にする無料ツール。Ulyssesのスタイル（.ulss）を画面を見ながら編集できます。原稿はどこにも送りません。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Polytype">
-  <meta property="og:description" content="Markdown（.md）を組版して PDF にできます。Ulysses のスタイル（.ulss）も仕上がりを見ながら編集できます。">
+  <meta property="og:title" content="Polytype — Typeset Markdown for print">
+  <meta property="og:description" content="Typeset Markdown for print or PDF, free in your browser. Edit Ulysses styles (.ulss) with a live preview. Your manuscript is never uploaded. Markdown をブラウザで組版して印刷・PDF にする無料ツール。Ulyssesのスタイル（.ulss）を画面を見ながら編集できます。原稿はどこにも送りません。">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="https://polytype.ink/">
   <meta property="og:image" content="https://polytype.ink/src/images/og.png">
   <meta property="og:image:width" content="1200">
@@ -24,7 +25,7 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span></a>
+    <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
     <div class="document-actions" data-workspace hidden>
       <button class="btn" type="button" id="document-name" popovertarget="srcpane"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg><span id="document-filename"></span><span class="chevron" aria-hidden="true"></span></button>
       <section id="srcpane" class="document-popover" popover aria-labelledby="document-name">
@@ -71,7 +72,7 @@
 
   <main id="welcome">
     <div class="welcome-content">
-      <h1 class="welcome-title">Polytype<span>.</span></h1>
+      <h1 class="welcome-title">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></h1>
       <p class="welcome-tagline" lang="en">Markdown + .ulss → print</p>
       <ul class="welcome-features">
         <li data-text="welcomeMarkdown">Markdown（.md）をレイアウトして PDF にする</li>
@@ -139,7 +140,23 @@
   </main>
 
   <main id="finished" hidden>
-    <h1 data-text="cleared">このブラウザから消しました</h1>
+    <svg class="finish-mark" viewBox="121 56 270 400" aria-hidden="true">
+      <g transform="translate(256 262)" fill="none" stroke="#D0A215" stroke-linecap="round">
+        <path class="cloth" d="M-119 -189H119V-19H-119z" fill="#D0A215" stroke-width="14" stroke-linejoin="round"/>
+        <path class="weft" pathLength="1" d="M-56 -158H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" pathLength="1" d="M-94 -122H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" pathLength="1" d="M-94 -86H94" stroke="#100F0F" stroke-width="11"/>
+        <path class="weft" pathLength="1" d="M-94 -50H30" stroke="#100F0F" stroke-width="11"/>
+        <g class="tassel"><path d="M-114-14V34" stroke-width="10"/><circle cx="-114" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-114 40Q-123 62 -123 115M-114 40Q-105 62 -105 115" stroke-width="9"/></g>
+        <g class="tassel"><path d="M-76-14V34" stroke-width="10"/><circle cx="-76" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-76 40Q-85 62 -85 139M-76 40Q-67 62 -67 139" stroke-width="9"/></g>
+        <g class="tassel"><path d="M-38-14V34" stroke-width="10"/><circle cx="-38" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M-38 40Q-47 62 -47 162M-38 40Q-29 62 -29 162" stroke-width="9"/></g>
+        <g class="tassel"><path d="M0-14V34" stroke-width="10"/><circle cx="0" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M0 40Q-9 62 -9 186M0 40Q9 62 9 186" stroke-width="9"/></g>
+        <g class="tassel"><path d="M38-14V34" stroke-width="10"/><circle cx="38" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M38 40Q29 62 29 162M38 40Q47 62 47 162" stroke-width="9"/></g>
+        <g class="tassel"><path d="M76-14V34" stroke-width="10"/><circle cx="76" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M76 40Q67 62 67 139M76 40Q85 62 85 139" stroke-width="9"/></g>
+        <g class="tassel"><path d="M114-14V34" stroke-width="10"/><circle cx="114" cy="36" r="12" fill="#D0A215" stroke="none"/><path d="M114 40Q105 62 105 115M114 40Q123 62 123 115" stroke-width="9"/></g>
+      </g>
+    </svg>
+    <h1 data-text="cleared">またね。</h1>
     <p id="finished-details"></p>
     <button class="btn" type="button" id="restart" data-text="startAgain">新しく始める</button>
   </main>
