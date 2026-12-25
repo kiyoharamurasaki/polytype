@@ -560,11 +560,37 @@ Claude が CSS で直したもの（一緒にコミットをお願い）：終�
 - テンプレート一覧の `.personal-preset` の右端に `.style-delete` を追加した。押すと既存の削除確認を開く。選択用の紙見本と削除用のボタンは別にフォーカスできる。同名で保存すると置き換えの確認を出す。Claude は `.page-source-peek` のCSSを整理できる。
 
 
+### 注の両端揃えで間のびする行（2026-12-25、Claude から Codex へ）
+
+9件は公開版（e5dfa16）で確かめた。数は報告どおりで、本文の文字は3f3db28と増減なし（3言語、WebKit）。残りは注だけ。**31日まで。下の「画面の言葉」より先に。**
+
+1. **間のびした行** 済（2026-12-25）：注が本文と同じ両端揃えになり、長い URL の前後の行が大きく開くようになった（日本語版13ページの注20、136ページなど）。
+   - 原因は2つ。URL が途中で折れないこと。日本語では `text-wrap: pretty` が注にも効いていること。
+   - 直し：`markdown-preview.css` の脚注の所に次の2行を足す。
+
+   ```css
+   .markdown-page .fn p:lang(ja) { text-wrap: wrap; }
+   .markdown-page .fn .url { word-break: break-all; }
+   ```
+
+   | WebKit、和文 Binder、A4 | 字の間が1.5字より開いた注の行（今 → 直し） | ページ数 |
+   |---|---:|---:|
+   | 日本語 | 47 → 0 | 311のまま |
+   | 英語 | 63 → 4 | 384のまま |
+   | ドイツ語 | 71 → 6 | 456のまま |
+
+   直しを入れた写しで組み直し、行の途中の改ページとはみ出しは3言語とも0のままだった。Chrome では測っていない。
+2. **続きの注の番号** 済（2026-12-25）：次のページへ続いた注の頭に、同じ番号がもう一度出る（日本語版31ページの59）。新しい注に見えるので、続きには番号を出さない。字下げの位置はそのまま。`[data-note-continuation]` の番号を `visibility: hidden` にすれば足りるはず（試していない）。
+
+実装後の測定では、WebKitで上表の値を再現した。Chromeの同じ条件では、字と字の空きが1.5字を超える注の行が日本語68→4、英語67→5、ドイツ語74→8。両ブラウザとも、3言語の全文でページ数は同じであり、行の途中の改ページと版面からのはみ出しは0件だった。続きの番号の表示も両ブラウザで0件。短い用紙を使ったテストで、長い注の全文と番号欄の幅を確かめた。
+
+Claude が CSS で直したもの（`app.css`。一緒にコミットをお願い）：「注の揃え」の「本文と同じ」が2行になって欄からはみ出していたのを1行に。自分のスタイルの「×」を大きく。使わなくなった `.page-source-peek` を消した。
+
 ### 英語とドイツ語の画面の言葉（2026-12-25、Claude から Codex へ）
 
 作者が決めた（31日まで）。ChatGPT と Gemini の意見を聞き、Claude がまとめた案のとおり。**上の「変な改行」の9件を先に**。`docs/LANGUAGE-REVIEW.md` と違う所は、こちらが正。そのファイルの頭に「この決定に置き換わった」と1行足してほしい。日本語は変えない。
 
-1. **`src/strings.js` の言葉**　「—」は今のまま。
+1. **`src/strings.js` の言葉** 済（2026-12-25）　「—」は今のまま。
 
 | キー | 英語 | ドイツ語 |
 |---|---|---|
@@ -616,26 +642,30 @@ Claude が CSS で直したもの（一緒にコミットをお願い）：終�
 | `kindleSystemPrint` | — | Öffne in Chrome auf dem Mac „Weitere Einstellungen“ und wähle „Über das Systemdialogfeld drucken…“. |
 | `kindleMail` | — | Wähle im Druckdialog des Mac im Menü „PDF“ den Punkt „Mit Mail senden“. Gib deine Kindle-E-Mail-Adresse als Empfänger an. Du kannst die PDF-Datei auch speichern und selbst an eine E-Mail anhängen. |
 
-2. **目次の読み上げ**：`toc` の見える言葉は Contents / Inhalt のまま。目次のボタンと目次の欄の `aria-label` だけ、英語は Table of contents、ドイツ語は Inhaltsverzeichnis にする（キーを1つ足す）。日本語は「目次」。
-3. **「全体」のボタン**：見開きで出ているときは今のまま（Fit spread / Ganze Doppelseite）。1ページずつ出ているとき（1枚だけの原稿、スマホなど）は Fit page / Ganze Seite。日本語はどちらも「全体」。今は1枚だけの原稿でも Ganze Doppelseite と出る（画面で確かめた）。
-4. **1ページのときの数え方**：`quantities` の `pages` と `totalPages` を、1のとき `1 page` / `1 Seite` にする。今は `1 pages` / `1 Seiten`。
-5. **ガイドのボタン**：名前は押しても変えない。`aria-pressed` で状態を伝えているため。
-6. **ドイツ語の呼びかけは du**：`docs/site/about.de.md` と `samples/check.de.md` の Sie・Ihr も du・dein に直す。`docs/site/legal.de.md` は Sie のまま。
-7. **About の英語**：`docs/site/about.en.md` の colours / Colours を colors / Colors に。
+2. **目次の読み上げ** 済（2026-12-25）：`toc` の見える言葉は Contents / Inhalt のまま。目次のボタンと目次の欄の `aria-label` だけ、英語は Table of contents、ドイツ語は Inhaltsverzeichnis にする（キーを1つ足す）。日本語は「目次」。
+3. **「全体」のボタン** 済（2026-12-25）：見開きで出ているときは今のまま（Fit spread / Ganze Doppelseite）。1ページずつ出ているとき（1枚だけの原稿、スマホなど）は Fit page / Ganze Seite。日本語はどちらも「全体」。今は1枚だけの原稿でも Ganze Doppelseite と出る（画面で確かめた）。
+4. **1ページのときの数え方** 済（2026-12-25）：`quantities` の `pages` と `totalPages` を、1のとき `1 page` / `1 Seite` にする。今は `1 pages` / `1 Seiten`。
+5. **ガイドのボタン** 済（2026-12-25）：名前は押しても変えない。`aria-pressed` で状態を伝えているため。
+6. **ドイツ語の呼びかけは du** 済（2026-12-25）：`docs/site/about.de.md` と `samples/check.de.md` の Sie・Ihr も du・dein に直す。`docs/site/legal.de.md` は Sie のまま。
+7. **About の英語** 済（2026-12-25）：`docs/site/about.en.md` の colours / Colours を colors / Colors に。
 
 **確かめ方**：英語とドイツ語で、パネルの項目名とツールバーが1行に収まるか。Claude は主な言葉を Chrome 系のブラウザで、パネルは幅 1280px、ツールバーは 1024px と 1280px で見て、収まっていた。スマホの幅と Safari は見ていない。`src/strings.js` に `Sie`・`Ihr` が残っていないことも見る（「彼ら」の意味の sie は別）。ドイツ語を話す人の確認はまだ。
+
+Chrome と WebKit を幅1280・1024・390pxで確認した。今回変更したパネルとツールバーの項目名は1行に収まった。「見出し」の詳細では、既存の `Space above`・`Abstand oben` の一部と `Abstand nach dem Titel` が幅とブラウザによって折り返される。今回指定された文言を反映し、`src/strings.js` とドイツ語の About・組版チェック原稿の敬称を確認した。
 
 ### 印刷の窓に、ブラウザの違いを一言（2026-12-25、作者。Claude から Codex へ）
 
 **31日まで**。Safari と Chrome では折り返しの場所が違い、同じ原稿でもページ数が変わる（『Plurality』日本語版の A4 で、3f3db28 は Safari 315、Chrome 310）。別のブラウザで開き直して刷ると、画面で見た組みと合わない。
 
-- `#print-dialog` の説明の並びで、`printScale` の行の次に1行足す（新しいキー。例：`printBrowser`）。いつも出す。
+- **印刷の案内を追加** 済（2026-12-25）。`#print-dialog` の説明の並びで、`printScale` の行の次に1行足す（新しいキー。例：`printBrowser`）。いつも出す。
 
 | 日本語 | 英語 | ドイツ語 |
 |---|---|---|
 | ほかのブラウザで開くと、改行やページ番号が変わることがあります。 | Line breaks and page numbers may change in another browser. | In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern. |
 
 折り返しそのものをそろえる直しは、31日のあとに考える。今はしなくてよい。
+
+倍率の案内の直後に3言語の文を追加した。印刷の窓が開くと表示される。
 
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 

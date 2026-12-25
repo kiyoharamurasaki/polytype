@@ -79,6 +79,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   let contents = [];
   let currentHeading;
   let clickedHeadingAt;
+  const spreadSize = () => !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1;
 
   function highlight(entry) {
     if (currentHeading === entry) return;
@@ -100,6 +101,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     previous.disabled = active <= 0;
     next.disabled = active >= spreads.length - 1;
     count.value = pageLabel(pages.length, frontSheets.length);
+    zoomModes.full.textContent = t(spreadSize() === 2 ? "zoomFull" : "zoomPage");
     if (mobile.matches) {
       const spread = spreads[active];
       pageButtons.textContent = !spread ? "" : spread.front
@@ -151,7 +153,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   const zoom = createZoom(view, wrap, root, zoomValue, () => ({
     width: settings ? paperSizes[settings.paper][0] : 0,
     height: settings ? paperSizes[settings.paper][1] : 0,
-    spread: !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1,
+    spread: spreadSize(),
   }), track, zoomModes);
   const resetPaperNavigation = bindPaperNavigation(view, zoom);
 

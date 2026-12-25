@@ -195,4 +195,7 @@
 .markdown-page .footnote { display: flex; gap: .6em; }
 .markdown-page .footnote > div { min-width: 0; overflow-wrap: anywhere; }
 .markdown-page .footnote p { margin: 0; }
+.markdown-page .fn p:lang(ja) { text-wrap: wrap; }
+.markdown-page .fn .url { word-break: break-all; }
+.markdown-page .footnote[data-note-continuation] > span:first-child { visibility: hidden; }
 .markdown-page-overflow .tb { overflow: auto; }

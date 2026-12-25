@@ -1,9 +1,9 @@
 # Satz-Prüfmuster
 ###### Herausgegeben von Polytype
 ## Kapitel 1　Text und Absätze
-Dieser Text wurde geschrieben, um den Satz in Polytype zu prüfen. Er zeigt, was Markdown ausdrücken kann. Wenn Sie einen Stil angelegt haben, sehen Sie sich zuerst dieses Muster an.[^1]
-Dies ist der zweite Absatz. Ist seine erste Zeile eingezogen, wirkt die Einzugseinstellung. Der Absatz direkt nach einer Überschrift wird nicht eingezogen; vergleichen Sie ihn mit dem ersten.
-Im Blocksatz trennt das Deutsche lange Wörter. Polytype prüft Ränder, Zeilenabstand und Fußnoten, bevor etwas zum Drucker geht; achten Sie darauf, wie sich die Wortabstände in einer langen Zeile dehnen.
+Dieser Text wurde geschrieben, um den Satz in Polytype zu prüfen. Er zeigt, was Markdown ausdrücken kann. Wenn du einen Stil angelegt hast, sieh dir zuerst dieses Muster an.[^1]
+Dies ist der zweite Absatz. Ist seine erste Zeile eingezogen, wirkt die Einzugseinstellung. Der Absatz direkt nach einer Überschrift wird nicht eingezogen; vergleiche ihn mit dem ersten.
+Im Blocksatz trennt das Deutsche lange Wörter. Polytype prüft Ränder, Zeilenabstand und Fußnoten, bevor etwas zum Drucker geht; achte darauf, wie sich die Wortabstände in einer langen Zeile dehnen.
 ### 1.1　Auszeichnungen im Text
 **Fett** und *Betonung*, ~~Durchgestrichen~~, H~2~O und X^2^, `inline code`, [ein Link](https://polytype.ink) stehen in einer Zeile.
 Text in `||…||` entfällt im Druck. „Vorher||entfällt||nachher“ wird als „Vorhernachher“ gesetzt.
@@ -38,7 +38,7 @@ Tabellen haben keine senkrechten Linien, nur Linien oben, unten und unter dem Ko
 | Bundsteg | 37 | mm |
 Der Absatz nach der Tabelle. Eine lange Tabelle läuft auf die nächste Seite weiter, und die Kopfzeile wird dort wiederholt.
 ## Kapitel 4　Code
-Codeblöcke werden in einer dicktengleichen Schrift gesetzt. [Polytype](https://polytype.ink) und `inline code` erhalten die Farbe, die Sie im Stil wählen.
+Codeblöcke werden in einer dicktengleichen Schrift gesetzt. [Polytype](https://polytype.ink) und `inline code` erhalten die Farbe, die du im Stil wählst.
 ```css
 paragraph {
   first-line-indent: 1em
@@ -55,7 +55,7 @@ Eine Abbildung steht im Textfluss, darunter ihre Legende.
 ![Abbildung 1　Satzspiegel und Ränder (Musterabbildung)](sample:figure-1 "Satzspiegel und Ränder")
 Der Absatz nach der Abbildung. Eine Abbildung wird nie geteilt; passt sie nicht, rückt sie auf die nächste Seite.
 ---
-Der letzte Absatz. Wenn Ihnen unterwegs etwas aufgefallen ist, ändern Sie den Stil und lassen Sie dieses Muster erneut einfließen.
+Der letzte Absatz. Wenn dir unterwegs etwas aufgefallen ist, ändere den Stil und lass dieses Muster erneut einfließen.
 
-[^1]: Dies ist eine Fußnote. Prüfen Sie ihre Größe und die Linie darüber.
+[^1]: Dies ist eine Fußnote. Prüfe ihre Größe und die Linie darüber.
 [^2]: Die Fußnote steht am Fuß der Seite mit dem Verweis.

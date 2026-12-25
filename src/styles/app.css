@@ -206,6 +206,7 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 #templates .style-save-actions { gap: 6px; border: 0; padding-block: 10px 4px; }
 #templates .style-save-actions .btn { min-height: 32px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); text-align: center; }
 .personal-preset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.style-delete { min-width: 32px; min-height: 32px; padding: 0; font-size: 18px; line-height: 1; color: var(--tx-2); }
 /* 大見出しの組は横線で区切る（作者、2026-12-22） */
 #controls fieldset { margin: 16px 0 0; border: 0; padding: 0; min-width: 0; }
 /* 線は legend に引く。fieldset の上の線は、幅いっぱいの legend に隠れて見えないため */
@@ -267,6 +268,9 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .segmented { gap: 0; }
 .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
+/* 3つ並ぶとき（注の揃え：本文と同じ・両端・左）は、絵を細くして言葉を1行に収める */
+.segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
+.segmented:has(> :nth-child(3)) .alignment-icon { flex: 0 0 34px; }
 .segmented .btn[aria-pressed="true"], .page-navigation [aria-current], .menu-item[aria-checked="true"], #print-form fieldset label:has(:checked) { color: var(--tx); box-shadow: inset 0 0 0 1px var(--accent); }
 .more-settings { margin-block-start: 12px; color: var(--tx-2); }
 /* 「詳細」は項目名と同じ大きさ・色。閉じているとき ›、開いているとき ⌄（作者、2026-12-22：点は薄くて小さく見にくかった） */
@@ -395,12 +399,6 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #export-menu.document-popover { width: 220px; padding: 6px; }
 #export-menu .document-menu { color: var(--tx); }
 #export-menu .document-menu .btn { min-height: 38px; padding-inline: 12px; font-size: 14px; }
-.page-source-peek.document-popover {
-  inset: var(--peek-top, 8px) auto auto var(--peek-left, 8px);
-  width: min(320px, var(--peek-max-width, calc(100vw - 16px)));
-  max-height: 40dvh;
-}
-.page-source-peek pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
 #finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }

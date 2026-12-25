@@ -102,13 +102,13 @@
   <main id="workbench" hidden>
     <section id="stage" data-label="preview">
       <div id="zoom" class="preview-toolbar">
-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="tocLabel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
         <div class="zoom-controls">
           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
           <output id="zoom-value">100%</output>
           <button class="btn icon-button" type="button" id="zoom-in" data-label="zoomIn">+</button>
-          <button class="btn" type="button" id="zoom-real" data-text="zoomFull" aria-pressed="true">全体</button>
+          <button class="btn" type="button" id="zoom-real" aria-pressed="true">全体</button>
           <button class="btn" type="button" id="zoom-fit" data-text="fit" aria-pressed="false">幅に合わせる</button>
         </div>
         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
@@ -117,7 +117,7 @@
         <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="togglePanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
       </div>
       <div class="preview-body">
-        <nav id="toc" data-label="toc" hidden></nav>
+        <nav id="toc" data-label="tocLabel" hidden></nav>
         <div id="view" tabindex="0" data-label="preview">
           <div class="page-ghost" id="page-ghost" aria-hidden="true" hidden></div>
           <div id="preview-wrap"><div id="pages"></div></div>
@@ -228,6 +228,7 @@
         <li data-text="printHint"></li>
         <li id="print-sides-hint"></li>
         <li data-text="printScale"></li>
+        <li data-text="printBrowser"></li>
         <li data-kindle-hint data-text="kindleSystemPrint" hidden></li>
         <li data-kindle-hint data-text="kindleMail" hidden></li>
       </ul>

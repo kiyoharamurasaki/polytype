@@ -10,7 +10,7 @@ I made Polytype because I love Ulysses, where I’ve been writing for about ten 
 
 1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file, or paste with ⌘V. Polytype reads the content to tell which it is. Make edits in your usual editor, then reload here.
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
-3. **Adjust and print.** Set the paper size, margins, type and colours, then print or save as PDF. Export a .ulss to use those settings in Ulysses.
+3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Export a .ulss to use those settings in Ulysses.
 
 For printing Japanese or saving it as a PDF, we recommend Chrome for its support for Japanese punctuation spacing.
 
@@ -32,7 +32,7 @@ Manuscripts, images, PDFs and settings are handled in your browser. Polytype sav
 
 ## Credits
 
-Colours
+Colors
 : [Flexoki](https://stephango.com/flexoki) (Steph Ango, MIT License)
 
 Sample text

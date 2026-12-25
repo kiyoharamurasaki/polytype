@@ -359,6 +359,53 @@ test("選んだページの原文をツールバーから読み、用紙を移�
   assert.equal(await page.locator("#zoom-real").getAttribute("aria-pressed"), "true");
 });
 
+test("各言語の目次、ページ数、倍率、印刷の案内が表示に合う", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  let documents = 0;
+  const open = async source => {
+    const name = `Preview-${++documents}.md`;
+    await page.locator("#file-input").setInputFiles({ name, mimeType: "text/markdown", buffer: Buffer.from(source) });
+    await page.waitForFunction(name => document.getElementById("document-filename").textContent === name &&
+      !document.getElementById("print-button").disabled, name);
+  };
+  const printHint = page.locator('#print-dialog [data-text="printScale"] + [data-text="printBrowser"]');
+  const guides = page.locator("#guides-toggle");
+  for (const [language, toc, total, single, spread, browserHint] of [
+    ["日本語", "目次", "全 1 ページ", "全体", "全体", "ほかのブラウザで開くと、改行やページ番号が変わることがあります。"],
+    ["English", "Table of contents", "1 page", "Fit page", "Fit spread", "Line breaks and page numbers may change in another browser."],
+    ["Deutsch", "Inhaltsverzeichnis", "1 Seite", "Ganze Seite", "Ganze Doppelseite", "In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern."],
+  ]) {
+    await page.locator("#language").click();
+    await page.getByRole("menuitemradio", { name: language, exact: true }).click();
+    await open("# Title\n\nFirst page.");
+    assert.equal(await page.locator("#toc-toggle").getAttribute("aria-label"), toc);
+    assert.equal(await page.locator("#toc").getAttribute("aria-label"), toc);
+    assert.equal(await page.locator("#page-count").textContent(), total);
+    assert.equal(await page.locator("#zoom-real").textContent(), single);
+    const pressed = await guides.getAttribute("aria-pressed");
+    const label = await guides.getAttribute("aria-label");
+    await guides.click();
+    assert.notEqual(await guides.getAttribute("aria-pressed"), pressed);
+    assert.equal(await guides.getAttribute("aria-label"), label);
+    await chooseExport(page, "print-button");
+    assert.ok((await page.locator("#print-summary").textContent()).endsWith(language === "日本語" ? "1ページ" : total));
+    assert.equal(await printHint.innerText(), browserHint);
+    await page.locator("#print-dialog [data-dismiss]").click();
+    await open("# Title\n\nFirst page.\n\n# Second chapter\n\nSecond page.");
+    assert.equal(await page.locator("#zoom-real").textContent(), spread);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(single => document.getElementById("zoom-real").textContent === single, single);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForFunction(spread => document.getElementById("zoom-real").textContent === spread, spread);
+  }
+});
+
 test("短いページでも脚注は版面の下に揃い、指定した間隔を確保する", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -425,6 +472,8 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
     const noted = await compose(`注のある行。[^note]\n\n[^note]: ${citation}`);
     const pieces = noted.flatMap(sheet => [...sheet.querySelectorAll(".footnote")].map(note => ({
       continuation: note.hasAttribute("data-note-continuation"),
+      numberVisibility: getComputedStyle(note.firstElementChild).visibility,
+      indent: note.firstElementChild.offsetWidth,
       text: note.lastElementChild.textContent.trim(),
       first: note === sheet.querySelector(".footnote"),
     })));
@@ -436,7 +485,9 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
   assert.notEqual(report.lastAlign, "justify");
   assert.ok(report.pieces.length > 1);
   assert.equal(report.pieces[0].continuation, false);
-  assert.ok(report.pieces.slice(1).every(piece => piece.continuation && piece.first));
+  assert.equal(report.pieces[0].numberVisibility, "visible");
+  assert.ok(report.pieces.slice(1).every(piece => piece.continuation && piece.first &&
+    piece.numberVisibility === "hidden" && piece.indent === report.pieces[0].indent));
   assert.equal(report.pieces.map(piece => piece.text).join(""), report.citation);
   assert.equal(report.overflow, false);
 });
