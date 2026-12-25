@@ -1419,7 +1419,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
   await page.getByRole("heading", { name: "Einen Stil aus Ulysses übernehmen" }).waitFor();
   assert.match(await page.getByRole("heading", { name: "Einen Stil zu Ulysses hinzufügen" })
-    .evaluate(el => el.nextElementSibling.firstElementChild.textContent), /Speichern Sie/u);
+    .evaluate(el => el.nextElementSibling.firstElementChild.textContent), /^Speichere den Stil/u);
   await page.getByRole("link", { name: "Polytype", exact: true }).click();
   await page.locator("#pages").getByRole("heading", { name: "Satz-Prüfmuster", exact: true }).waitFor();
   assert.equal(await page.locator("#setting-font").inputValue(), "Palatino");
@@ -1451,7 +1451,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator('[data-open="manuscript"]').click();
   await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
   await page.locator("#document-name").click();
-  assert.match(await page.locator("#reload-hint").textContent(), /zurückkehren/u);
+  assert.match(await page.locator("#reload-hint").textContent(), /zurückkehrst/u);
   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
   await page.locator('#reading-mode [value="markdown"]').check();
   await page.evaluate(async () => {
@@ -1462,7 +1462,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
   await page.reload();
   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
-  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("zurückkehren"));
+  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("zurückkehrst"));
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator("#document-name").click();
