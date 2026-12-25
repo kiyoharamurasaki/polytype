@@ -200,6 +200,11 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .template-paper[data-binder]::after { content: ""; position: absolute; inset: 0 auto 0 2px; width: 5px; background: radial-gradient(circle 1.6px at 50% 30%, var(--bg) 95%, transparent), radial-gradient(circle 1.6px at 50% 70%, var(--bg) 95%, transparent); }
 .template-links { display: flex; flex-direction: column; border-block: 1px solid var(--bg-2); padding-block: 6px; color: var(--tx-2); }
 .template-links .btn, .document-menu .btn { text-align: start; }
+/* 自分のスタイル（作者、2026-12-24）：保存は、管理や読み込みのリンクより目立つ、幅いっぱいのボタンにする */
+#personal-templates-title { margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--bg-2); font-size: 12px; font-weight: 600; color: var(--tx-2); }
+.preset { overflow-wrap: anywhere; }
+#templates .style-save-actions { gap: 6px; border: 0; padding-block: 10px 4px; }
+#templates .style-save-actions .btn { min-height: 32px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); text-align: center; }
 /* 大見出しの組は横線で区切る（作者、2026-12-22） */
 #controls fieldset { margin: 16px 0 0; border: 0; padding: 0; min-width: 0; }
 /* 線は legend に引く。fieldset の上の線は、幅いっぱいの legend に隠れて見えないため */

@@ -134,18 +134,26 @@ test("Plurality の強調・脚注・URL を原文と対応させて組む", () 
     "出典：Report**[^116]**",
     '[[^1]] と ![見本](図.png "図の説明")',
     '<figure><img src="図.png">**<figcaption> 前後に空きのある説明 </figcaption>**</figure>',
-    '[Platoプロジェクト]((http://friendlyorangeglow.com/)',
     "[^1]: https://example.org/post\\_page?a=b\\&c=d",
   ].join("\n\n"));
   const { blocks, notes } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
   assert.equal(blocks[0].html, "<h3>未来の⿻？</h3>\n");
   assert.match(blocks[1].html, /Report\u2060<sup data-footnote="6-0-1">1<\/sup>/u);
   assert.match(blocks[3].html, /<figcaption><strong>前後に空きのある説明<\/strong><\/figcaption>/u);
-  assert.equal(blocks[4].html, '<p><a href="http://friendlyorangeglow.com/">Platoプロジェクト</a></p>\n');
-  assert.equal(blocks[4].sourceText, '[Platoプロジェクト]((http://friendlyorangeglow.com/)');
   assert.match(notes.get("6-0-1").html, /bti-project\.org\/en\/reports\/country-report\/TWN/u);
   assert.match(notes.get("6-0-2").html, /post_page\?a=b&amp;c=d/u);
   assert.doesNotMatch(notes.get("6-0-2").html, /\\|%5C/u);
+});
+
+test("Plurality の二重丸括弧のリンクは閉じ括弧が一つでも二つでも補正する", () => {
+  const single = "[項目]((https://example.org/page?a=b&c=d)（補足）";
+  const double = "（[参照](https://example.org/ref)と[別の項目]((https://example.org/item_(2)))）";
+  const valid = "[通常のリンク](https://example.org/item_(3))";
+  const { blocks } = parsePlurality({ chapters: [[single, double, valid].join("\n\n")] }, "原本");
+  assert.equal(blocks[0].html, '<p><a href="https://example.org/page?a=b&amp;c=d">項目</a>（補足）</p>\n');
+  assert.equal(blocks[1].html, '<p>（<a href="https://example.org/ref">参照</a>と<a href="https://example.org/item_(2)">別の項目</a>）</p>\n');
+  assert.equal(blocks[2].html, '<p><a href="https://example.org/item_(3)">通常のリンク</a></p>\n');
+  assert.deepEqual(blocks.slice(0, 3).map(block => block.sourceText), [single, double, valid]);
 });
 
 test("文字ごとのルビとリンクのルビを組み、原文には訳文の表記を残す", () => {
@@ -155,7 +163,7 @@ test("文字ごとのルビとリンクのルビを組み、原文には訳文�
   assert.equal(blocks[0].html, "<h2><ruby>道<rt>ダオ</rt></ruby></h2>\n");
   assert.match(blocks[1].html, /<ruby>巡<rt>じゅん<\/rt><\/ruby><ruby>撫<rt>ぶ<\/rt><\/ruby>/u);
   assert.match(blocks[1].html, /<a href="https:\/\/example.org\/">.*<ruby>盾<rt>じゅん<\/rt><\/ruby><\/a>/u);
-  assert.match(blocks[1].html, /100<sup>2<\/sup>=10,000/u);
+  assert.match(blocks[1].html, /100<sup>2<\/sup>=<wbr>10,000/u);
   assert.match(blocks[1].sourceText, /1002\\=/u);
   assert.equal(html("<ruby>星座<rt>せいざ</rt></ruby>"), "<p><ruby>星座<rt>せいざ</rt></ruby></p>\n");
   assert.match(html('<ruby onmouseover="x">星座<rt>せいざ</rt></ruby>'), /&lt;ruby onmouseover=/u);

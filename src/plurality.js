@@ -7,12 +7,15 @@ const japaneseSource = "nishio/plurality-japanese@989d08b5";
 // from the matching passage in the English source (5cca9337, chapter 08).
 const democracySupportNote = '[^116]: “Taiwan Country Report Report,” BTI Transformation Index, n.d., https://bti-project.org/en/reports/country-report/TWN.';
 const rubyBases = "敏捷性|數位|主導|玉山|収斂|客家|巡撫|閩南|閾値|逓増|嚆矢|較正|足枷|金盾|[露貶道捧違遡則]";
+// An unmatched closing parenthesis ends the URL so later links can be repaired on the same line.
+const urlPart = String.raw`[^\s()<>"\\]|\([^\s()<>"\\]*\)|\\[()_&#~.]`;
 // The four bare powers are only corrected in chapter 12 of the pinned Japanese translation.
 const bookMarkup = new RegExp(
   String.raw`(?:(?<rubyBase>${rubyBases})|\[(?<linkedBase>金盾)\]\((?<rubyLink>https?:\/\/[^\s()]+)\))<sup>(?<reading>[^<>\r\n]+)<\/sup>` +
   String.raw`|<figure\b[^>]*>(?<figure>[\s\S]*?)<\/figure>|<br\s*><\/br>|\*\*(?<marker>\[\^[^\]\r\n]+\]|⿻)\*\*` +
-  String.raw`|(?<!\d)100(?<power>[2-5])(?=\\=)|(?<plato>\[Platoプロジェクト\]\(\(http:\/\/friendlyorangeglow\.com\/\))` +
-  String.raw`|https?:\/\/(?:(?!(?:${rubyBases})<sup>)[^\s<>"])+`,
+  String.raw`|(?<!\d)100(?<power>[2-5])(?=\\=)` +
+  String.raw`|(?<![!\\])(?<linkLabel>\[(?:[^\[\]\\\r\n]|\\[^\r\n])+\])\(\((?<linkURL>https?:\/\/(?:${urlPart})+)\)\)?` +
+  String.raw`|https?:\/\/(?:(?!(?:${rubyBases})<sup>)(?:${urlPart}))+`,
   "giu",
 );
 
@@ -88,7 +91,7 @@ function prepareChapter(source, restorePowers) {
   let shift = 0;
   const text = source.replace(bookMarkup,
     (match, ...captures) => {
-      const { rubyBase, linkedBase, rubyLink, reading, figure, marker, power, plato } = captures.at(-1);
+      const { rubyBase, linkedBase, rubyLink, reading, figure, marker, power, linkLabel, linkURL } = captures.at(-1);
       const start = captures.at(-3);
       const converted = figure === undefined ? null : figureMarkdown(figure);
       let replacement = marker ?? match;
@@ -97,7 +100,7 @@ function prepareChapter(source, restorePowers) {
         const ruby = rubyMarkdown(rubyBase ?? linkedBase, reading);
         replacement = rubyLink ? "[" + ruby + "](" + rubyLink + ")" : ruby;
       } else if (power && restorePowers) replacement = "100^" + power + "^";
-      else if (plato) replacement = plato.replace("]((", "]("); // An extra opening parenthesis exposes the full URL in chapter 15.
+      else if (linkLabel) replacement = linkLabel + "(" + linkURL + ")";
       else if (/^<br/iu.test(match)) replacement = "<br>";
       else if (!marker && figure === undefined) replacement = match.replace(/\\([_&#~().])/gu, "$1");
       if (replacement === match) return match;
@@ -129,8 +132,15 @@ export function parsePlurality(book, sourceLabel) {
     if (book.provenance === japaneseSource && index === 5 && chapter.includes("[^116]") && !/^\[\^116\]:/mu.test(chapter)) {
       chapter += "\n\n" + democracySupportNote + "\n";
     }
-    const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter, book.provenance === japaneseSource && index === 11);
+    const restorePowers = book.provenance === japaneseSource && index === 11;
+    const { text, sourceExcerpt, figureCaptions } = prepareChapter(chapter, restorePowers);
     const parsed = parseMarkdown(text, { mode: "markdown", bookChapter: index + 1, sourceExcerpt, figureCaptions });
+    if (restorePowers) {
+      // Let the result wrap after the equals sign without splitting the number or exposing HTML in the source.
+      for (const block of parsed.blocks) {
+        block.html = block.html.replace(/(\b100<sup>[2-5]<\/sup>=)(?=\d)/gu, "$1<wbr>");
+      }
+    }
     for (const [key, note] of parsed.notes) notes.set(key, note);
     return parsed.blocks;
   });
