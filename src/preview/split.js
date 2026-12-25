@@ -92,6 +92,7 @@ function paragraphParts(paragraph) {
     get count() { return boundaries.length; },
     withinWord: index => boundaries[index].withinWord,
     realLines(measureLines) {
+      const className = paragraph.getAttribute("class");
       paragraph.classList.add("paragraph-split");
       let ends;
       try {
@@ -100,7 +101,8 @@ function paragraphParts(paragraph) {
           return lineEnds(paragraph, points);
         });
       } finally {
-        paragraph.classList.remove("paragraph-split");
+        if (className === null) paragraph.removeAttribute("class");
+        else paragraph.setAttribute("class", className);
       }
       boundaries = legal.filter(point => ends.has(point) && !point.withinWord);
     },
@@ -203,7 +205,7 @@ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = fal
   return first ? [first, parts.part(index, false)] : null;
 }
 
-/** On an empty page, split a long first item or figure caption when its whole container cannot fit. */
+/** Split the next list item, quote block or caption when it cannot fit in full. */
 export function splitInsideBlock(element, fits, measureLines, start = 0) {
   if (!element.matches("blockquote, ol, ul, li, figure")) return null;
   const children = [...element.children];
@@ -222,7 +224,11 @@ export function splitInsideBlock(element, fits, measureLines, start = 0) {
     return outer.childElementCount ? outer : null;
   }
   const fitsFirst = part => fits(wrap(part, true));
-  const measureFirst = (part, read) => measureLines(wrap(part, true), read);
+  const measureFirst = (part, read) => {
+    const { parentNode, nextSibling } = part;
+    try { return measureLines(wrap(part, true), read); }
+    finally { parentNode?.insertBefore(part, nextSibling); }
+  };
   const parts = splitToFit(first, fitsFirst, { measureLines: measureFirst }) ?? splitInsideBlock(first, fitsFirst, measureFirst);
   return parts && [wrap(parts[0], true), wrap(parts[1], false)];
 }

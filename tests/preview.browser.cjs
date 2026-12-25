@@ -206,6 +206,23 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
     const starts = () => page.locator("#pages .page .tb").evaluateAll(bodies => bodies.map(body => body.textContent.trimStart().slice(0, 48)));
     const baseline = await starts();
     assert.ok(baseline.length > 100, language);
+    const missing = await page.evaluate(async language => {
+      const { loadPlurality, parsePlurality } = await import("/src/plurality.js");
+      const { blocks } = parsePlurality(await loadPlurality(language), "");
+      const normalize = text => text.replace(/[\s\u2060]/gu, "");
+      const placed = new Map();
+      for (const node of document.querySelectorAll("#pages .spread .tb > [data-source-block]")) {
+        const index = Number(node.dataset.sourceBlock);
+        placed.set(index, (placed.get(index) ?? "") + normalize(node.textContent));
+      }
+      const template = document.createElement("template");
+      return blocks.slice(0, -1).flatMap((block, index) => {
+        if (["figure", "table"].includes(block.type)) return [];
+        template.innerHTML = block.html;
+        return normalize(template.content.textContent) === (placed.get(index) ?? "") ? [] : [index];
+      });
+    }, language);
+    assert.deepEqual(missing, [], language + " manuscript blocks across all pages");
 
     const zoom = factor => page.evaluate(target => {
       const current = Number(document.getElementById("preview-wrap").style.getPropertyValue("--zoom-scale"));
@@ -385,7 +402,17 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
   const report = await page.evaluate(async () => {
     const { parseMarkdown } = await import("/src/markdown.js");
     const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const { splitInsideBlock } = await import("/src/preview/split.js");
     const root = document.getElementById("pages");
+    const quote = document.createElement("blockquote");
+    quote.innerHTML = "<p>版面に入らなかった引用文。</p><p>続きの文。</p>";
+    const before = quote.innerHTML;
+    splitInsideBlock(quote, () => false, (fragment, read) => {
+      root.append(fragment);
+      try { return read(); }
+      finally { fragment.remove(); }
+    });
+    const keptQuote = quote.innerHTML === before;
     const compose = source => paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }), {
       width: 95, height: 42, margins: [5, 5, 5, 5],
     });
@@ -401,10 +428,11 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
       text: note.lastElementChild.textContent.trim(),
       first: note === sheet.querySelector(".footnote"),
     })));
-    return { first: firstText, lastAlign,
+    return { first: firstText, lastAlign, keptQuote,
       pieces, citation, overflow: noted.some(sheet => sheet.matches(".markdown-page-overflow")) };
   });
   assert.equal(report.first, "最初の行\n短い行\n第三行");
+  assert.equal(report.keptQuote, true);
   assert.notEqual(report.lastAlign, "justify");
   assert.ok(report.pieces.length > 1);
   assert.equal(report.pieces[0].continuation, false);

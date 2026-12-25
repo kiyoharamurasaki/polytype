@@ -114,10 +114,14 @@ function fitNote(page, note) {
     const whole = block.cloneNode(true);
     if (fits(whole)) { head = makePart([...earlier(), whole]); continue; }
     const measureLines = (fragment, read) => {
+      const { parentNode, nextSibling } = fragment;
       const part = makePart([...earlier(), fragment]);
       page.notes.append(part);
       try { return read(); }
-      finally { part.remove(); }
+      finally {
+        part.remove();
+        parentNode?.insertBefore(fragment, nextSibling);
+      }
     };
     const parts = splitToFit(block, fits, { measureLines }) ?? splitInsideBlock(block, fits, measureLines);
     if (parts) return [makePart([...earlier(), parts[0]]), makePart([parts[1], ...blocks.slice(index + 1)].filter(Boolean), true)];
@@ -129,7 +133,9 @@ function fitNote(page, note) {
 
 function drawNotes(page, createNote, fitLongNote) {
   const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
-  if (!page.remaining && keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index])) return;
+  const sameKeys = keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index]);
+  // Even with the same references, a longer body may leave less room for the last note.
+  if (sameKeys && !page.remaining && (!page.notes.childElementCount || fitsPage(page))) return;
   page.noteKeys = keys;
   page.remaining = undefined;
   const content = keys.filter(key => key !== page.carried?.dataset.noteKey).map(createNote).filter(Boolean);
