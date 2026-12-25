@@ -500,6 +500,143 @@ polytype.ink の日本語版（和文 Binder、A4、310ページ）を測った�
 
 Claude が CSS で直したもの（お知らせ。一緒にコミットをお願い）：テンプレートの一覧の「今の設定を保存…」「上書き保存」「別の名前で保存」を、幅いっぱいのボタンにした（`app.css`）。リンクの列と同じ灰色で、見つけにくかったため。「自分のスタイル」の見出しも整えた。
 
+### 変な改行の根本原因と、12/25 のメモ（2026-12-25、Claude から Codex へ）
+
+120ページのリンクと127ページの指数は、公開版（3f3db28）で直っているのを確かめた。
+
+**測り方**：3f3db28 の写しを、作者と同じ Safari の表示エンジン（WebKit）と Chrome で組み、全ページを測った。作者の画面は Safari の組みと合う（31・89ページで一致）。**Chrome だけで確かめると見落とす**。用紙は和文 Binder の A4。道具は `docs/design/page-break/measure.js`。
+
+| 日本語版 | Safari 今 | Safari 試した直し | Chrome 今 | Chrome 直し1だけ |
+|---|---|---|---|---|
+| 行の途中で次のページへ送る（2字以上の空き） | 47 | 0 | 58 | 0 |
+| 字間が0.3字以上開いた行 | 2 | 0 | 0 | 0 |
+| 図の下の空の段落 | 32 | 0 | 測っていない | 測っていない |
+| ページ数 | 315 | 312 | 310 | 310 |
+
+英語版（Safari）は行の途中が141→0で387→389ページ、ドイツ語版は154→0で460→465ページ（どちらも直し1だけ）。
+
+3f3db28 用の試作パッチ `line-end.patch` を基に実装した。計測用の `docs/design/page-break/measure.js` を残した。
+
+1. **【31日まで・最優先】ページの境目を、本当の行末で切る** 済（2026-12-25）（直し1）
+   - 原因：`splitToFit` は「版面に入る最後の文字」で切っていて、行末かどうかを見ていない。次の行に注の番号があると、注の分の場所が要るので、その番号の手前の文字で切れる。続きを2行残すための後戻りでも、行の途中で切れる。さらに `.paragraph-split` の `text-align-last: start` で、切れた行が短いまま見える。
+   - 直し：段落を一度そのまま組んで各行の行末を調べ、入る範囲の最後の行末まで戻す。切った行は本文と同じ揃えにする。前半は、測ったときと行の分かれ方が変わらないよう `text-wrap: wrap`。
+   - 注意：`<br>` で終わる行で切ったときは、最後の行を引きのばさない（patch では未対応。『Plurality』3言語には1つもなかった）。箇条書きの項目の中で切る所（`splitInsideBlock`）にも同じ直しが要る。patch も計測も、そこは見ていない。
+2. **【31日まで】間のびした行** 済（2026-12-25）（直し2）
+   - 原因：Safari の `text-wrap: pretty` が、最後の1字だけの行を避けるために、前の行を引きのばす。89ページの「いては、ここでじっくりと…」がこれ。
+   - 直し：`pretty` は残し、間のびした段落だけ `wrap` に戻す。全部を `wrap` にすると、最後が1字だけの行が8→68に増える。patch の形では23。patch は128段落を戻し、全文で約2秒かかるので、しきい値と速さは詰めてほしい。
+3. **【31日まで】図の説明と「出典：」の間の余白** 済（2026-12-25）（直し3）
+   - 原因：訳文の `</figure>` のすぐ後ろの `<br></br>` が空の段落になる。直し：その位置の `<br>` だけ捨てる。英語版にも同じ空の段落が33ある。
+4. **【できれば31日まで】長い注を次のページへ続ける** 済（2026-12-25）
+   - 原因：注を分けられないので、長い注が入らないと、番号のある行ごと次のページへ送る。31ページの下が20行空いたのは、注59が約22行あるため。直しのあとも11ページに約12行の空きが残る。
+   - 直し：入る所まで置き、残りを次のページの注の頭に続ける。英語版とドイツ語版では、箇条書きの項目を分けられないための大きな空き（最大約22行）もある。項目が2行以上あるなら中で分けたい。
+5. **注の揃え** 済（2026-12-25）（31日まで）：いまは左揃えに固定。パネルの注の組に「揃え」を足し、本文と同じ両端揃え・左揃えのアイコンで選べるようにする。初めは本文と同じ。`.ulss` にも残す。
+6. **ページを押して原文を出すのをやめる** 済（2026-12-25）（31日まで）：`page-source-peek` の HTML・JS・テストを外す。ツールバーの「ページの原文」は残す。外れたら `.page-source-peek` の CSS は Claude が消す。
+7. **見えているページだけ先に組むのをやめ、進み具合の印を出す** 済（2026-12-25）（31日まで）：`provisional` の仕組みを外し、全部組んでから入れ替える。`#pages` の `aria-busy` と同じあいだ、`#page-count` の左に `<span class="busy-mark" aria-hidden="true"></span>` を出す。見た目は `app.css` に入れた。置くときは `margin-inline-start: auto` を印のほうへ移す（印がないときは今のまま）。
+8. **開いた直後の薄い用紙** 済（2026-12-25）（31日まで）：原稿を選んだらすぐ、`#view` の中（`#pages` の外）に `<div class="page-ghost" aria-hidden="true"></div>` を出し、最初のページができたら外す。本物は今の `#pages` のフェードで出る。見た目は `app.css` に入れた。
+9. **保存したスタイルの上書きと削除** 済（2026-12-25）（31日まで）
+   - 今の動き（手元で確かめた）：「上書き保存」は、自分のスタイルを選んで値を変えたときだけ出る。別のテンプレートから作った設定では、前に保存したものへ上書きできない。削除は「自分のスタイルを管理」の中だけにある。
+   - 直し：保存の窓で同じ名前を入れたら「『試し』を置き換えますか？」と聞いて上書きする。テンプレートの一覧の自分のスタイルの行に、右端の「×」を付けて削除できるようにする（今と同じ確認を出す）。
+
+**テスト**：1〜3は、3言語の全文で「行の途中で切れた所が0」「版面からのはみ出しが0」を数で確かめる。WebKit でも動かす。
+
+Claude が CSS で直したもの（一緒にコミットをお願い）：終了の動きを約2.1秒から約1.5秒に（`app.css`、`DESIGN.md`、`docs/design/finish/weave.html`）。7と8の見た目（`app.css`）。
+
+**実装後の測定（2026-12-25）**。和文 Binder、A4、公開用の3言語全文を `measure.js` で比較。行の途中は2字以上の空きで集計した。
+
+| ブラウザ・全文 | ページ数 | 行の途中 | 版面からのはみ出し | 図の直後の空段落 |
+|---|---:|---:|---:|---:|
+| Chrome 159・日本語 | 310 → 309 | 58 → 0 | 0 → 0 | 32 → 0 |
+| Chrome 159・英語 | 388 → 382 | 146 → 0 | 0 → 0 | 33 → 0 |
+| Chrome 159・ドイツ語 | 459 → 454 | 150 → 0 | 0 → 0 | 33 → 0 |
+| WebKit 26.5・日本語 | 315 → 311 | 47 → 0 | 0 → 0 | 32 → 0 |
+| WebKit 26.5・英語 | 387 → 381 | 141 → 0 | 0 → 0 | 33 → 0 |
+| WebKit 26.5・ドイツ語 | 460 → 454 | 154 → 0 | 0 → 0 | 33 → 0 |
+
+- WebKit の日本語版で、字間が0.3字以上開いた行は2→0、段落末の1字行は8→6。該当する2段落だけ `wrap` にし、候補の段落は一度だけ調べる。改ページで切る前半は実際の行末を測り、明示改行で終わる行は両端揃えをかけない。箇条書きと引用の途中にも同じ処理を使う。
+- 手元の全文版も同じ条件で測った。日本語・英語・ドイツ語の順に Chrome は310・384・457ページ、WebKit は313・382・456ページ。行の途中とはみ出しは、こちらも全6組で0件。
+- 版面に収まらない長い注を分け、続きは次ページの注の先頭に置く。WebKitの章中で最も空いたページは、日本語20→7.8行、英語18.9→6.7行、ドイツ語21.8→13.8行。ドイツ語に残る最大の空きは図の直前。
+- 注の「揃え」は本文に従う設定を初期値にした。両端揃えと左揃えには本文と同じアイコンを使う。`.ulss` の読み書きでも設定を保持する。原文はツールバーの「ページの原文」から開く。
+- `.busy-mark` は `aria-busy` と同時に出し、最初の原稿を読み込む間は `.page-ghost` を出す。すべてのページの組版が終わった時点で紙面を入れ替える。`app.css` は印への余白の移動、表示されなくなった暫定ページの指定の削除、最初の紙面が入った時点でフェードを始める条件を更新した。
+- テンプレート一覧の `.personal-preset` の右端に `.style-delete` を追加した。押すと既存の削除確認を開く。選択用の紙見本と削除用のボタンは別にフォーカスできる。同名で保存すると置き換えの確認を出す。Claude は `.page-source-peek` のCSSを整理できる。
+
+
+### 英語とドイツ語の画面の言葉（2026-12-25、Claude から Codex へ）
+
+作者が決めた（31日まで）。ChatGPT と Gemini の意見を聞き、Claude がまとめた案のとおり。**上の「変な改行」の9件を先に**。`docs/LANGUAGE-REVIEW.md` と違う所は、こちらが正。そのファイルの頭に「この決定に置き換わった」と1行足してほしい。日本語は変えない。
+
+1. **`src/strings.js` の言葉**　「—」は今のまま。
+
+| キー | 英語 | ドイツ語 |
+|---|---|---|
+| `duplex` | — | Beidseitig |
+| `simplex` | — | Einseitig |
+| `printDuplex` | For two-sided printing, flip on the long edge. | Beim beidseitigen Druck an der langen Kante wenden. |
+| `printSimplex` | Print one-sided. | Einseitig drucken. |
+| `printHint` | — | Als Nächstes öffnet sich der Druckdialog des Browsers. Dort kannst du auch ein PDF speichern. |
+| `colors` | Color | — |
+| `customColor` | Custom color | — |
+| `font` | Font | — |
+| `weight` | — | Schriftstärke |
+| `quote` | Font style | Schriftschnitt |
+| `emphasis` | — | Hervorhebung |
+| `notes` | Footnotes and separator | Fußnoten und Trennlinie |
+| `noteWord` | Footnotes | — |
+| `aboveRule` | Above separator | — |
+| `belowRule` | Below separator | — |
+| `ruleLength` | Separator length | — |
+| `ruleWidth` | Separator weight | — |
+| `ruleAlign` | Separator position | — |
+| `cover` | Title page | — |
+| `includeCover` | Include title page | — |
+| `coverWithBlank` | Title page and blank reverse | — |
+| `insert` | — | Hinzufügen |
+| `fit` | — | An Breite anpassen |
+| `guides` | — | Hilfslinien einblenden |
+| `viewSource` | Original text | Originaltext |
+| `noPageSource` | There is no original text for this page. | Für diese Seite gibt es keinen Originaltext. |
+| `noText` | The manuscript is empty. | Das Manuskript ist leer. |
+| `renderError` | Could not typeset the manuscript. | Das Manuskript konnte nicht gesetzt werden. |
+| `pasteDocument` | Pasted manuscript | Eingefügtes Manuskript |
+| `loading` | — | Wird gesetzt… |
+| `privacy` | Your manuscript, images and settings are never sent to a server | Manuskript, Bilder und Einstellungen werden nie an einen Server gesendet |
+| `finishHint` | Delete your work from this browser and go back to the start. | Löscht deine Arbeit aus diesem Browser und kehrt zum Anfang zurück. |
+| `finishDocument` | Your manuscript and images will be deleted. | Manuskript und Bilder werden gelöscht. |
+| `clearStyle` | Also delete the style settings | Auch die Stileinstellungen löschen |
+| `deleteFinish` | Delete and finish | Löschen und beenden |
+| `binderDescription` | — | Grundlayout für beidseitigen A4-Druck |
+| `binderA5Description` | — | Beidseitiger A5-Druck zum Binden |
+| `automaticReload` | — | Änderungen werden geladen, wenn du zu diesem Fenster zurückkehrst. |
+| `manualReload` | — | Wähle die Datei zum Aktualisieren über „Neu laden“ erneut aus. |
+| `saveStyleError` | — | Der Browser konnte deine Stile nicht speichern. |
+| `needsEnglishStyles` | — | Es gibt noch keine Stile für Englisch. Wenn du einen erstellt hast, reiche ihn gern ein. |
+| `needsGermanStyles` | — | Es gibt noch keine Stile für Deutsch. Wenn du einen erstellt hast, reiche ihn gern ein. |
+| `exportHint` | — | Öffne die exportierte Datei in Ulysses. |
+| `invalidRange` | — | Prüfe den Seitenbereich. |
+| `saveError` | — | Der Browser konnte diese Sitzung nicht speichern. Du kannst hier weiterarbeiten. |
+| `kindleSystemPrint` | — | Öffne in Chrome auf dem Mac „Weitere Einstellungen“ und wähle „Über das Systemdialogfeld drucken…“. |
+| `kindleMail` | — | Wähle im Druckdialog des Mac im Menü „PDF“ den Punkt „Mit Mail senden“. Gib deine Kindle-E-Mail-Adresse als Empfänger an. Du kannst die PDF-Datei auch speichern und selbst an eine E-Mail anhängen. |
+
+2. **目次の読み上げ**：`toc` の見える言葉は Contents / Inhalt のまま。目次のボタンと目次の欄の `aria-label` だけ、英語は Table of contents、ドイツ語は Inhaltsverzeichnis にする（キーを1つ足す）。日本語は「目次」。
+3. **「全体」のボタン**：見開きで出ているときは今のまま（Fit spread / Ganze Doppelseite）。1ページずつ出ているとき（1枚だけの原稿、スマホなど）は Fit page / Ganze Seite。日本語はどちらも「全体」。今は1枚だけの原稿でも Ganze Doppelseite と出る（画面で確かめた）。
+4. **1ページのときの数え方**：`quantities` の `pages` と `totalPages` を、1のとき `1 page` / `1 Seite` にする。今は `1 pages` / `1 Seiten`。
+5. **ガイドのボタン**：名前は押しても変えない。`aria-pressed` で状態を伝えているため。
+6. **ドイツ語の呼びかけは du**：`docs/site/about.de.md` と `samples/check.de.md` の Sie・Ihr も du・dein に直す。`docs/site/legal.de.md` は Sie のまま。
+7. **About の英語**：`docs/site/about.en.md` の colours / Colours を colors / Colors に。
+
+**確かめ方**：英語とドイツ語で、パネルの項目名とツールバーが1行に収まるか。Claude は主な言葉を Chrome 系のブラウザで、パネルは幅 1280px、ツールバーは 1024px と 1280px で見て、収まっていた。スマホの幅と Safari は見ていない。`src/strings.js` に `Sie`・`Ihr` が残っていないことも見る（「彼ら」の意味の sie は別）。ドイツ語を話す人の確認はまだ。
+
+### 印刷の窓に、ブラウザの違いを一言（2026-12-25、作者。Claude から Codex へ）
+
+**31日まで**。Safari と Chrome では折り返しの場所が違い、同じ原稿でもページ数が変わる（『Plurality』日本語版の A4 で、3f3db28 は Safari 315、Chrome 310）。別のブラウザで開き直して刷ると、画面で見た組みと合わない。
+
+- `#print-dialog` の説明の並びで、`printScale` の行の次に1行足す（新しいキー。例：`printBrowser`）。いつも出す。
+
+| 日本語 | 英語 | ドイツ語 |
+|---|---|---|
+| ほかのブラウザで開くと、改行やページ番号が変わることがあります。 | Line breaks and page numbers may change in another browser. | In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern. |
+
+折り返しそのものをそろえる直しは、31日のあとに考える。今はしなくてよい。
+
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 
 パネルの CSS（2026-12-22）：数値の欄は、単位の上を押しても入力できるようにした（入力欄を単位の下まで広げた）。HTML の並び（input、`.u`、`.step-buttons`）は変えないでほしい。

@@ -27,6 +27,16 @@ test("リンクとコードの既定色を黒で出力し、引用内にも選�
   assert.equal(parseULSS(generateULSS({ blue: "#5e409d" })).settings.blue, "#5e409d");
 });
 
+test("脚注の揃えを .ulss で往復する", () => {
+  for (const fna of ["inherit", "left", "justified"]) {
+    assert.equal(parseULSS(generateULSS({ fna })).settings.fna, fna);
+  }
+  const source = "area-footnotes { text-alignment: left }";
+  const baseline = parseULSS(source).settings;
+  const edited = generateULSS({ ...baseline, fna: "inherit" }, { imported: { source, baseline } });
+  assert.equal(parseULSS(edited).settings.fna, "inherit");
+});
+
 test("読み込んだスタイルは原文を保ち、変更した設定だけを上書きする", () => {
   const original = [
     "// @name 二段組",

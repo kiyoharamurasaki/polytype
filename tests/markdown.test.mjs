@@ -120,11 +120,12 @@ test("画像だけの行に空行なしで続く紹介は本文になる", () =>
 test("Plurality の明示された図の説明と独立した出典行を保つ", () => {
   const figure = '<figure>\n<img src="図.png" alt="代替テキスト">\n**<figcaption>図の説明</figcaption>**\n</figure>';
   const credit = "出典：原稿の資料";
-  const { blocks } = parsePlurality({ chapters: [`${figure}\n\n${credit}`] }, "原本");
+  const { blocks } = parsePlurality({ chapters: [`${figure}\n<br></br>\n${credit}\n\n本文の途中<br></br>続き`] }, "原本");
   assert.match(blocks[0].html, /<figcaption><strong>図の説明<\/strong><\/figcaption>/u);
   assert.equal(blocks[0].sourceText.trimEnd(), figure);
   assert.equal(blocks[1].html, `<p>${credit}</p>\n`);
   assert.equal(blocks[1].sourceText, credit);
+  assert.match(blocks[2].html, /本文の途中<br>\n続き/u);
 });
 
 test("Plurality の強調・脚注・URL を原文と対応させて組む", () => {

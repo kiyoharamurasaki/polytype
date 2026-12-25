@@ -91,9 +91,8 @@
   text-indent: 0;
 }
 
-.markdown-page .tb > .paragraph-split {
-  text-align-last: start;
-}
+.markdown-page :is(.tb, .fn) :is(.paragraph-split, .loose-lines):lang(ja) { text-wrap: wrap; }
+.markdown-page :is(.tb, .fn) [data-justify-end] { text-align-last: justify; }
 
 .markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.5;
@@ -181,6 +180,7 @@
   flex: none;
   margin-block-start: 6mm;
   font: var(--note-size, 8pt)/var(--note-leading, 12pt) var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+  text-align: var(--note-align, var(--body-align, justify));
 }
 
 .markdown-page .fn:empty { display: none; }

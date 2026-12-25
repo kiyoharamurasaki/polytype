@@ -72,6 +72,7 @@ export const groups = [
   ["linksCode", [color("blue", "colors")]],
   ["notes", [
     num("fn", "size", 8, 6, 12, .5, "pt"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
+    choice("fna", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
   ], [
     num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
     num("fnt", "aboveRule", 6, 0, 20, 1, "mm"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),

@@ -205,6 +205,7 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .preset { overflow-wrap: anywhere; }
 #templates .style-save-actions { gap: 6px; border: 0; padding-block: 10px 4px; }
 #templates .style-save-actions .btn { min-height: 32px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); text-align: center; }
+.personal-preset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 /* 大見出しの組は横線で区切る（作者、2026-12-22） */
 #controls fieldset { margin: 16px 0 0; border: 0; padding: 0; min-width: 0; }
 /* 線は legend に引く。fieldset の上の線は、幅いっぱいの legend に隠れて見えないため */
@@ -375,9 +376,20 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 /* メニューの最初に来るとき（書き出しメニュー）は、上の線と空きを付けない。書き出しメニューは中身が短いので幅も狭く */
 /* 設定を変えて組み直しているあいだ、用紙を少し薄くし、できたらふわっと戻す（作者、2026-12-22：反映のラグをやわらげる） */
 #pages { transition: opacity .25s ease; }
-#pages[aria-busy="true"]:not([data-provisional]) { opacity: .55; transition-duration: .12s; }
-#pages[data-provisional] :is(.pn, .printed-toc-page), #page-count[data-provisional], #page-buttons[data-provisional] { opacity: .55; }
+#pages[aria-busy="true"] { opacity: .55; transition-duration: .12s; }
 @media (prefers-reduced-motion: reduce) { #pages, #pages[aria-busy="true"] { transition: none; } }
+/* 組んでいるあいだの印（作者、2026-12-25）。.busy-mark はページ数の左に置く小さな輪、
+   .page-ghost は最初に開くときの、まだ字のない薄い用紙。どちらも出し入れは JS が hidden で行う */
+.busy-mark:not([hidden]) + #page-count { margin-inline-start: 0; }
+.busy-mark { margin-inline-start: auto; flex: none; width: 14px; height: 14px; border: 1.5px solid var(--ui-3); border-top-color: var(--accent); border-radius: 50%; corner-shape: round; }
+.page-ghost { box-sizing: border-box; width: min(420px, 60vw); aspect-ratio: 210 / 297; margin: 28px auto; padding: 9% 11%; background: var(--sheet); }
+.page-ghost::before { content: ""; display: block; height: 100%; opacity: .16; background: repeating-linear-gradient(var(--flexoki-black) 0 5px, transparent 5px 16px); }
+@media (prefers-reduced-motion: no-preference) {
+  .busy-mark { animation: busy-turn .9s linear infinite; }
+  .page-ghost::before { animation: ghost-breathe 1.6s ease-in-out infinite alternate; }
+}
+@keyframes busy-turn { to { rotate: 1turn; } }
+@keyframes ghost-breathe { from { opacity: .08; } to { opacity: .2; } }
 .document-popover > .document-menu:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 /* 選びやすいように、字も行も原稿メニューより大きく（作者、2026-12-24） */
 #export-menu.document-popover { width: 220px; padding: 6px; }
@@ -395,11 +407,11 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #finished p { max-width: 360px; margin: 0 auto 20px; font-size: 12px; color: var(--tx-2); word-break: auto-phrase; }
 
 /* 終了画面：ロゴが織られる（作者、2026-12-22。見本は docs/design/finish/weave.html）
-   布が出る → 4本の線が左から右へ1本ずつ → 房が中央から左右へ同時に下りる → 言葉。全体で約2.1秒。
+   布が出る → 4本の線が左から右へ1本ずつ → 房が中央から左右へ同時に下りる → 言葉。全体で約1.5秒（作者、2026-12-25：もう少し早く）。
    SVG の中の並び：1 番目が布（.cloth）、2〜5 番目が線、6〜12 番目が房の <g>（左から） */
 .finish-mark { display: block; width: 92px; height: auto; margin: 0 auto 22px; overflow: visible; }
 @media (prefers-reduced-motion: no-preference) {
-  #finished:not([hidden]) { --pace: 1.75; }
+  #finished:not([hidden]) { --pace: 1.25; }
   #finished:not([hidden]) .finish-mark > g > :nth-child(1) { animation: finish-cloth calc(.2s * var(--pace)) ease-out both; }
   #finished:not([hidden]) .finish-mark > g > :nth-child(n+2):nth-child(-n+5) { stroke-dasharray: 1; animation: finish-weft calc(.3s * var(--pace)) cubic-bezier(.4, 0, .2, 1) both; }
   #finished:not([hidden]) .finish-mark > g > :nth-child(2) { animation-delay: calc(.15s * var(--pace)); }
@@ -482,7 +494,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 @media (prefers-reduced-motion: no-preference) {
   /* 開いたとき：先にパネルが右から入り、少し遅れて用紙が中央から広がる。パネルを隠して出し直したときも同じ動き（作者、2026-12-22：もう少しゆっくり → .3s から .5s） */
   #workbench:not([hidden]) #side { animation: side-appear .5s cubic-bezier(.2, .7, .2, 1) both; }
-  #workbench:not([hidden]) #pages { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s backwards; }
+  #workbench:not([hidden]) #pages:has(> .spread) { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s backwards; }
   @keyframes side-appear {
     from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }

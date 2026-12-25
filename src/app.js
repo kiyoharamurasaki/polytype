@@ -64,8 +64,7 @@ let reopenInProgress = false;
 let openPromise;
 let statusTimer;
 let sendingToKindle = false;
-let peekSheet;
-let peekScroll;
+let pendingOpen;
 const undoStyles = [];
 const redoStyles = [];
 
@@ -78,7 +77,6 @@ const workbench = createWorkbench({
   pageButtons: $("page-buttons"), previous: $("previous-page"), next: $("next-page"),
   count: $("page-count"), zoomValue: $("zoom-value"),
   zoomModes: { width: $("zoom-fit"), full: $("zoom-real") },
-  onPageClick: showSourcePeek,
 }, mobile, t, (count, frontCount) => withCover(q().totalPages(count), frontCount));
 const library = createStyleLibrary({
   t, language: () => state.language,
@@ -149,8 +147,9 @@ function translateUI() {
 }
 
 function visibleScreen() {
-  $("workbench").hidden = !active;
-  $("welcome").hidden = active || !$("finished").hidden;
+  const opening = pendingOpen !== undefined;
+  $("workbench").hidden = !(active || opening);
+  $("welcome").hidden = active || opening || !$("finished").hidden;
   document.querySelectorAll("[data-workspace]").forEach(e => { e.hidden = !active; });
   $("mobile-notice").hidden = !state.mobileNotice || !$("finished").hidden;
   $("side").hidden = !mobile.matches && !state.side;
@@ -194,12 +193,15 @@ function describeDocument() {
 
 function updatePreview(reset = false) {
   if (!state.manuscript || !active) return;
-  closeSourcePeek();
   cancelAnimationFrame(frame);
   workbench.cancel();
   const version = ++showRevision;
   for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = true;
-  busyTimer ??= setTimeout(() => $("pages").setAttribute("aria-busy", "true"), 120);
+  if (!workbench.pages.length) $("page-ghost").hidden = false;
+  busyTimer ??= setTimeout(() => {
+    $("pages").setAttribute("aria-busy", "true");
+    $("layout-busy").hidden = false;
+  }, 120);
   if (reset) parsed = null;
   frame = requestAnimationFrame(async () => {
     try {
@@ -241,6 +243,8 @@ function finishPreview() {
   clearTimeout(busyTimer);
   busyTimer = undefined;
   $("pages").removeAttribute("aria-busy");
+  $("layout-busy").hidden = true;
+  $("page-ghost").hidden = true;
 }
 
 function showImageAttention(missing) {
@@ -388,7 +392,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       line.append(button);
     }
   }
-  if (["align", "unit"].includes(field.key)) {
+  if (["align", "fna", "unit"].includes(field.key)) {
     line.classList.add("segmented");
     line.setAttribute("role", "group");
     line.setAttribute("aria-label", label.textContent);
@@ -399,7 +403,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       button.type = "button";
       button.title = t(text);
       button.setAttribute("aria-pressed", String(value === key));
-      if (field.key === "align") {
+      if (field.key !== "unit" && key !== "inherit") {
         button.classList.add("alignment-icon");
         button.dataset.alignment = key;
         button.setAttribute("aria-label", t(text));
@@ -611,7 +615,18 @@ function drawTemplates() {
   $("presets").replaceChildren(...library.builtIns().map(toButton));
   const saved = library.saved();
   $("personal-templates").hidden = saved.length === 0;
-  $("personal-presets").replaceChildren(...saved.map(toButton));
+  $("personal-presets").replaceChildren(...saved.map(style => {
+    const item = document.createElement("div");
+    item.className = "personal-preset";
+    const remove = document.createElement("button");
+    remove.className = "btn style-delete";
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", t("deleteStyle") + " · " + style.name);
+    remove.addEventListener("click", () => library.remove(style));
+    item.append(toButton(style), remove);
+    return item;
+  }));
 }
 
 function applyStyle(style) {
@@ -737,8 +752,25 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
   setManuscript(documentValue, handle, !!prior);
 }
 
-async function acceptFile(file, purpose, handle, reload = false) {
+function beginOpen() {
   const version = ++loadRevision;
+  if (!active) {
+    pendingOpen = version;
+    $("page-ghost").hidden = false;
+    visibleScreen();
+  }
+  return version;
+}
+
+function finishOpen(version) {
+  if (pendingOpen !== version) return;
+  pendingOpen = undefined;
+  if (!active) $("page-ghost").hidden = true;
+  visibleScreen();
+}
+
+async function acceptFile(file, purpose, handle, reload = false) {
+  const version = beginOpen();
   const isPackage = /\.ulstyle$/iu.test(file.name);
   try {
     const text = isPackage ? await readStylePackage(file) : await file.text();
@@ -746,7 +778,7 @@ async function acceptFile(file, purpose, handle, reload = false) {
     await acceptText(text, name, { purpose, handle, reload, version });
   } catch {
     if (version === loadRevision) message(isPackage ? "badPackage" : "documentError", true);
-  }
+  } finally { finishOpen(version); }
 }
 
 async function pick(purpose, reopen = false) {
@@ -824,10 +856,10 @@ async function refreshLocalFile() {
 function closeDocument() {
   ++showRevision;
   ++loadRevision;
+  pendingOpen = undefined;
   cancelAnimationFrame(frame);
   finishPreview();
   active = false;
-  closeSourcePeek();
   if ($("source-dialog").open) $("source-dialog").close();
   $("srcpane").hidePopover();
   $("export-menu").hidePopover();
@@ -836,7 +868,6 @@ function closeDocument() {
 }
 
 function openDialog(id) {
-  closeSourcePeek();
   $("srcpane").hidePopover();
   $("export-menu").hidePopover();
   const dialog = $(id);
@@ -913,7 +944,7 @@ document.addEventListener("paste", event => {
 });
 document.querySelectorAll("[data-sample]").forEach(button => {
   button.addEventListener("click", async () => {
-    const version = ++loadRevision;
+    const version = beginOpen();
     const lang = button.dataset.sample;
     message("loading");
     try {
@@ -923,16 +954,18 @@ document.querySelectorAll("[data-sample]").forEach(button => {
         setManuscript({ ...source, book: lang }, undefined, false, book);
       }
     } catch { if (version === loadRevision) message("documentError", true); }
+    finally { finishOpen(version); }
   });
 });
 
 document.querySelectorAll("[data-check-sample]").forEach(button => {
   button.addEventListener("click", async () => {
-    const version = ++loadRevision;
+    const version = beginOpen();
     try {
       const source = await checkSample(button.dataset.checkSample, true);
       if (version === loadRevision) setManuscript(source);
     } catch { if (version === loadRevision) message("documentError", true); }
+    finally { finishOpen(version); }
   });
 });
 
@@ -963,42 +996,6 @@ function sourcePageLabel(sheet) {
   return q().page(sheet.dataset.pageNumber);
 }
 
-function showSourcePeek(sheet) {
-  if ($("page-source").disabled) return;
-  const peek = $("page-source-peek");
-  const text = $("page-source-peek-text");
-  peekSheet = sheet;
-  $("page-source-peek-title").textContent = sourcePageLabel(sheet);
-  text.lang = state.manuscript.lang;
-  text.textContent = workbench.sourceFor(sheet) || t("noPageSource");
-  const view = $("view");
-  const viewport = view.getBoundingClientRect();
-  const gap = 8;
-  const minLeft = viewport.left + view.clientLeft + gap;
-  const rightEdge = viewport.left + view.clientLeft + view.clientWidth - gap;
-  peek.style.setProperty("--peek-max-width", Math.max(0, rightEdge - minLeft) + "px");
-  if (!peek.matches(":popover-open")) peek.showPopover();
-  peek.scrollTop = 0;
-  const bounds = sheet.getBoundingClientRect();
-  const { width, height } = peek.getBoundingClientRect();
-  const maxLeft = Math.max(minLeft, rightEdge - width);
-  const right = bounds.right + gap;
-  const left = bounds.left - width - gap;
-  const other = (sheet.nextElementSibling ?? sheet.previousElementSibling)?.getBoundingClientRect();
-  const facingPage = other && other.right > minLeft && other.left < rightEdge
-    ? (other.left > bounds.left ? other.left : other.right - width) : bounds.right - width;
-  const x = right <= maxLeft ? right : left >= minLeft ? left : facingPage;
-  peek.style.setProperty("--peek-left", Math.min(maxLeft, Math.max(minLeft, x)) + "px");
-  peek.style.setProperty("--peek-top", Math.max(viewport.top + gap, Math.min(bounds.top, viewport.bottom - height - gap)) + "px");
-  peekScroll = [view.scrollLeft, view.scrollTop];
-}
-
-function closeSourcePeek() {
-  $("page-source-peek").hidePopover();
-  peekSheet = undefined;
-  peekScroll = undefined;
-}
-
 function showPageSource(step = 0, from = workbench.currentSheet()) {
   const sheets = [...workbench.frontSheets, ...workbench.pages];
   const index = sheets.indexOf(from) + step;
@@ -1018,14 +1015,6 @@ for (const id of ["page-source", "view-source"]) {
     openDialog("source-dialog");
   });
 }
-$("page-source-peek-open").addEventListener("click", () => {
-  showPageSource(0, peekSheet);
-  openDialog("source-dialog");
-});
-$("view").addEventListener("scroll", ({ currentTarget }) => {
-  if (peekScroll && (currentTarget.scrollLeft !== peekScroll[0] || currentTarget.scrollTop !== peekScroll[1])) closeSourcePeek();
-}, { passive: true });
-window.addEventListener("resize", closeSourcePeek);
 $("source-previous").addEventListener("click", () => showPageSource(-1));
 $("source-next").addEventListener("click", () => showPageSource(1));
 $("source-dialog").addEventListener("close", () => { $("src").textContent = ""; });

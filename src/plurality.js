@@ -101,7 +101,7 @@ function prepareChapter(source, restorePowers) {
         replacement = rubyLink ? "[" + ruby + "](" + rubyLink + ")" : ruby;
       } else if (power && restorePowers) replacement = "100^" + power + "^";
       else if (linkLabel) replacement = linkLabel + "(" + linkURL + ")";
-      else if (/^<br/iu.test(match)) replacement = "<br>";
+      else if (/^<br/iu.test(match)) replacement = /<\/figure>\s*$/iu.test(source.slice(0, start)) ? "" : "<br>";
       else if (!marker && figure === undefined) replacement = match.replace(/\\([_&#~().])/gu, "$1");
       if (replacement === match) return match;
       const offset = start + shift;

@@ -26,3 +26,49 @@ export function protectJapaneseLines(root) {
     node.replaceWith(fragment);
   }
 }
+
+const japaneseGlyph = /[\u3040-\u30ff\u4e00-\u9fff]/u;
+
+export function relaxLooseJapaneseLines(paragraph) {
+  const style = getComputedStyle(paragraph);
+  const leading = parseFloat(style.lineHeight);
+  if (style.textWrapStyle !== "pretty" || style.textAlign !== "justify" || paragraph.offsetHeight + 1 < 2 * leading) return;
+  const scale = paragraph.getBoundingClientRect().width / paragraph.offsetWidth;
+  const limit = parseFloat(style.fontSize) * scale * 1.3;
+  const doc = paragraph.ownerDocument;
+  const range = doc.createRange();
+  function hasLooseLine() {
+    const walker = doc.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    let previous;
+    let adjacent = false;
+    let pairs = 0;
+    let loose = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest("rt, sup, .katex")) { adjacent = false; continue; }
+      for (let i = 0; i < node.data.length; i++) {
+        const japanese = japaneseGlyph.test(node.data[i]);
+        if (!japanese) { adjacent = false; continue; }
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getClientRects()[0];
+        if (!box?.width) continue;
+        if (previous) {
+          if (Math.abs(box.top - previous.top) > leading * scale * .5 || box.left < previous.left) {
+            if (pairs >= 6 && loose * 2 >= pairs) return true;
+            pairs = loose = 0;
+          } else if (adjacent) {
+            pairs++;
+            if (box.left - previous.left > limit) loose++;
+          }
+        }
+        previous = box;
+        adjacent = true;
+      }
+    }
+    return pairs >= 6 && loose * 2 >= pairs;
+  }
+  if (!hasLooseLine()) return;
+  paragraph.classList.add("loose-lines");
+  if (hasLooseLine()) paragraph.classList.remove("loose-lines");
+}

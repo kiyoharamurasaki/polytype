@@ -28,8 +28,8 @@
      2. 4本の線が左から1本ずつ織り込まれる    0.15〜0.8 秒
      3. 房が中央から左右へ同時に下りる（少し弾む） 0.75〜1.3 秒（作者、2026-12-22）
      4. 言葉が下から出る                      1.05〜1.4 秒
-     --pace で全体の速さを変える（1 = 約1.2秒。作者が選んだのは 1.75 = 約2.1秒） */
-  :root { --pace: 1.75; }
+     --pace で全体の速さを変える（1 = 約1.2秒。作者が選んだのは 1.25 = 約1.5秒） */
+  :root { --pace: 1.25; }
   @media (prefers-reduced-motion: no-preference) {
     .play .cloth   { animation: cloth-in calc(.2s * var(--pace)) ease-out both; }
     .play .weft    { stroke-dasharray: 1; animation: weft-in calc(.3s * var(--pace)) cubic-bezier(.4, 0, .2, 1) both; animation-delay: calc((.15s + var(--i) * .12s) * var(--pace)); }
@@ -48,8 +48,9 @@
     <button type="button" id="replay">もう一度</button>
     <span class="group">速さ
       <button type="button" data-pace="1">約1.2秒</button>
+      <button type="button" data-pace="1.25" aria-pressed="true">約1.5秒</button>
       <button type="button" data-pace="1.5">約1.8秒</button>
-      <button type="button" data-pace="1.75" aria-pressed="true">約2.1秒</button>
+      <button type="button" data-pace="1.75">約2.1秒</button>
       <button type="button" data-pace="2">約2.4秒</button>
     </span>
     <span class="group">言葉

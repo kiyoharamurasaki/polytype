@@ -9,7 +9,8 @@ export function pageMarkdown(page, manuscript) {
     if (!fragments.has(sourceBlock)) fragments.set(sourceBlock, new Set());
     fragments.get(sourceBlock).add(fragment);
   }
-  const notes = new Set([...page.querySelectorAll(".tb [data-footnote]")].map(ref => ref.dataset.footnote));
+  const notes = new Set([...page.querySelectorAll(".fn [data-note-key], .tb [data-footnote]")]
+    .map(element => element.dataset.noteKey ?? element.dataset.footnote));
   const blocks = [...fragments.values()].map(parts => [...parts].join(""));
   return [...blocks, ...[...notes].map(key => manuscript.notes.get(key)?.sourceText)].filter(Boolean).join("\n\n");
 }

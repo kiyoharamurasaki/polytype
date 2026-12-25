@@ -24,7 +24,7 @@ export const propertyMap = {
   "block-quote": { quote: ["font-slant"], qa: ["text-alignment"], qc: ["font-color"] },
   "inline-emphasis": { ec: ["font-color"] },
   "inline-link": { blue: ["font-color"] },
-  "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fnt: ["top-spacing", "mm"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
+  "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "mm"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
 };
 
@@ -69,6 +69,7 @@ export function parseULSS(source, current) {
           try { value = JSON.parse(value); } catch { value = undefined; }
         } else value = value.replace(/^'|'$/gu, "");
       }
+      if (["fna", "qa"].includes(key) && value === "auto") value = "inherit";
       set(key, unit ? numeric(value, unit, key === "fnlh" ? settings.fn : settings.size) : value);
     }
   }
@@ -81,6 +82,7 @@ export function parseULSS(source, current) {
   const emphasis = raw("inline-emphasis", "font-weight") === "bold" ? "bold" : raw("inline-emphasis", "font-slant");
   set("em", emphasis);
   if (blocks.has("block-quote") && !raw("block-quote", "text-alignment")) set("qa", "inherit");
+  if (blocks.has("area-footnotes") && !raw("area-footnotes", "text-alignment")) set("fna", "inherit");
   const weight = raw("defaults", "font-weight");
   if (weight) set("weight", weight === "bold" ? "700" : weight === "normal" ? "400" : undefined);
   const width = numeric(raw("document-settings", "page-width"), "mm", settings.size);

@@ -18,7 +18,7 @@ function importedULSS(s, { source, baseline }, name, author) {
   for (const [selector, properties] of Object.entries(propertyMap)) {
     for (const [key, [property, unit = ""]] of Object.entries(properties)) {
       if (!changed(key) || key === "blue") continue;
-      const value = key === "font" ? JSON.stringify(s.font) : key === "qa" && s.qa === "inherit" ? "auto" : s[key] + unit;
+      const value = key === "font" ? JSON.stringify(s.font) : ["qa", "fna"].includes(key) && s[key] === "inherit" ? "auto" : s[key] + unit;
       set(selector, property, value);
     }
   }
@@ -98,6 +98,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     block("area-footer", { content: "page-number", "bottom-spacing": s.pnb + "mm", "text-alignment": s.pna }),
     block("area-footnotes", {
       "font-size": s.fn + "pt", "line-height": s.fnlh + "pt", "top-spacing": s.fnt + "mm",
+      "text-alignment": s.fna === "inherit" ? "auto" : s.fna,
       "divider-length": s.dl + "mm", "divider-width": s.dw + "pt", "divider-position": s.dp, "divider-spacing": s.ds + "pt",
     }),
     block("block-all", { "margin-top": "12pt", "margin-bottom": "12pt", "margin-left": "3em", "margin-right": "3em" }),

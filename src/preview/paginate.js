@@ -1,6 +1,6 @@
 import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
-import { protectJapaneseLines } from "./japanese-lines.js";
+import { protectJapaneseLines, relaxLooseJapaneseLines } from "./japanese-lines.js";
 
 const sampleFigure = new URL("../../samples/figure-1.svg", import.meta.url);
 const externalImagePath = /^[a-z][a-z0-9+.-]*:|^\/\//iu;
@@ -66,7 +66,7 @@ function makePage(root, index, options) {
   if (options.tocDigits) css.setProperty("--toc-number-width", options.tocDigits + "ch");
   page.innerHTML = '<div class="ta"><div class="tb"></div><aside class="fn"></aside></div>';
   root.append(page);
-  return { page, body: page.querySelector(".tb"), notes: page.querySelector(".fn"), noteKeys: [] };
+  return { page, body: page.querySelector(".tb"), notes: page.querySelector(".fn") };
 }
 
 function createNoteTemplates(doc, definitions, japanese) {
@@ -77,6 +77,7 @@ function createNoteTemplates(doc, definitions, japanese) {
     if (!templates.has(key)) {
       const note = doc.createElement("div");
       note.className = "footnote";
+      note.dataset.noteKey = key;
       note.innerHTML = `<span>${definition.number}</span><div>${definition.html}</div>`;
       if (japanese) protectJapaneseLines(note.lastElementChild);
       templates.set(key, note);
@@ -85,15 +86,70 @@ function createNoteTemplates(doc, definitions, japanese) {
   };
 }
 
+function fitsPage({ body, notes }) {
+  return body.scrollHeight <= body.clientHeight + 1 &&
+    (!notes.childElementCount || notes.getBoundingClientRect().bottom <= body.parentElement.getBoundingClientRect().bottom + 1);
+}
+
+function fitNote(page, note) {
+  const blocks = [...note.lastElementChild.children];
+  const makePart = (children, continuing = false) => {
+    const part = note.cloneNode(false);
+    const body = note.lastElementChild.cloneNode(false);
+    part.append(note.firstElementChild.cloneNode(true), body);
+    body.append(...children);
+    if (continuing) part.dataset.noteContinuation = "";
+    return part;
+  };
+  let head;
+  for (const [index, block] of blocks.entries()) {
+    const earlier = () => blocks.slice(0, index).map(node => node.cloneNode(true));
+    const fits = fragment => {
+      const part = makePart([...earlier(), fragment]);
+      page.notes.append(part);
+      const enough = fitsPage(page);
+      part.remove();
+      return enough;
+    };
+    const whole = block.cloneNode(true);
+    if (fits(whole)) { head = makePart([...earlier(), whole]); continue; }
+    const measureLines = (fragment, read) => {
+      const part = makePart([...earlier(), fragment]);
+      page.notes.append(part);
+      try { return read(); }
+      finally { part.remove(); }
+    };
+    const parts = splitToFit(block, fits, { measureLines }) ?? splitInsideBlock(block, fits, measureLines);
+    if (parts) return [makePart([...earlier(), parts[0]]), makePart([parts[1], ...blocks.slice(index + 1)].filter(Boolean), true)];
+    if (head) return [head, makePart(blocks.slice(index), true)];
+    return null;
+  }
+  return null;
+}
+
 function drawNotes(page, createNote, fitLongNote) {
   const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
-  if (keys.length === page.noteKeys.length && keys.every((key, index) => key === page.noteKeys[index])) return;
+  if (!page.remaining && keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index])) return;
   page.noteKeys = keys;
-  const content = keys.map(createNote).filter(Boolean);
+  page.remaining = undefined;
+  const content = keys.filter(key => key !== page.carried?.dataset.noteKey).map(createNote).filter(Boolean);
+  if (page.carried) content.unshift(page.carried.cloneNode(true));
   page.notes.replaceChildren(...content);
-  if (!fitLongNote) return;
   page.notes.style.removeProperty("zoom");
-  if (content.length === 1) {
+  const last = content.at(-1);
+  if (!last || fitsPage(page)) return;
+  const longEnough = last.offsetHeight >= 6 * parseFloat(getComputedStyle(page.notes).lineHeight);
+  if (longEnough || last.hasAttribute("data-note-continuation")) {
+    last.remove();
+    const parts = fitNote(page, last);
+    if (parts) {
+      page.notes.append(parts[0]);
+      page.remaining = parts[1];
+      return;
+    }
+    page.notes.append(last);
+  }
+  if (fitLongNote && content.length === 1) {
     const line = parseFloat(getComputedStyle(page.body).lineHeight);
     const gap = parseFloat(getComputedStyle(page.notes).marginBlockStart);
     const available = page.body.parentElement.clientHeight - 2 * line - gap;
@@ -111,18 +167,29 @@ function belongsToFigure(element) {
       /^\s*(?:出典|Source|Quelle)\s*[:：]/iu.test(element.textContent));
 }
 
-async function fillPages(root, content, notes, options, isCurrent, start = 1, limit = Infinity) {
+async function fillPages(root, content, notes, options, isCurrent) {
   const pages = [];
-  const newPage = () => {
-    const page = makePage(root, start + pages.length, options);
+  const newPage = (carried) => {
+    const page = makePage(root, pages.length + 1, options);
     pages.push(page.page);
+    page.carried = carried;
+    if (carried) {
+      drawNotes(page, notes, options.fitLongNote);
+      if (!fitsPage(page)) page.page.classList.add("markdown-page-overflow");
+    }
     return page;
   };
   let page = newPage();
+  const checkedLooseLines = new WeakSet();
   const append = element => {
     page.body.append(element);
+    if (options.japanese && !checkedLooseLines.has(element)) {
+      checkedLooseLines.add(element);
+      if (element.matches("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(element);
+      else for (const p of element.querySelectorAll("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(p);
+    }
     drawNotes(page, notes, options.fitLongNote);
-    if (page.body.scrollHeight <= page.body.clientHeight + 1) return true;
+    if (fitsPage(page)) return true;
     element.remove();
     drawNotes(page, notes, options.fitLongNote);
     return false;
@@ -136,6 +203,11 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
     const space = body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
     return space >= 4 * parseFloat(getComputedStyle(body).lineHeight);
   };
+  function measureLines(element, read) {
+    page.body.append(element);
+    try { return read(); }
+    finally { element.remove(); }
+  }
   function fillBeforeFigure(fits, hasMultipleLines) {
     const spacers = [];
     let next = take();
@@ -149,7 +221,7 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
         next = take();
         continue;
       }
-      const parts = splitToFit(next, fits, hasMultipleLines);
+      const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
       if (parts) {
         page.body.append(parts[0]);
         drawNotes(page, notes, options.fitLongNote);
@@ -168,8 +240,7 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
     }
     if (page.page.classList.contains("markdown-page-overflow") ||
         (original.matches("h1, [data-start-page]") && page.body.childElementCount)) {
-      if (pages.length === limit) return pages;
-      page = newPage();
+      page = newPage(page.remaining);
     }
     let element = original;
     while (element && !append(element)) {
@@ -189,19 +260,20 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
         continuation.remove();
         return enough;
       };
-      const parts = splitToFit(element, fits, hasMultipleLines, emptyPage) ??
-        ((emptyPage || (element.matches("ol, ul, blockquote") && hasRoomForText())) && splitInsideBlock(element, fits));
+      const between = splitToFit(element, fits, { hasMultipleLines, allowOneLine: emptyPage, measureLines });
+      const listOrQuote = element.matches("ol, ul, blockquote");
+      const inside = (listOrQuote || (emptyPage && !between)) &&
+        splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
+      const parts = inside || between;
       if (parts) {
         page.body.append(parts[0]);
         drawNotes(page, notes, options.fitLongNote);
         element = parts[1];
         if (element) {
-          if (pages.length === limit) return pages;
-          page = newPage();
+          page = newPage(page.remaining);
         }
-      } else if (page.body.childElementCount) {
-        if (pages.length === limit) return pages;
-        if (options.floatFigures && element.matches("figure:has(img)") && hasRoomForText()) {
+      } else if (page.body.childElementCount || page.carried) {
+        if (page.body.childElementCount && options.floatFigures && element.matches("figure:has(img)") && hasRoomForText()) {
           fillBeforeFigure(fits, hasMultipleLines);
         }
         const last = page.body.lastElementChild;
@@ -211,7 +283,7 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
           carry.remove();
           drawNotes(page, notes, options.fitLongNote);
         }
-        page = newPage();
+        page = newPage(page.remaining);
         if (carry) page.body.append(carry);
       } else {
         // A single indivisible row, figure caption, or note may exceed the paper.
@@ -223,6 +295,7 @@ async function fillPages(root, content, notes, options, isCurrent, start = 1, li
       }
     }
   }
+  while (page.remaining) page = newPage(page.remaining);
   return pages;
 }
 
@@ -242,22 +315,13 @@ export function clearMarkdownPages(container) {
   container.replaceChildren();
 }
 
-function* previewBlocks(content, start) {
-  for (let index = start; index < content.length; index++) {
-    const copy = content[index].cloneNode(true);
-    copy.removeAttribute("id");
-    copy.querySelectorAll("[id]").forEach(node => node.removeAttribute("id"));
-    yield copy;
-  }
-}
-
 /**
  * Lay out a parsed manuscript. Load src/styles/markdown-preview.css before calling.
  * images maps manuscript-relative paths to user-supplied File or Blob objects.
  */
 export async function paginateMarkdown(container, manuscript, {
   images = new Map(), width = 210, height = 297, margins = [27, 25, 37, 26], twoSided = true, contentsTitle = "",
-  prepare, preview, install = pages => container.replaceChildren(...pages),
+  prepare, install = pages => container.replaceChildren(...pages),
 } = {}) {
   const request = {};
   renders.set(container, request);
@@ -268,7 +332,7 @@ export async function paginateMarkdown(container, manuscript, {
   prepare?.(staging);
   const japanese = /^ja(?:-|$)/iu.test(staging.lang || container.closest("[lang]")?.lang || "");
   const createNote = createNoteTemplates(doc, manuscript.notes, japanese);
-  const options = { width, height, margins, twoSided,
+  const options = { width, height, margins, twoSided, japanese,
     fitLongNote: Boolean(manuscript.bundledImages), floatFigures: Boolean(manuscript.bundledImages),
     hasRuby: manuscript.blocks.some(block => block.html.includes("<ruby>")) };
   const measurement = makePage(staging, 1, options);
@@ -304,19 +368,6 @@ export async function paginateMarkdown(container, manuscript, {
     const isCurrent = () => renders.get(container) === request;
     const attempts = hasEntries ? 3 : 1;
     if (hasEntries) options.tocDigits = 3;
-    if (preview) {
-      const start = content.findIndex(element => Number(element.dataset.sourceBlock) === preview.block);
-      if (start >= 0) {
-        const provisional = await fillPages(staging, previewBlocks(content, start), createNote,
-          options, isCurrent, preview.page, 2);
-        if (!provisional || !isCurrent()) return null;
-        if (preview.show(provisional)) {
-          // Yield to the browser before starting the full pass.
-          await new Promise(resolve => setTimeout(resolve, 0));
-          if (!isCurrent()) return null;
-        }
-      }
-    }
     let pages;
     for (let attempt = 0; attempt < attempts; attempt++) {
       staging.replaceChildren();

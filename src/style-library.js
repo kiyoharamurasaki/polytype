@@ -152,17 +152,19 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       $("saved-style-name").reportValidity();
       return;
     }
+    const existing = !editing && styles.find(item => item.name.normalize("NFC") === name.normalize("NFC"));
+    if (existing && !window.confirm(t("replaceStylePrompt").replace("{name}", () => name))) return;
     const style = {
       ...(editing ?? capture()),
-      id: editing?.id ?? crypto.randomUUID(),
+      id: editing?.id ?? existing?.id ?? crypto.randomUUID(),
       name, author: $("saved-style-author").value.trim(),
       language: $("saved-style-language").value,
     };
-    if (!(editing ? replace(style) : store([...styles, style]))) return;
+    if (!(editing || existing ? replace(style) : store([...styles, style]))) return;
     editor.close();
     if (editing) renamed(style);
     else select(style);
   });
 
-  return { show, get, builtIns, saved: () => styles, use: select, saveAs: item => edit(item, false), overwrite };
+  return { show, get, builtIns, saved: () => styles, use: select, saveAs: item => edit(item, false), overwrite, remove };
 }

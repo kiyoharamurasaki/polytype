@@ -1,7 +1,7 @@
 const lineStartProhibited = /^[、。，．）」』］】〉》！？!?)\]・ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々ゎヮヵヶ：；:;…‥—―─％”’〕｝]/u;
 const lineEndProhibited = /^[（「『［【〈《(\[“‘〔｛]$/u;
 const wordJoiner = "\u2060";
-const latinLetter = /^[A-Za-z\u2019'-]$/u;
+const latinLetter = /^[\p{Script=Latin}\u2019'-]$/u;
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const listItemBlocks = "p, ol, ul, blockquote, pre, div, figure, table";
 const indivisibleInline = "[data-footnote], .keep-together, .katex, img, svg, ruby";
@@ -21,7 +21,7 @@ function paragraphBoundaries(paragraph) {
         }
       } else if (node.nodeType === 1) {
         if (node.matches("br, " + indivisibleInline)) {
-          points.push({ node: parent, offset: index + 1, footnote: node.hasAttribute("data-footnote") });
+          points.push({ node: parent, offset: index + 1, footnote: node.hasAttribute("data-footnote"), hardBreak: node.matches("br") });
         } else {
           visit(node);
         }
@@ -30,13 +30,44 @@ function paragraphBoundaries(paragraph) {
   }
   visit(paragraph);
   let previous = "";
-  return points.slice(0, -1).flatMap((point, i) => {
+  const legal = points.slice(0, -1).filter((point, i) => {
     const next = points[i + 1];
     if (point.text?.trim() && point.text !== wordJoiner) previous = point.text;
-    if (next.footnote || next.text === wordJoiner || point.text === wordJoiner ||
-        lineStartProhibited.test(next.text ?? "") || lineEndProhibited.test(previous)) return [];
-    return [{ ...point, withinWord: latinLetter.test(point.text) && latinLetter.test(next.text) }];
+    point.withinWord = latinLetter.test(point.text) && latinLetter.test(next.text);
+    return point.hardBreak || !(next.footnote || next.text === wordJoiner || point.text === wordJoiner ||
+        next.hardBreak || lineStartProhibited.test(next.text ?? "") || lineEndProhibited.test(previous));
   });
+  return { points, legal };
+}
+
+function lineEnds(paragraph, points) {
+  const range = paragraph.ownerDocument.createRange();
+  const scale = paragraph.getBoundingClientRect().height / (paragraph.offsetHeight || 1);
+  const minStep = parseFloat(getComputedStyle(paragraph).lineHeight) * scale * .55;
+  const ends = new Set();
+  let previous;
+  let boundary;
+  for (const point of points) {
+    if (point.hardBreak) {
+      ends.add(point);
+      previous = boundary = undefined;
+      continue;
+    }
+    if (point.text !== undefined && (!point.text.trim() || point.text === wordJoiner)) {
+      if (previous) boundary = point;
+      continue;
+    }
+    range.setStart(point.node, point.offset - (point.text?.length ?? 1));
+    range.setEnd(point.node, point.offset);
+    const box = range.getClientRects()[0];
+    if (!box?.width) continue;
+    if (previous && (box.top - previous.top > minStep || (box.top > previous.top && box.left < previous.left))) {
+      ends.add(boundary);
+    }
+    previous = box;
+    boundary = point;
+  }
+  return ends;
 }
 
 function discardEdgeBreaks(node, trailing) {
@@ -53,13 +84,28 @@ function discardEdgeBreaks(node, trailing) {
 }
 
 function paragraphParts(paragraph) {
-  const points = paragraphBoundaries(paragraph);
+  const { points, legal } = paragraphBoundaries(paragraph);
   const range = paragraph.ownerDocument.createRange();
+  let boundaries = legal;
+  let justifyEnd = false;
   return {
-    count: points.length,
-    withinWord: index => points[index].withinWord,
+    get count() { return boundaries.length; },
+    withinWord: index => boundaries[index].withinWord,
+    realLines(measureLines) {
+      paragraph.classList.add("paragraph-split");
+      let ends;
+      try {
+        ends = measureLines(paragraph, () => {
+          justifyEnd = getComputedStyle(paragraph).textAlign === "justify";
+          return lineEnds(paragraph, points);
+        });
+      } finally {
+        paragraph.classList.remove("paragraph-split");
+      }
+      boundaries = legal.filter(point => ends.has(point) && !point.withinWord);
+    },
     part(index, before) {
-      const point = points[index];
+      const point = boundaries[index];
       range.selectNodeContents(paragraph);
       if (before) range.setEnd(point.node, point.offset);
       else range.setStart(point.node, point.offset);
@@ -74,8 +120,14 @@ function paragraphParts(paragraph) {
         if (before) part.dataset.sourceEnd = Number(paragraph.dataset.sourceStart) + part.textContent.length;
         else part.dataset.sourceStart = Number(paragraph.dataset.sourceEnd) - part.textContent.length;
       }
-      if (before) part.classList.add("paragraph-split");
-      else part.classList.add("paragraph-continuation");
+      part.removeAttribute("data-justify-end");
+      if (before) {
+        part.classList.add("paragraph-split");
+        part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+      } else {
+        part.classList.remove("paragraph-split");
+        part.classList.add("paragraph-continuation");
+      }
       return part;
     },
   };
@@ -104,12 +156,13 @@ function groupParts(element) {
 }
 
 /** Find the longest legal first fragment that fits. Text and its inline markup are cloned together. */
-export function splitToFit(element, fits, hasMultipleLines, allowOneLine = false) {
+export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = false, measureLines } = {}) {
   if (element.querySelector(":scope > .printed-toc-entry")) return null;
   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
     ? paragraphParts(element)
     : element.matches("table, ol, ul, blockquote, li") ? groupParts(element) : null;
   if (!parts?.count) return null;
+  if (measureLines) parts.realLines?.(measureLines);
 
   let low = -1;
   let high = parts.count;
@@ -127,7 +180,8 @@ export function splitToFit(element, fits, hasMultipleLines, allowOneLine = false
     return boundary < 0 ? index : boundary; // A single word may itself need to span pages.
   }
 
-  let index = wordBoundary(low);
+  const cut = parts.realLines && measureLines ? index => index : wordBoundary;
+  let index = cut(low);
   if (element.matches("p") && hasMultipleLines) {
     const enough = boundary => {
       const continuation = parts.part(boundary, false);
@@ -141,7 +195,7 @@ export function splitToFit(element, fits, hasMultipleLines, allowOneLine = false
         if (enough(middle)) earlier = middle;
         else tooShort = middle;
       }
-      if (earlier >= 0) index = wordBoundary(earlier);
+      if (earlier >= 0) index = cut(earlier);
       else if (!allowOneLine) return null;
     }
   }
@@ -150,21 +204,25 @@ export function splitToFit(element, fits, hasMultipleLines, allowOneLine = false
 }
 
 /** On an empty page, split a long first item or figure caption when its whole container cannot fit. */
-export function splitInsideBlock(element, fits) {
+export function splitInsideBlock(element, fits, measureLines, start = 0) {
   if (!element.matches("blockquote, ol, ul, li, figure")) return null;
   const children = [...element.children];
-  const index = element.matches("figure") ? children.findIndex(child => child.matches("figcaption")) : 0;
+  const index = element.matches("figure") ? children.findIndex(child => child.matches("figcaption")) : start;
   const first = children[index];
   if (!first || (element.matches("li") && !blockListItem(element))) return null;
   function wrap(part, before) {
     const outer = element.cloneNode(false);
-    if (!before && element.matches("ol, ul")) part?.classList.add("list-item-continuation");
+    if (!before && element.matches("ol, ul")) {
+      part?.classList.add("list-item-continuation");
+      if (element.matches("ol")) outer.start = element.start + index;
+    }
     if (before) outer.append(...children.slice(0, index).map(child => child.cloneNode(true)));
     if (part) outer.append(part);
     if (!before) outer.append(...children.slice(index + 1).map(child => child.cloneNode(true)));
     return outer.childElementCount ? outer : null;
   }
   const fitsFirst = part => fits(wrap(part, true));
-  const parts = splitToFit(first, fitsFirst) ?? splitInsideBlock(first, fitsFirst);
+  const measureFirst = (part, read) => measureLines(wrap(part, true), read);
+  const parts = splitToFit(first, fitsFirst, { measureLines: measureFirst }) ?? splitInsideBlock(first, fitsFirst, measureFirst);
   return parts && [wrap(parts[0], true), wrap(parts[1], false)];
 }
