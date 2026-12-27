@@ -386,14 +386,21 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
    .page-ghost は最初に開くときの、まだ字のない薄い用紙。どちらも出し入れは JS が hidden で行う */
 .busy-mark:not([hidden]) + #page-count { margin-inline-start: 0; }
 .busy-mark { margin-inline-start: auto; flex: none; width: 14px; height: 14px; border: 1.5px solid var(--ui-3); border-top-color: var(--accent); border-radius: 50%; corner-shape: round; }
-.page-ghost { box-sizing: border-box; width: min(420px, 60vw); aspect-ratio: 210 / 297; margin: 28px auto; padding: 9% 11%; background: var(--sheet); }
-.page-ghost::before { content: ""; display: block; height: 100%; opacity: .16; background: repeating-linear-gradient(var(--flexoki-black) 0 5px, transparent 5px 16px); }
+/* 用紙の高さは中身で決めない（Safari で縦にのびるため、中の絵は absolute で敷く） */
+.page-ghost { position: relative; width: min(50vw - 180px, (100vh - 250px) * 210 / 297); min-width: 220px; aspect-ratio: 210 / 297; margin: 0 auto 28px; background: var(--sheet); }
+.page-ghost::before { content: ""; position: absolute; inset: 0; opacity: .3; background: url("../images/page-ghost.svg") center / 100% 100% no-repeat; }
+/* 見開きの最初は右ページ。組み上がったときに横へ跳ばないよう、同じ所に置く */
+.page-ghost { translate: 50% 0; }
+@media (max-width: 767px) { .page-ghost { width: calc(100vw - 60px); translate: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .busy-mark { animation: busy-turn .9s linear infinite; }
-  .page-ghost::before { animation: ghost-breathe 1.6s ease-in-out infinite alternate; }
+  .page-ghost { animation: ghost-in .35s ease-out both; }
+  /* 上から下へ、字がすっと濃くなっていく */
+  .page-ghost::before { -webkit-mask: linear-gradient(rgb(0 0 0 / .35) 0 40%, #000 50%, rgb(0 0 0 / .35) 60%) 0 100% / 100% 300%; mask: linear-gradient(rgb(0 0 0 / .35) 0 40%, #000 50%, rgb(0 0 0 / .35) 60%) 0 100% / 100% 300%; animation: ghost-read 2.4s ease-in-out infinite; }
 }
 @keyframes busy-turn { to { rotate: 1turn; } }
-@keyframes ghost-breathe { from { opacity: .08; } to { opacity: .2; } }
+@keyframes ghost-in { from { opacity: 0; } }
+@keyframes ghost-read { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 .document-popover > .document-menu:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 /* 選びやすいように、字も行も原稿メニューより大きく（作者、2026-12-24） */
 #export-menu.document-popover { width: 220px; padding: 6px; }

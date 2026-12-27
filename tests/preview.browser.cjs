@@ -259,7 +259,7 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
   }
 });
 
-test("開始画面で貼り付け、原稿メニューで三言語の組版チェック原稿を開ける", async t => {
+test("貼り付けた原稿は再開でき、組版チェックの見本は自動で開かない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -288,6 +288,8 @@ test("開始画面で貼り付け、原稿メニューで三言語の組版チ�
   await page.evaluate(() => { window.testClipboard = "# 貼り付けの確認\n\nここに本文を入れます。"; });
   await page.locator("#welcome-paste").click();
   await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
+  await page.reload();
+  await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
   for (const [language, heading] of [
     ["ja", "組版チェック用サンプル"], ["de", "Satz-Prüfmuster"], ["en", "Typesetting check sample"],
   ]) {
@@ -298,14 +300,55 @@ test("開始画面で貼り付け、原稿メニューで三言語の組版チ�
     assert.equal(await page.locator("#pages").getAttribute("lang"), language);
     assert.equal(await page.locator("#srcpane").isVisible(), false);
   }
-  await page.reload();
-  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
-  assert.equal(await page.locator("#pages").getAttribute("lang"), "en");
-  await page.locator("#document-name").click();
-  await page.locator("#mobile-finish").click();
-  await page.locator("#finish-form .destructive").click();
-  await page.locator("#restart").click();
+  await page.reload({ waitUntil: "networkidle" });
   assert.equal(await page.locator("#welcome").isVisible(), true);
+  assert.equal(await page.locator("#workbench").isVisible(), false);
+  assert.equal(await page.locator("#pages .spread").count(), 0);
+});
+
+test("Plurality は自動で開かず、自分の原稿とスタイルは再開できる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  for (const width of [1280, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+    await page.evaluate(async () => {
+      const { saveSession } = await import("/src/storage.js");
+      saveSession({ settings: { mt: 32 } });
+    });
+    await page.reload();
+    await page.locator('[data-sample="ja"]').click();
+    const ghost = page.locator("#page-ghost");
+    await ghost.waitFor();
+    const paper = await ghost.boundingBox();
+    assert.ok(Math.abs(paper.height / paper.width - 297 / 210) < .01);
+    assert.match(await ghost.evaluate(node => getComputedStyle(node, "::before").backgroundImage), /page-ghost\.svg/u);
+    await page.waitForFunction(() => document.querySelector("#pages > .spread") && !document.getElementById("print-button").disabled);
+    assert.equal(await page.locator("#document-filename").textContent(), "Plurality");
+    assert.equal(await ghost.isVisible(), false);
+
+    const bookRequests = [];
+    page.on("request", request => {
+      if (/\/library\/plurality|\/samples\/plurality-index\.json/u.test(new URL(request.url()).pathname)) bookRequests.push(request.url());
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal(await page.locator("#welcome").isVisible(), true);
+    assert.equal(await page.locator("#workbench").isVisible(), false);
+    assert.deepEqual(bookRequests, []);
+
+    await page.locator("#file-input").setInputFiles({ name: "手元の原稿.md", mimeType: "text/markdown",
+      buffer: Buffer.from("# 手元の原稿\n\n自分で用意した本文です。") });
+    const heading = page.locator("#pages h1").filter({ hasText: "手元の原稿" });
+    await heading.waitFor();
+    assert.equal(await page.locator("#setting-mt").inputValue(), "32");
+    await page.reload();
+    await heading.waitFor();
+    assert.equal(await page.locator("#setting-mt").inputValue(), "32");
+    await page.close();
+  }
 });
 
 test("選んだページの原文をツールバーから読み、用紙を移動できる", async t => {
@@ -1383,8 +1426,11 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   execFileSync("zip", ["-q", "確認.ulstyle", "Style.ulss", "Info.plist"], { cwd: folder });
   await page.locator("#file-input").setInputFiles(path.join(folder, "確認.ulstyle"));
   await page.locator("#pages").getByRole("heading", { name: "組版チェック用サンプル", exact: true }).waitFor();
-  await page.reload();
-  await page.locator("#pages").getByRole("heading", { name: "組版チェック用サンプル", exact: true }).waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await page.locator("#welcome").isVisible(), true);
+  await page.locator("#file-input").setInputFiles({ name: "再書き出し.md", mimeType: "text/markdown",
+    buffer: Buffer.from("# 再書き出し\n\n読み込んだスタイルを使います。") });
+  await page.locator("#pages").getByRole("heading", { name: "再書き出し", exact: true }).waitFor();
   await page.locator("#setting-mt").fill("31");
   await page.locator("#setting-mt").blur();
   await chooseExport(page, "export-style");
@@ -1395,7 +1441,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.match(updatedStyle, /page-inset-top: 31mm\s*\}\s*$/u);
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English" }).click();
-  await page.locator("#pages").getByRole("heading", { name: "Typesetting check sample", exact: true }).waitFor();
+  await page.locator("#pages").getByRole("heading", { name: "再書き出し", exact: true }).waitFor();
   assert.equal(await page.locator("footer [data-public-link=repository]").getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
   await page.getByRole("link", { name: "About Polytype & credits" }).click();
   const importHeading = page.getByRole("heading", { name: "Bring in a style from Ulysses" });
@@ -1421,7 +1467,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.match(await page.getByRole("heading", { name: "Einen Stil zu Ulysses hinzufügen" })
     .evaluate(el => el.nextElementSibling.firstElementChild.textContent), /^Speichere den Stil/u);
   await page.getByRole("link", { name: "Polytype", exact: true }).click();
-  await page.locator("#pages").getByRole("heading", { name: "Satz-Prüfmuster", exact: true }).waitFor();
+  await page.locator("#pages").getByRole("heading", { name: "再書き出し", exact: true }).waitFor();
   assert.equal(await page.locator("#setting-font").inputValue(), "Palatino");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 

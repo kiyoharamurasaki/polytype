@@ -28,6 +28,7 @@ const swatches = {
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
 const previous = loadSession();
+const savedManuscript = previous.manuscript;
 const state = {
   language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
   theme: previous.theme === "light" ? "light" : "dark",
@@ -40,7 +41,8 @@ const state = {
   styleBaseline: previous.styleName ? restoreSettings(previous.styleBaseline ?? previous.settings) : null,
   importedStyle: typeof previous.importedStyle?.source === "string" && previous.importedStyle.baseline
     ? previous.importedStyle : null,
-  manuscript: typeof previous.manuscript?.source === "string" ? previous.manuscript : null,
+  manuscript: typeof savedManuscript?.source === "string" && !savedManuscript.book && savedManuscript.sample !== "check"
+    ? savedManuscript : null,
   guides: previous.guides !== false,
   side: previous.side !== false,
   mobileNotice: previous.mobileNotice !== false,
@@ -1265,29 +1267,6 @@ if (state.manuscript) {
   const version = loadRevision;
   void Promise.all([readImages(restored.id), readManuscriptHandle(restored.id)]).then(async ([files, handle]) => {
     if (loadRevision !== version) return;
-    if (restored.book) {
-      try {
-        const book = await loadPlurality(restored.book);
-        if (loadRevision === version) {
-          images = files;
-          setManuscript(restored, undefined, true, book);
-        }
-      } catch {
-        if (loadRevision === version) message("documentError", true);
-      }
-      return;
-    }
-    if (restored.sample === "check" && !restored.fixedLanguage && restored.lang !== state.language) {
-      try {
-        const sample = await checkSample(state.language);
-        sample.cover = restored.cover;
-        sample.toc = restored.toc;
-        if (loadRevision === version) setManuscript(sample);
-      } catch {
-        if (loadRevision === version) setManuscript(restored, undefined, true);
-      }
-      return;
-    }
     const manuscript = await restorePreface(restored).catch(() => restored);
     if (loadRevision !== version) return;
     images = files;
