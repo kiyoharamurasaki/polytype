@@ -8,7 +8,7 @@ const updates = {
     ['class="preview-label" hidden', 'class="preview-label"'],
     ['aria-label="Polytype">Polytype', 'aria-label="Polytype Preview">Polytype'],
   ],
-  "README.md": [["# Polytype\n", "# Polytype Preview\n\n**v0.1.0 Preview**（2026-12-31）\n"]],
+  "README.md": [["# Polytype\n", "# Polytype Preview\n\n**v0.1.0 Preview**（2027-01-01）\n"]],
   "src/ulss/generate.js": [['"Polytype 0.1"', '"Polytype 0.1.0 Preview"']],
   "styles/wabun-binder.ulss": [["@generator Polytype 0.1\n", "@generator Polytype 0.1.0 Preview\n"]],
 };

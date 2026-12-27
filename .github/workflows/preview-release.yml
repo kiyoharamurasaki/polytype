@@ -2,8 +2,8 @@ name: Publish v0.1.0 Preview
 
 on:
   schedule:
-    - cron: '7 15 30 12 *' # December 31, 00:07 in Japan
-    - cron: '37 6 31 12 *' # Retry on December 31 at 15:37 in Japan
+    - cron: '7 22 31 12 *' # January 1, 07:07 in Japan
+    - cron: '7 2 1 1 *' # Retry on January 1 at 11:07 in Japan
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           today=$(TZ=Asia/Tokyo date +%F)
-          if [[ "$today" == 2026-12-31 || ( "$EVENT" == workflow_dispatch && "$today" > 2026-12-31 ) ]]; then
+          if [[ "$today" == 2027-01-01 || ( "$EVENT" == workflow_dispatch && "$today" > 2027-01-01 ) ]]; then
             echo 'publish=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v6
