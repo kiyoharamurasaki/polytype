@@ -473,7 +473,11 @@ test("短いページでも脚注は版面の下に揃い、指定した間隔�
   assert.ok(await gap() > 5);
   assert.ok(Math.abs(await bottom()) < 1);
   const aboveRule = page.locator("#setting-fnt");
-  await page.locator("#notes-details > summary").click();
+  const showAboveRule = async () => {
+    const details = page.locator("#notes-details");
+    if (await details.getAttribute("open") === null) await details.locator("summary").click();
+  };
+  await showAboveRule();
   assert.equal(await aboveRule.inputValue(), "4");
   await aboveRule.fill("6");
   await aboveRule.blur();
@@ -489,6 +493,7 @@ test("短いページでも脚注は版面の下に揃い、指定した間隔�
   await page.locator('#settings-group-notes [data-alignment="left"]').click();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.equal(await noteAlign(), "left");
+  await showAboveRule();
   await aboveRule.fill("0");
   await aboveRule.blur();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
