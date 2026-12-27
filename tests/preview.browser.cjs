@@ -148,9 +148,14 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
     paragraphs.map(paragraph => getComputedStyle(paragraph).textAlignLast));
   const a4 = await splitEndLines();
   assert.ok(a4.length > 0 && a4.every(alignment => alignment === "justify"));
-  const loneContinuations = await page.locator("#pages .tb > p.paragraph-continuation:not(.paragraph-split)")
-    .evaluateAll(lines => lines.filter(line => line.offsetHeight < 1.5 * parseFloat(getComputedStyle(line).lineHeight)).length);
-  assert.equal(loneContinuations, 0);
+  const shortContinuations = await page.locator("#pages .tb > p.paragraph-continuation:not(.paragraph-split)")
+    .evaluateAll(lines => lines.filter(line => {
+      if (line.offsetHeight >= 1.5 * parseFloat(getComputedStyle(line).lineHeight)) return false;
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect().width + 1 < line.getBoundingClientRect().width / 3;
+    }).length);
+  assert.equal(shortContinuations, 0);
 
   await page.emulateMedia({ media: "screen" });
   await page.locator("#setting-paper").selectOption("Kindle");
@@ -161,6 +166,8 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   assert.equal(await page.locator("#pages .pn").count(), 0);
   assert.ok(await page.locator("#pages .footnote").count() > 0);
   await page.locator("#setting-cover").check();
+  await page.locator("#pages .cover-title").waitFor({ state: "attached", timeout: 90000 });
+  await page.locator("#view").evaluate(view => { view.scrollTop = 0; });
   await page.locator("#pages .cover-title").waitFor();
   assert.equal(await page.locator("#pages .cover-title").textContent(), "Plurality");
   assert.equal(await page.locator("#pages .cover-author").textContent(), "E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ");
@@ -465,14 +472,25 @@ test("短いページでも脚注は版面の下に揃い、指定した間隔�
   const bottom = () => note.evaluate(element => element.parentElement.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom);
   assert.ok(await gap() > 5);
   assert.ok(Math.abs(await bottom()) < 1);
+  const aboveRule = page.locator("#setting-fnt");
+  await page.locator("#notes-details > summary").click();
+  assert.equal(await aboveRule.inputValue(), "4");
+  await aboveRule.fill("6");
+  await aboveRule.blur();
+  await page.reload();
+  await note.waitFor();
+  assert.equal(await aboveRule.inputValue(), "6");
+  await page.locator("#template-name").click();
+  await page.locator("#presets .preset").first().click();
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await aboveRule.inputValue(), "4");
   const noteAlign = () => note.evaluate(node => getComputedStyle(node).textAlign);
   assert.equal(await noteAlign(), "justify");
   await page.locator('#settings-group-notes [data-alignment="left"]').click();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.equal(await noteAlign(), "left");
-  await page.locator("#notes-details > summary").click();
-  await page.locator("#setting-fnt").fill("0");
-  await page.locator("#setting-fnt").blur();
+  await aboveRule.fill("0");
+  await aboveRule.blur();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.ok(Math.abs(await gap()) < 1);
   assert.ok(Math.abs(await bottom()) < 1);
@@ -510,6 +528,7 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
     const hard = await compose(explicit.join("  \n"));
     const first = hard[0].querySelector("p.paragraph-split");
     const firstText = first?.textContent.trim();
+    const explicitEnd = first?.hasAttribute("data-hard-break-end");
     const lastAlign = first && getComputedStyle(first).textAlignLast;
     const citation = Array.from({ length: 60 }, (_, i) => `第${i + 1}項の補足です。`).join("");
     const noted = await compose(`注のある行。[^note]\n\n[^note]: ${citation}`);
@@ -520,10 +539,11 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
       text: note.lastElementChild.textContent.trim(),
       first: note === sheet.querySelector(".footnote"),
     })));
-    return { first: firstText, lastAlign, keptQuote,
+    return { first: firstText, explicitEnd, lastAlign, keptQuote,
       pieces, citation, overflow: noted.some(sheet => sheet.matches(".markdown-page-overflow")) };
   });
   assert.equal(report.first, "最初の行\n短い行\n第三行");
+  assert.equal(report.explicitEnd, true);
   assert.equal(report.keptQuote, true);
   assert.notEqual(report.lastAlign, "justify");
   assert.ok(report.pieces.length > 1);
@@ -566,6 +586,37 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字�
   assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
 });
 
+test("短い脚注を分け、章末を詰められるときは前のページへ収める", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const result = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const root = document.getElementById("pages");
+    const compose = (source, height) => paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }), {
+      width: 95, height, margins: [5, 5, 5, 5],
+    });
+    const shortNote = "短い注も、残りを次の版面の先頭で読めます。".repeat(2);
+    const notePages = await compose("一行目。  \n二行目。  \n三行目。  \n四行目。[^1]\n\n[^1]: " + shortNote, 47);
+    const noteParts = notePages.map(sheet => sheet.querySelector(".footnote > div")?.textContent.trim());
+    const lastLines = ["章末の一行目", ...Array(8).fill("続きの行")].join("  \n");
+    const chapterPages = await compose("冒頭\n\n" + lastLines + "\n\n# 次の章\n\n後の章の本文。", 73);
+    return { noteParts, shortNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
+      leading: Number(chapterPages[0].style.getPropertyValue("--body-leading")),
+      chapterText: chapterPages.map(sheet => sheet.querySelector(".tb").textContent.replace(/\s/gu, "")) };
+  });
+  assert.equal(result.noteParts.length, 2);
+  assert.ok(result.firstPageHasReference && result.noteParts.every(Boolean));
+  assert.equal(result.noteParts.join(""), result.shortNote);
+  assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
+  assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
+});
+
 test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -591,12 +642,21 @@ test("図を次のページに送ったときは、同じ節の本文だけを�
     const images = new Map([["local.svg", new File([svg], "local.svg", { type: "image/svg+xml" })]]);
     const options = { images, width: 90, height: 110, margins: [10, 10, 10, 10] };
     const rendered = await paginateMarkdown(root, manuscript, options);
-    return rendered.map(sheet => [...sheet.querySelector(".tb").children].map(node => [node.tagName, node.textContent]));
+    const credit = root.querySelector(".figure-source");
+    const caption = root.querySelector("figcaption");
+    return {
+      sheets: rendered.map(sheet => [...sheet.querySelector(".tb").children].map(node => [node.tagName, node.textContent])),
+      creditAlign: credit && getComputedStyle(credit).textAlign,
+      creditSize: credit && getComputedStyle(credit).fontSize,
+      captionSize: getComputedStyle(caption).fontSize,
+    };
   });
-  assert.deepEqual(result[0].map(([tag]) => tag), ["P", "P"]);
-  assert.equal(result[0][1][1], "この本文を図より先に組みます。");
-  assert.deepEqual(result[1].slice(0, 2), [["FIGURE", "図の説明"], ["P", "出典：手元の資料"]]);
-  assert.equal(result.flat().filter(([, text]) => text === "次の節").length, 1);
+  assert.deepEqual(result.sheets[0].map(([tag]) => tag), ["P", "P"]);
+  assert.equal(result.sheets[0][1][1], "この本文を図より先に組みます。");
+  assert.deepEqual(result.sheets[1].slice(0, 2), [["FIGURE", "図の説明"], ["P", "出典：手元の資料"]]);
+  assert.equal(result.sheets.flat().filter(([, text]) => text === "次の節").length, 1);
+  assert.equal(result.creditAlign, "center");
+  assert.equal(result.creditSize, result.captionSize);
 });
 
 test("自分のスタイルを一つの窓で保存し、製本の設定ごと選び直せる", async t => {

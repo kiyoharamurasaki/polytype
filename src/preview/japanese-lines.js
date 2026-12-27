@@ -72,3 +72,47 @@ export function relaxLooseJapaneseLines(paragraph) {
   paragraph.classList.add("loose-lines");
   if (hasLooseLine()) paragraph.classList.remove("loose-lines");
 }
+
+const opening = "「『（〔［｛【〈《“‘";
+const closing = "」』）〕］｝】〉》、。，．";
+const middle = "・：；";
+const edges = new RegExp(`[${opening}${closing}]`, "u");
+
+/** Safari lacks text-spacing-trim. Give adjoining full-width marks the font's half-width forms. */
+export function trimAdjacentMarks(root) {
+  if (CSS.supports("text-spacing-trim", "trim-start")) return;
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const marks = [];
+  let previous;
+  let block;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.matches("br, img")) previous = undefined;
+      continue;
+    }
+    const parent = node.parentElement;
+    if (parent.closest("code, .url, .katex, [data-footnote], ruby")) { previous = undefined; continue; }
+    const owner = parent.closest("p, li, h1, h2, h3, h4, h5, h6, figcaption, td, th, dt, dd, blockquote");
+    if (owner !== block) { block = owner; previous = undefined; }
+    for (let i = 0; i < node.data.length; i++) {
+      const text = node.data[i];
+      if (text === "\u2060") continue;
+      const current = { node, i, text };
+      if (previous) {
+        if (opening.includes(text) && (opening + closing + middle).includes(previous.text)) marks.push(current);
+        else if (closing.includes(previous.text) && (closing + middle).includes(text)) marks.push(previous);
+      }
+      previous = edges.test(text) || middle.includes(text) ? current : { text: " " };
+    }
+  }
+  for (const { node, i } of marks.reverse()) {
+    const mark = node.splitText(i);
+    mark.splitText(1);
+    const span = doc.createElement("span");
+    span.className = "half-mark";
+    mark.replaceWith(span);
+    span.append(mark);
+  }
+}

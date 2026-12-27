@@ -17,7 +17,7 @@ window.measureBook = () => {
           else cur.gaps.push([(b.left - cur.last) / em - 1, /[\u3040-\u30ff\u4e00-\u9fff]/.test(t.data[k]) && /[\u3040-\u30ff\u4e00-\u9fff]/.test(cur.text.at(-1))]);
           cur.last = b.left; cur.text += t.data[k]; cur.right = Math.max(cur.right, b.right); cur.bottom = Math.max(cur.bottom, b.bottom); } }
       return ls; };
-    if (last.matches(".paragraph-split")) {
+    if (last.matches(".paragraph-split:not([data-hard-break-end])")) {
       const ls = lines(last), l = ls.at(-1); if (!l) { out.midLine.push([n, -1, last.textContent.slice(0, 10)]); return; }
       let right = l.right; for (const s of last.querySelectorAll("sup")) { const b = s.getBoundingClientRect(); if (b.bottom > l.bottom - lh * .9) right = Math.max(right, b.right); }
       const gap = (box.right - right) / em;

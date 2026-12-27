@@ -75,7 +75,7 @@ export const groups = [
     choice("fna", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
   ], [
     num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
-    num("fnt", "aboveRule", 6, 0, 20, 1, "mm"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
+    num("fnt", "aboveRule", 4, 0, 20, 1, "mm"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
   ["pageNumber", [

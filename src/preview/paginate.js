@@ -1,6 +1,6 @@
 import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
-import { protectJapaneseLines, relaxLooseJapaneseLines } from "./japanese-lines.js";
+import { protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
 
 const sampleFigure = new URL("../../samples/figure-1.svg", import.meta.url);
 const externalImagePath = /^[a-z][a-z0-9+.-]*:|^\/\//iu;
@@ -79,7 +79,10 @@ function createNoteTemplates(doc, definitions, japanese) {
       note.className = "footnote";
       note.dataset.noteKey = key;
       note.innerHTML = `<span>${definition.number}</span><div>${definition.html}</div>`;
-      if (japanese) protectJapaneseLines(note.lastElementChild);
+      if (japanese) {
+        protectJapaneseLines(note.lastElementChild);
+        trimAdjacentMarks(note.lastElementChild);
+      }
       templates.set(key, note);
     }
     return templates.get(key).cloneNode(true);
@@ -144,7 +147,7 @@ function drawNotes(page, createNote, fitLongNote) {
   page.notes.style.removeProperty("zoom");
   const last = content.at(-1);
   if (!last || fitsPage(page)) return;
-  const longEnough = last.offsetHeight >= 6 * parseFloat(getComputedStyle(page.notes).lineHeight);
+  const longEnough = last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
   if (longEnough || last.hasAttribute("data-note-continuation")) {
     last.remove();
     const parts = fitNote(page, last);
@@ -200,9 +203,44 @@ async function fillPages(root, content, notes, options, isCurrent) {
     drawNotes(page, notes, options.fitLongNote);
     return false;
   };
-  const iterator = content[Symbol.iterator]();
+  let position = 0;
   const deferred = [];
-  const take = () => deferred.shift() ?? iterator.next().value;
+  const take = () => deferred.shift() ?? content[position++];
+  // Tighten the leading a little rather than send the last few lines of a chapter to a page of their own.
+  function finishChapter(element) {
+    const upcoming = [...deferred, ...content.slice(position, position + 4)];
+    const end = upcoming.findIndex(next => next.matches("h1, [data-start-page]"));
+    const last = position + 4 >= content.length;
+    if ((end < 0 && !last) || !page.body.childElementCount || page.carried) return false;
+    const rest = [element, ...(end < 0 ? upcoming : upcoming.slice(0, end))];
+    if (rest.some(next => next.matches("figure, table"))) return false;
+    const leading = parseFloat(getComputedStyle(page.body).lineHeight) / parseFloat(getComputedStyle(page.body).fontSize);
+    const attempt = factor => {
+      page.page.style.setProperty("--body-leading", leading * factor);
+      const added = [];
+      for (const next of rest) {
+        if (!append(next)) break;
+        added.push(next);
+      }
+      if (added.length === rest.length && !page.remaining) return true;
+      for (const next of added) next.remove();
+      page.page.style.removeProperty("--body-leading");
+      drawNotes(page, notes, options.fitLongNote);
+      return false;
+    };
+    if (!attempt(.96)) return false;
+    for (const factor of [.995, .99, .985, .98, .975, .97, .965, .96]) {
+      for (const next of rest) next.remove();
+      if (attempt(factor)) {
+        // The look-ahead includes deferred figure text before any untouched blocks.
+        const deferredCount = Math.min(deferred.length, rest.length - 1);
+        deferred.splice(0, deferredCount);
+        position += rest.length - 1 - deferredCount;
+        return true;
+      }
+    }
+    return false;
+  }
   const hasRoomForText = () => {
     const body = page.body;
     const last = body.lastElementChild;
@@ -250,6 +288,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
     }
     let element = original;
     while (element && !append(element)) {
+      if (finishChapter(element)) break;
       const fits = candidate => {
         const fits = append(candidate);
         if (fits) {
@@ -262,7 +301,13 @@ async function fillPages(root, content, notes, options, isCurrent) {
       const hasMultipleLines = continuation => {
         page.body.append(continuation);
         const lineHeight = parseFloat(getComputedStyle(continuation).lineHeight);
-        const enough = continuation.offsetHeight >= lineHeight * 1.5;
+        let enough = continuation.offsetHeight >= lineHeight * 1.5;
+        // Japanese books accept a single carried line unless it is very short.
+        if (!enough && options.japanese) {
+          const range = continuation.ownerDocument.createRange();
+          range.selectNodeContents(continuation);
+          enough = range.getBoundingClientRect().width >= continuation.getBoundingClientRect().width / 3;
+        }
         continuation.remove();
         return enough;
       };
@@ -359,7 +404,15 @@ export async function paginateMarkdown(container, manuscript, {
     }
   }
   measurement.body.append(...content);
-  if (japanese) protectJapaneseLines(measurement.body);
+  if (japanese) {
+    protectJapaneseLines(measurement.body);
+    trimAdjacentMarks(measurement.body);
+  }
+  for (const element of content) {
+    const before = element.previousElementSibling;
+    if (/^\s*(?:出典|Source|Quelle)\s*[:：]/iu.test(element.textContent) && element.matches("p") &&
+        before?.matches("figure, .figure-source")) element.classList.add("figure-source");
+  }
   let installed = false;
   try {
     const figures = [...measurement.body.querySelectorAll("figure[data-image-path]")];

@@ -2,7 +2,7 @@
 
 Polytype について
 
-Polytype は、ブラウザで動く組版の道具です。Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。
+Polytype は、ブラウザで動く組版のツールです。Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。
 
 十年ほど Ulysses で書いてきて、その Ulysses が好きだから作りました。Ulysses で書いた原稿を、もっと気持ちよく紙に刷りたくて。
 
@@ -45,7 +45,7 @@ Markdown の解釈
 : [KaTeX](https://katex.org/) （MIT ライセンス）
 
 Ulysses
-: Polytype は Ulysses の公式の道具ではありません。.ulss の書き方は公開されている資料に沿っています。
+: Polytype は Ulysses の公式のツールではありません。.ulss の書き方は公開されている資料に沿っています。
 
 ## ライセンス
 

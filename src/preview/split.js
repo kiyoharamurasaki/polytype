@@ -123,6 +123,7 @@ function paragraphParts(paragraph) {
         else part.dataset.sourceStart = Number(paragraph.dataset.sourceEnd) - part.textContent.length;
       }
       part.removeAttribute("data-justify-end");
+      part.toggleAttribute("data-hard-break-end", before && Boolean(point.hardBreak));
       if (before) {
         part.classList.add("paragraph-split");
         part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
