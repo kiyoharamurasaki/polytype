@@ -1,0 +1,53 @@
+--- a/src/preview/paginate.js	2026-12-29 00:01:53
++++ b/src/preview/paginate.js	2026-12-29 00:01:53
+@@ -445,6 +445,42 @@
+   if (needed > available) formula.style.fontSize = `${Math.floor(available / needed * 990) / 10}%`;
+ }
+ 
++/** Close what is left open at the foot of a page: open the leading a little, then the space around headings and figures. */
++function fillPageFeet(pages) {
++  const most = 1.06;
++  for (const [index, page] of pages.entries()) {
++    const following = pages[index + 1]?.querySelector(".tb > :first-child");
++    if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
++    const body = page.querySelector(".tb");
++    const last = body.lastElementChild;
++    if (!last) continue;
++    const style = getComputedStyle(body);
++    const line = parseFloat(style.lineHeight);
++    const room = () => body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
++    if (room() < line) continue;
++    const leading = line / parseFloat(style.fontSize);
++    let low = 1, high = most;
++    for (let step = 0; step < 6; step++) {
++      const factor = (low + high) / 2;
++      page.style.setProperty("--body-leading", leading * factor);
++      if (room() >= 0 && body.scrollHeight <= body.clientHeight + 1) low = factor; else high = factor;
++    }
++    page.style.setProperty("--body-leading", leading * low);
++    const spread = (elements, limit) => {
++      const left = room();
++      if (left < line / 4 || !elements.length) return;
++      const share = Math.min(left / elements.length, limit);
++      const margins = elements.map(element => parseFloat(getComputedStyle(element).marginBlockStart));
++      elements.forEach((element, i) => { element.style.marginBlockStart = margins[i] + share + "px"; });
++      if (body.scrollHeight > body.clientHeight + 1) for (const element of elements) element.style.removeProperty("margin-block-start");
++    };
++    const inner = [...body.children].slice(1);
++    const parted = "h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol";
++    spread(inner.filter(element => element.matches(parted) || element.previousElementSibling.matches(parted)), line * 1.5);
++    spread(inner, line / 2);
++  }
++}
++
+ function revokeURLs(urls = []) {
+   for (const url of urls) URL.revokeObjectURL(url);
+ }
+@@ -542,6 +578,7 @@
+     }
+     if (hasEntries) numberPrintedContents(pages);
+     renumberNotes(pages);
++    fillPageFeet(pages);
+     install(pages);
+     revokeURLs(imageURLs.get(container));
+     imageURLs.set(container, urls);

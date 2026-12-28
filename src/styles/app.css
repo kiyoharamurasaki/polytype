@@ -318,9 +318,6 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .alignment-icon[data-alignment="right"] { --side: right; }
 .alignment-icon[data-alignment="justified"] { --line-4: 60%; }  /* 最後の行は左寄せ（作者、2026-12-28） */
 .segmented svg { display: block; margin: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.panel-letter { font: 400 16px var(--font-display); }
-.panel-letter-bold { font-weight: 900; }
-.panel-letter-italic { font-style: italic; }
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);

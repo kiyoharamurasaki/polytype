@@ -374,8 +374,6 @@ function panelIcon(field, value) {
   let name;
   if (Object.hasOwn(paperChoices, field)) {
     name = "paper-" + (value === "none" || value === "no" ? "plain" : paperChoices[field]);
-  } else if (field === "em" || field === "quote") {
-    name = "letter-" + value;
   } else if (field === "qa" || field === "fna") {
     name = value === "inherit" ? "align-body" : value === "justified" ? "align-justify" : "align-left";
   }

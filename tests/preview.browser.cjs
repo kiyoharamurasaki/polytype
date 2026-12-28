@@ -1060,7 +1060,7 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   await latinFont.selectOption("Times New Roman");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#pages .tb")).getPropertyValue("--body-font").trim().startsWith('"Times New Roman", "Hiragino Mincho ProN"'));
   assert.equal(await page.locator('#controls input[type="checkbox"]').count(), 0);
-  for (const key of ["binding", "cover", "toc", "hd", "em", "quote", "qa", "fna"]) {
+  for (const key of ["binding", "cover", "toc", "hd", "qa", "fna"]) {
     const buttons = page.locator("#setting-" + key + " button");
     assert.ok(await buttons.count() >= 2, key);
     assert.ok(await buttons.evaluateAll(nodes => nodes.every(button => button.title && button.getAttribute("aria-label") && button.querySelector("svg use"))), key);
@@ -1159,7 +1159,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   }
   for (const key of ["em", "quote"]) {
     const regular = page.locator(`#setting-${key} [data-value="normal"]`);
-    assert.equal(await regular.locator("use").getAttribute("href"), "#letter-normal");
+    assert.equal(await regular.textContent(), "普通");
     assert.equal(await regular.getAttribute("aria-label"), "普通");
   }
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
