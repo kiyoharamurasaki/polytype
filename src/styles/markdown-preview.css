@@ -76,6 +76,10 @@
 .markdown-page :is(.tb, .fn) :is([data-footnote], .keep-together) { white-space: nowrap; }
 .markdown-page :is(.tb, .fn):lang(ja) { text-autospace: normal; }
 .markdown-page :is(.tb, .fn) :is(code, .url) { text-autospace: no-autospace; }
+/* Superscripts and subscripts must not push the lines of the text apart. */
+.markdown-page :is(sup, sub) { line-height: 0; }
+/* Japanese body text is set solid: every kana takes a full square in any typeface. */
+.markdown-page .tb:lang(ja) { font-kerning: none; }
 .markdown-page ruby { ruby-position: over; white-space: nowrap; }
 .markdown-page rt { font-size: .5em; line-height: 1; }
 .markdown-page[data-ruby-layout] .tb { line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
@@ -94,6 +98,7 @@
 
 .markdown-page :is(.tb, .fn) :is(.paragraph-split, .loose-lines):lang(ja) { text-wrap: wrap; }
 .markdown-page :is(.tb, .fn) [data-justify-end] { text-align-last: justify; }
+.markdown-page .justify-tail { display: block; text-align-last: justify; text-indent: 0; }
 
 .markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.5;
@@ -175,7 +180,8 @@
 }
 
 .markdown-page .tb figcaption { margin-top: 4pt; font-size: .86em; }
-.markdown-page .tb > .figure-source { margin-block: -8pt 12pt; font-size: .86em; text-align: center; text-indent: 0; }
+.markdown-page .tb :is(figcaption, p.figure-source) { text-wrap: balance; }
+.markdown-page .tb .figure-source { margin-block: 2pt 0; font-size: .86em; text-align: center; text-indent: 0; }
 .markdown-page .tb .list-item-continuation::marker { content: ""; }
 
 .markdown-page .fn {

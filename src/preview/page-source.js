@@ -1,7 +1,7 @@
 /** Read the original Markdown of the blocks and footnotes shown on one sheet. */
 export function pageMarkdown(page, manuscript) {
   const fragments = new Map();
-  for (const element of page.querySelectorAll(".tb > [data-source-block]")) {
+  for (const element of page.querySelectorAll(".tb > [data-source-block], .tb > figure > .figure-source[data-source-block]")) {
     const { sourceBlock, sourceStart, sourceEnd } = element.dataset;
     const text = manuscript.blocks[sourceBlock]?.sourceText;
     if (text === undefined) continue;

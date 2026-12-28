@@ -126,7 +126,16 @@ function paragraphParts(paragraph) {
       part.toggleAttribute("data-hard-break-end", before && Boolean(point.hardBreak));
       if (before) {
         part.classList.add("paragraph-split");
-        part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+        const lastBreak = [...part.children].findLast(child => child.matches("br"));
+        if (justifyEnd && !point.hardBreak && lastBreak) {
+          // Only the line cut by the page is stretched, not the lines the author ended with a break.
+          const tail = part.ownerDocument.createElement("span");
+          tail.className = "justify-tail";
+          while (lastBreak.nextSibling) tail.append(lastBreak.nextSibling);
+          part.append(tail);
+        } else {
+          part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+        }
       } else {
         part.classList.remove("paragraph-split");
         part.classList.add("paragraph-continuation");
@@ -209,6 +218,7 @@ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = fal
 /** Split the next list item, quote block or caption when it cannot fit in full. */
 export function splitInsideBlock(element, fits, measureLines, start = 0) {
   if (!element.matches("blockquote, ol, ul, li, figure")) return null;
+  if (element.matches("figure:has(> .figure-source)")) return null;
   const children = [...element.children];
   const index = element.matches("figure") ? children.findIndex(child => child.matches("figcaption")) : start;
   const first = children[index];

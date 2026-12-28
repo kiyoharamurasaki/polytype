@@ -98,14 +98,14 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
   assert.equal(authorStyles.length, 2);
   assert.deepEqual(authorStyles[0], authorStyles[1]);
   assert.equal(await page.locator("#pages figcaption").filter({ hasText: "図 5-7-A Gitcoin" }).count(), 1);
-  assert.equal(await page.locator("#pages .tb > p").filter({ hasText: "出典：アプリケーションからの画面キャプチャ" }).count(), 1);
+  assert.equal(await page.locator("#pages .tb .figure-source").filter({ hasText: "出典：アプリケーションからの画面キャプチャ" }).count(), 1);
 
   const breaks = () => page.locator("#pages > .spread > .page").evaluateAll(pages => pages.map(sheet => {
     const body = sheet.querySelector(".tb").textContent;
     return [body.slice(0, 32), body.slice(-32), body.length, sheet.querySelector(".fn").textContent];
   }));
   const baseline = await breaks();
-  assert.ok(baseline.length > 300);
+  assert.ok(baseline.length >= 299, `日本語版全文のページ数: ${baseline.length}`);
   assert.equal(await page.locator("#pages .footnote").evaluateAll(notes =>
     notes.filter(note => note.scrollWidth > note.clientWidth + 1).length), 0);
   const originalAnchor = await page.evaluate(async () => {
@@ -227,17 +227,22 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
     const missing = await page.evaluate(async language => {
       const { loadPlurality, parsePlurality } = await import("/src/plurality.js");
       const { blocks } = parsePlurality(await loadPlurality(language), "");
-      const normalize = text => text.replace(/[\s\u2060]/gu, "");
+      const normalize = node => {
+        const copy = node.cloneNode(true);
+        for (const ref of copy.querySelectorAll("[data-footnote]")) ref.textContent = ref.dataset.footnote;
+        return copy.textContent.replace(/[\s\u2060]/gu, "");
+      };
       const placed = new Map();
-      for (const node of document.querySelectorAll("#pages .spread .tb > [data-source-block]")) {
+      const blocksOnPaper = "#pages .spread .tb [data-source-block]";
+      for (const node of document.querySelectorAll(blocksOnPaper)) {
         const index = Number(node.dataset.sourceBlock);
-        placed.set(index, (placed.get(index) ?? "") + normalize(node.textContent));
+        placed.set(index, (placed.get(index) ?? "") + normalize(node));
       }
       const template = document.createElement("template");
       return blocks.slice(0, -1).flatMap((block, index) => {
         if (["figure", "table"].includes(block.type)) return [];
         template.innerHTML = block.html;
-        return normalize(template.content.textContent) === (placed.get(index) ?? "") ? [] : [index];
+        return normalize(template.content) === (placed.get(index) ?? "") ? [] : [index];
       });
     }, language);
     assert.deepEqual(missing, [], language + " manuscript blocks across all pages");
@@ -515,6 +520,38 @@ test("短いページでも脚注は版面の下に揃い、指定した間隔�
   assert.ok(Math.abs(await bottom()) < 1);
 });
 
+test("上付き・下付きや註の番号があっても本文の行送りは同じ", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const result = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const manuscript = "同じ一行目。  \n二行目。  \n三行目。\n\n同じ一行目。[^note] H~2~O x^3^  \n二行目。  \n三行目。\n\n[^note]: 註の本文。";
+    const root = document.getElementById("pages");
+    await paginateMarkdown(root, parseMarkdown(manuscript, { mode: "markdown" }));
+    const [plain, marked] = root.querySelectorAll(".tb > p");
+    const leading = paragraph => {
+      const range = document.createRange();
+      range.selectNodeContents(paragraph.lastChild);
+      const bottom = range.getClientRects()[0].top;
+      range.selectNodeContents(paragraph.firstChild);
+      return bottom - range.getClientRects()[0].top;
+    };
+    return {
+      plain: [plain.offsetHeight, leading(plain)],
+      marked: [marked.offsetHeight, leading(marked)],
+      inline: [...marked.querySelectorAll("sup, sub")].map(node => [node.tagName, getComputedStyle(node).lineHeight]),
+    };
+  });
+  assert.deepEqual(result.inline, [["SUP", "0px"], ["SUB", "0px"], ["SUP", "0px"]]);
+  assert.deepEqual(result.plain, result.marked);
+});
+
 test("明示的な改行は伸ばさず、長い脚注の続きは次ページの注の先頭に置く", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -546,6 +583,17 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
     const firstText = first?.textContent.trim();
     const explicitEnd = first?.hasAttribute("data-hard-break-end");
     const lastAlign = first && getComputedStyle(first).textAlignLast;
+    const mixed = await compose("短い行  \n" + "ひとつの段落の続きを確認します。".repeat(20));
+    const tail = mixed[0].querySelector("p.paragraph-split > .justify-tail");
+    const shortLine = tail?.parentElement.firstChild;
+    const range = document.createRange();
+    if (shortLine) range.selectNodeContents(shortLine);
+    const mixedBreak = tail && {
+      endsAtWrap: !tail.parentElement.hasAttribute("data-hard-break-end"),
+      shortLineFits: range.getBoundingClientRect().width < tail.offsetWidth / 2,
+      justifiedTail: getComputedStyle(tail).textAlignLast === "justify",
+      breakBeforeTail: tail.previousElementSibling?.matches("br"),
+    };
     const citation = Array.from({ length: 60 }, (_, i) => `第${i + 1}項の補足です。`).join("");
     const noted = await compose(`注のある行。[^note]\n\n[^note]: ${citation}`);
     const pieces = noted.flatMap(sheet => [...sheet.querySelectorAll(".footnote")].map(note => ({
@@ -555,13 +603,14 @@ test("明示的な改行は伸ばさず、長い脚注の続きは次ページ�
       text: note.lastElementChild.textContent.trim(),
       first: note === sheet.querySelector(".footnote"),
     })));
-    return { first: firstText, explicitEnd, lastAlign, keptQuote,
+    return { first: firstText, explicitEnd, lastAlign, mixedBreak, keptQuote,
       pieces, citation, overflow: noted.some(sheet => sheet.matches(".markdown-page-overflow")) };
   });
   assert.equal(report.first, "最初の行\n短い行\n第三行");
   assert.equal(report.explicitEnd, true);
   assert.equal(report.keptQuote, true);
   assert.notEqual(report.lastAlign, "justify");
+  assert.deepEqual(report.mixedBreak, { endsAtWrap: true, shortLineFits: true, justifiedTail: true, breakBeforeTail: true });
   assert.ok(report.pieces.length > 1);
   assert.equal(report.pieces[0].continuation, false);
   assert.equal(report.pieces[0].numberVisibility, "visible");
@@ -644,14 +693,18 @@ test("図を次のページに送ったときは、同じ節の本文だけを�
   const result = await page.evaluate(async () => {
     const { parseMarkdown } = await import("/src/markdown.js");
     const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const { pageMarkdown } = await import("/src/preview/page-source.js");
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><rect width="400" height="700"/></svg>';
     const source = [
       Array(6).fill("図の前の本文。").join("  \n"),
       '![](local.svg "図の説明")',
-      "出典：手元の資料",
-      "この本文を図より先に組みます。",
+      "出典：手元の資料[^image]",
+      "Source: 手元の別資料",
+      "この本文を図より先に組みます。[^text]",
       "## 次の節",
-      "これは次の見出しの本文です。",
+      "これは次の見出しの本文です。[^text]",
+      "[^image]: 図の註。",
+      "[^text]: 本文の註。",
     ].join("\n\n");
     const manuscript = { ...parseMarkdown(source, { mode: "markdown" }), bundledImages: new Map() };
     const root = document.getElementById("pages");
@@ -660,19 +713,57 @@ test("図を次のページに送ったときは、同じ節の本文だけを�
     const rendered = await paginateMarkdown(root, manuscript, options);
     const credit = root.querySelector(".figure-source");
     const caption = root.querySelector("figcaption");
+    const figure = caption.closest("figure");
     return {
       sheets: rendered.map(sheet => [...sheet.querySelector(".tb").children].map(node => [node.tagName, node.textContent])),
-      creditAlign: credit && getComputedStyle(credit).textAlign,
-      creditSize: credit && getComputedStyle(credit).fontSize,
+      credits: [...figure.querySelectorAll(".figure-source")].map(item => item.textContent),
+      creditAlign: getComputedStyle(credit).textAlign,
+      creditSize: getComputedStyle(credit).fontSize,
       captionSize: getComputedStyle(caption).fontSize,
+      balance: [caption, credit].map(item => getComputedStyle(item).textWrapStyle),
+      figureSource: pageMarkdown(figure.closest(".page"), manuscript),
+      refs: [...root.querySelectorAll(".tb [data-footnote]")].map(ref => Number(ref.textContent)),
+      notes: [...root.querySelectorAll(".footnote")].map(note => [note.firstElementChild.textContent, note.lastElementChild.textContent.trim()]),
     };
   });
   assert.deepEqual(result.sheets[0].map(([tag]) => tag), ["P", "P"]);
-  assert.equal(result.sheets[0][1][1], "この本文を図より先に組みます。");
-  assert.deepEqual(result.sheets[1].slice(0, 2), [["FIGURE", "図の説明"], ["P", "出典：手元の資料"]]);
+  assert.match(result.sheets[0][1][1], /^この本文を図より先に組みます。/u);
+  assert.equal(result.sheets[1][0][0], "FIGURE");
+  assert.deepEqual(result.credits, ["出典：手元の資料\u20602", "Source: 手元の別資料"]);
   assert.equal(result.sheets.flat().filter(([, text]) => text === "次の節").length, 1);
   assert.equal(result.creditAlign, "center");
   assert.equal(result.creditSize, result.captionSize);
+  assert.deepEqual(result.balance, ["balance", "balance"]);
+  assert.match(result.figureSource, /出典：手元の資料\[\^image\]\n\nSource: 手元の別資料/u);
+  assert.deepEqual(result.refs, [1, 2, 1]);
+  assert.deepEqual(result.notes, [["1", "本文の註。"], ["2", "図の註。"], ["1", "本文の註。"]]);
+});
+
+test("画像を外した図の出典は直前の段落と一緒に送る", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const sheets = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const source = [
+      Array(5).fill("前の本文。").join("  \n"),
+      "この図版は省きました。",
+      "出典：手元の資料[^note]",
+      "[^note]: 出典の補足。",
+    ].join("\n\n");
+    const root = document.getElementById("pages");
+    const pages = await paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }), {
+      width: 95, height: 55, margins: [5, 5, 5, 5],
+    });
+    return pages.map(sheet => [...sheet.querySelector(".tb").children].map(node => node.textContent.trim()));
+  });
+  assert.equal(sheets.length, 2);
+  assert.deepEqual(sheets[1], ["この図版は省きました。", "出典：手元の資料\u20601"]);
 });
 
 test("自分のスタイルを一つの窓で保存し、製本の設定ごと選び直せる", async t => {

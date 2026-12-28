@@ -29,10 +29,14 @@ export function protectJapaneseLines(root) {
 
 const japaneseGlyph = /[\u3040-\u30ff\u4e00-\u9fff]/u;
 
+const unbreakable = /[^\s\u2060\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]{8,}/u;
+
 export function relaxLooseJapaneseLines(paragraph) {
   const style = getComputedStyle(paragraph);
   const leading = parseFloat(style.lineHeight);
   if (style.textWrapStyle !== "pretty" || style.textAlign !== "justify" || paragraph.offsetHeight + 1 < 2 * leading) return;
+  // Only a long unbreakable run can leave a line of Japanese this loose.
+  if (!unbreakable.test(paragraph.textContent)) return;
   const scale = paragraph.getBoundingClientRect().width / paragraph.offsetWidth;
   const limit = parseFloat(style.fontSize) * scale * 1.3;
   const doc = paragraph.ownerDocument;

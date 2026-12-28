@@ -108,7 +108,8 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 .welcome-content .drop-area { width: 100%; box-sizing: border-box; }
 .welcome-content .sample-links { justify-content: center; }
 /* 中央に大きく出すので、最初の画面ではヘッダーのロゴを隠す */
-body:has(#welcome:not([hidden])) .site-header .wordmark { visibility: hidden; }
+/* body:has() は使わない。組むあいだ、要素を1つ足すたびに画面全体を調べ直して、何倍も遅くなる（2026-12-28 に測った） */
+.site-header:has(~ #welcome:not([hidden])) .wordmark { visibility: hidden; }
 .drop-area { text-align: center; border: 1.5px dashed var(--ui-3); padding: 28px 24px; border-radius: var(--radius-l); margin-top: 24px; }
 .drop-area > svg { color: var(--tx-2); display: block; margin: 0 auto 14px; }
 #drop-label { font-size: 14px; font-weight: 600; font-feature-settings: "palt"; margin: 0; }
@@ -158,7 +159,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 }
 #pages .binding-guide[data-edge="left"] { left: 0; border-right: 1px dashed var(--flexoki-blue-400); }
 #pages .binding-guide[data-edge="right"] { right: 0; border-left: 1px dashed var(--flexoki-blue-400); }
-body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .binding-guide {
+#stage:has(~ #side :is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .binding-guide {
   background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--flexoki-blue-400) 36%, transparent) 5px 6px);
 }
 #pages .markdown-page .tb { font-weight: var(--body-weight, normal); hyphens: var(--body-hyphens, manual); }

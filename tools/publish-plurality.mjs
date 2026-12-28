@@ -90,6 +90,10 @@ for (const [lang, { repo, commit, chapters, figures }] of Object.entries(edition
   for (const chapter of chapters) {
     const { file } = chapter;
     let text = await readFile(join(original, file), "utf8");
+    if (file === "ja/04.md") {
+      // The print edition inserts a figure mid-sentence at this point.
+      text = text.replace(/(そしてそれが過去半)[ \t]*\r?\n\r?\n(世紀の大半[^\r\n]*?\S)[ \t]*(?=\r?$)/mu, "$1$2");
+    }
     text = removeFigures(text, figures, excluded, omitted, notice, captionNotes[lang]);
     const addition = japaneseCaptions[file];
     if (addition) {

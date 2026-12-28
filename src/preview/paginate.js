@@ -167,13 +167,47 @@ function drawNotes(page, createNote, fitLongNote) {
 }
 
 function canFlowAroundFigure(element) {
-  return element?.matches("p:not([data-start-page])") && element.textContent.trim();
+  return element?.matches(":is(p, ol, ul):not([data-start-page])") && element.textContent.trim() && !element.querySelector("img, table");
 }
 
 function belongsToFigure(element) {
   return element?.matches("p:not([data-start-page])") &&
-    ((!element.textContent.trim() && element.querySelector("br")) ||
-      /^\s*(?:出典|Source|Quelle)\s*[:：]/iu.test(element.textContent));
+    (isFigureSource(element) || (!element.textContent.trim() && element.querySelector("br")));
+}
+
+function isFigureSource(element) {
+  return element.matches("p") && /^\s*(?:出典|Source|Quelle)\s*[:：]/iu.test(element.textContent);
+}
+
+/** A moved figure may carry its note past later ones: number the notes of each chapter in printed order again. */
+function renumberNotes(pages) {
+  const chapters = new Map();
+  for (const page of pages) {
+    for (const ref of page.querySelectorAll(".tb [data-footnote]")) {
+      const key = ref.dataset.footnote;
+      const chapter = key.slice(0, key.lastIndexOf("-"));
+      if (!chapters.has(chapter)) chapters.set(chapter, new Map());
+      const labels = chapters.get(chapter);
+      if (!labels.has(key)) labels.set(key, ref.textContent);
+    }
+  }
+  const changed = new Map();
+  for (const labels of chapters.values()) {
+    const old = [...labels.values()];
+    const sorted = [...old].sort((a, b) => a - b);
+    // A number with more digits could move the line breaks that were already measured.
+    if (old.some((label, index) => label.length !== sorted[index].length)) continue;
+    [...labels.keys()].forEach((key, index) => { if (old[index] !== sorted[index]) changed.set(key, sorted[index]); });
+  }
+  if (!changed.size) return;
+  for (const page of pages) {
+    for (const ref of page.querySelectorAll(".tb [data-footnote]")) {
+      if (changed.has(ref.dataset.footnote)) ref.textContent = changed.get(ref.dataset.footnote);
+    }
+    for (const note of page.querySelectorAll(".fn [data-note-key]")) {
+      if (changed.has(note.dataset.noteKey)) note.firstElementChild.textContent = changed.get(note.dataset.noteKey);
+    }
+  }
 }
 
 async function fillPages(root, content, notes, options, isCurrent) {
@@ -211,7 +245,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
     const upcoming = [...deferred, ...content.slice(position, position + 4)];
     const end = upcoming.findIndex(next => next.matches("h1, [data-start-page]"));
     const last = position + 4 >= content.length;
-    if ((end < 0 && !last) || !page.body.childElementCount || page.carried) return false;
+    if ((end < 0 && !last) || !page.body.childElementCount) return false;
     const rest = [element, ...(end < 0 ? upcoming : upcoming.slice(0, end))];
     if (rest.some(next => next.matches("figure, table"))) return false;
     const leading = parseFloat(getComputedStyle(page.body).lineHeight) / parseFloat(getComputedStyle(page.body).fontSize);
@@ -245,27 +279,51 @@ async function fillPages(root, content, notes, options, isCurrent) {
     const body = page.body;
     const last = body.lastElementChild;
     const space = body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
-    return space >= 4 * parseFloat(getComputedStyle(body).lineHeight);
+    return space >= 2 * parseFloat(getComputedStyle(body).lineHeight);
   };
   function measureLines(element, read) {
     page.body.append(element);
     try { return read(); }
     finally { element.remove(); }
   }
-  function fillBeforeFigure(fits, hasMultipleLines) {
+  function imageHeight(element, image) {
+    page.body.append(element);
+    try { return image.offsetHeight; } finally { element.remove(); }
+  }
+  function fillBeforeFigure(fits, hasMultipleLines, withHeadings = false) {
     const spacers = [];
     let next = take();
     // Source credits and standalone breaks stay after the figure.
-    while (belongsToFigure(next)) {
+    while (belongsToFigure(next) || next?.matches("figure:has(img)")) {
       spacers.push(next);
       next = take();
     }
-    while (canFlowAroundFigure(next)) {
+    while (canFlowAroundFigure(next) || (withHeadings && next?.matches("h3, h4, h5, h6"))) {
+      if (next.matches("h3, h4, h5, h6")) {
+        // A heading moves ahead of the figure only together with the start of its text.
+        const heading = next;
+        next = take();
+        if (canFlowAroundFigure(next) && append(heading)) {
+          if (append(next)) { next = take(); continue; }
+          const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
+          if (parts) {
+            page.body.append(parts[0]);
+            drawNotes(page, notes, options.fitLongNote);
+            next = parts[1] ?? take();
+            break;
+          }
+          heading.remove();
+          drawNotes(page, notes, options.fitLongNote);
+        }
+        if (next) deferred.unshift(next);
+        next = heading;
+        break;
+      }
       if (append(next)) {
         next = take();
         continue;
       }
-      const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
+      const parts = splitToFit(next, fits, { hasMultipleLines, measureLines }) ?? splitInsideBlock(next, fits, measureLines);
       if (parts) {
         page.body.append(parts[0]);
         drawNotes(page, notes, options.fitLongNote);
@@ -326,10 +384,25 @@ async function fillPages(root, content, notes, options, isCurrent) {
       } else if (page.body.childElementCount || page.carried) {
         if (page.body.childElementCount && options.floatFigures && element.matches("figure:has(img)") && hasRoomForText()) {
           fillBeforeFigure(fits, hasMultipleLines);
+          // Still a hole: let the picture shrink a little and stay on this page.
+          if (hasRoomForText()) {
+            const image = element.querySelector("img");
+            const height = image.offsetHeight || imageHeight(element, image);
+            let placed = false;
+            for (const factor of [.95, .9, .85, .8, .75, .7]) {
+              image.style.maxHeight = height * factor + "px";
+              if (append(element)) { placed = true; break; }
+            }
+            if (placed) break;
+            image.style.removeProperty("max-height");
+            fillBeforeFigure(fits, hasMultipleLines, true);
+          }
         }
         const last = page.body.lastElementChild;
         // When possible, keep a section heading with the next block.
-        const carry = page.body.childElementCount > 1 && last.matches("h2, h3, h4, h5, h6") ? last : null;
+        const carry = page.body.childElementCount > 1 && (last.matches("h2, h3, h4, h5, h6") ||
+          // A credit left on its own follows the line it credits.
+          (isFigureSource(element) && last.matches("p"))) ? last : null;
         if (carry) {
           carry.remove();
           drawNotes(page, notes, options.fitLongNote);
@@ -408,11 +481,15 @@ export async function paginateMarkdown(container, manuscript, {
     protectJapaneseLines(measurement.body);
     trimAdjacentMarks(measurement.body);
   }
+  // A credit belongs to its figure: keep the two in one unbreakable block.
+  let creditedFigure;
   for (const element of content) {
-    const before = element.previousElementSibling;
-    if (/^\s*(?:出典|Source|Quelle)\s*[:：]/iu.test(element.textContent) && element.matches("p") &&
-        before?.matches("figure, .figure-source")) element.classList.add("figure-source");
+    if (isFigureSource(element)) {
+      element.classList.add("figure-source");
+      creditedFigure?.append(element);
+    } else creditedFigure = element.matches("figure") ? element : undefined;
   }
+  content.splice(0, content.length, ...measurement.body.children);
   let installed = false;
   try {
     const figures = [...measurement.body.querySelectorAll("figure[data-image-path]")];
@@ -437,6 +514,7 @@ export async function paginateMarkdown(container, manuscript, {
       options.tocDigits = digits;
     }
     if (hasEntries) numberPrintedContents(pages);
+    if (options.floatFigures) renumberNotes(pages);
     install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);
