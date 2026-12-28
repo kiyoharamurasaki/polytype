@@ -99,6 +99,7 @@
 .markdown-page :is(.tb, .fn) :is(.paragraph-split, .loose-lines):lang(ja) { text-wrap: wrap; }
 .markdown-page :is(.tb, .fn) [data-justify-end] { text-align-last: justify; }
 .markdown-page .justify-tail { display: block; text-align-last: justify; text-indent: 0; }
+.markdown-page .page-break-hyphen::after { content: "\2010"; }
 
 .markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.5;

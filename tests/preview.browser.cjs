@@ -283,13 +283,14 @@ test("三言語の全文を連続操作して同じ組版に戻せる", fullLibr
   }
 });
 
-test("公開版の全章はサンプルからでも同じ原稿と画像を入れても同じ紙面になる", async t => {
+test("公開版の全章で1行以上の空きがなく、サンプルとファイル入力の紙面が一致する", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
   const manifest = JSON.parse(await readFile(path.join(root, "samples/plurality-index.json")));
+  const measureGaps = await readFile(path.join(root, "docs/design/page-break/gaps.js"), "utf8");
   for (const [language, edition] of Object.entries(manifest)) {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
@@ -308,7 +309,27 @@ test("公開版の全章はサンプルからでも同じ原稿と画像を入�
       return copy.innerHTML;
     }));
     await page.locator('[data-sample="' + language + '"]').click();
+    await page.locator("#pages .page").first().waitFor({ state: "attached", timeout: 90000 });
     await settled();
+    const showSheets = await page.addStyleTag({ content: "#pages .spread { display: flex !important; }" });
+    await page.evaluate(measureGaps);
+    const gaps = await page.evaluate(() => window.stats().filter(({ gap, why }) =>
+      gap >= 1 && why !== "章の終わり" && why !== "本の終わり"));
+    assert.deepEqual(gaps, [], language + " pages with at least one line of blank space");
+    assert.equal(await page.locator("#pages .markdown-page-overflow").count(), 0);
+    if (language !== "ja") {
+      const hyphens = page.locator("#pages .page-break-hyphen");
+      assert.ok(await hyphens.count() > 0, language + " preserves real hyphenation at page breaks");
+      assert.equal(await hyphens.first().evaluate(mark => getComputedStyle(mark, "::after").content), '"‐"');
+      const shortLines = await hyphens.evaluateAll(marks => marks.flatMap(mark => {
+        const line = mark.closest(".paragraph-split");
+        const rect = line.getBoundingClientRect();
+        if (getComputedStyle(line).textAlign !== "justify" || mark.getBoundingClientRect().right >= rect.left + rect.width * .9) return [];
+        return [mark.closest(".page").dataset.pageNumber];
+      }));
+      assert.deepEqual(shortLines, [], language + " hyphenated fragments still fill their lines");
+    }
+    await showSheets.evaluate(style => style.remove());
     await chooseSetting(page, "cover", "yes");
     await chooseSetting(page, "toc", "yes");
     await settled();
@@ -334,7 +355,15 @@ test("公開版の全章はサンプルからでも同じ原稿と画像を入�
     await settled();
     const actual = await paper();
     assert.equal(actual.length, expected.length, language + " page count");
-    for (let i = 0; i < expected.length; i++) assert.ok(actual[i] === expected[i], language + " page " + (i + 1));
+    for (let i = 0; i < expected.length; i++) {
+      if (actual[i] === expected[i]) continue;
+      const actualCharacters = [...actual[i]];
+      const expectedCharacters = [...expected[i]];
+      const difference = expectedCharacters.findIndex((character, j) => character !== actualCharacters[j]);
+      const offset = difference === -1 ? expectedCharacters.length : difference;
+      const excerpt = characters => characters.slice(Math.max(0, offset - 50), offset + 65).join("");
+      assert.equal(excerpt(actualCharacters), excerpt(expectedCharacters), language + " page " + (i + 1));
+    }
     assert.deepEqual(outside, []);
     await page.close();
   }
@@ -456,7 +485,13 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
   await page.locator(".welcome-picture.is-setting").waitFor();
-  assert.equal(await page.locator("#mobile-notice").isVisible(), false);
+  const mobileNotice = page.locator("#mobile-notice");
+  assert.equal(await mobileNotice.isVisible(), true);
+  assert.ok(await mobileNotice.evaluate(notice => {
+    const { left, right, top } = notice.getBoundingClientRect();
+    const header = document.querySelector(".site-header");
+    return left >= 0 && right <= innerWidth && top >= header.getBoundingClientRect().bottom;
+  }));
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
   await page.locator('.setting-source[lang="en"]').waitFor();
@@ -465,7 +500,7 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   });
   await page.locator("#pages .tb h1").waitFor();
   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
-  assert.equal(await page.locator("#mobile-notice").isVisible(), true);
+  assert.equal(await mobileNotice.isVisible(), true);
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("polytype.session.v1"));
     delete state.manuscript;
@@ -474,7 +509,11 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   await page.reload();
   await page.locator(".welcome-paper").waitFor();
   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
-  assert.equal(await page.locator("#mobile-notice").isVisible(), false);
+  assert.equal(await mobileNotice.isVisible(), true);
+  await page.locator("#mobile-dismiss").click();
+  await page.reload();
+  await page.locator(".welcome-paper").waitFor();
+  assert.equal(await mobileNotice.isVisible(), false);
 });
 
 test("章名は章の続きの紙に出て、表示と揃えを改ページせず変えられる", async t => {
@@ -1162,6 +1201,8 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     assert.equal(await regular.textContent(), "普通");
     assert.equal(await regular.getAttribute("aria-label"), "普通");
   }
+  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "800");
+  assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
   assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "色");

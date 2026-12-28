@@ -170,7 +170,7 @@ function visibleScreen() {
   $("welcome").hidden = active || opening || !$("finished").hidden;
   welcome.setVisible(!$("welcome").hidden && !state.manuscript);
   document.querySelectorAll("[data-workspace]").forEach(e => { e.hidden = !active; });
-  $("mobile-notice").hidden = !active || !state.mobileNotice || !$("finished").hidden;
+  $("mobile-notice").hidden = !state.mobileNotice || !$("finished").hidden;
   $("side").hidden = !mobile.matches && !state.side;
   $("view-source").hidden = !mobile.matches;
   $("panel-toggle").setAttribute("aria-expanded", String(state.side));

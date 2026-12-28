@@ -1,7 +1,9 @@
 const lineStartProhibited = /^[、。，．）」』］】〉》！？!?)\]・ーぁぃぅぇぉっゃゅょァィゥェォッャュョ々ゎヮヵヶ：；:;…‥—―─％”’〕｝]/u;
 const lineEndProhibited = /^[（「『［【〈《(\[“‘〔｛]$/u;
 const wordJoiner = "\u2060";
+const softHyphen = "\u00AD";
 const latinLetter = /^[\p{Script=Latin}\u2019'-]$/u;
+const hardHyphen = /^[-‐]$/u;
 const segmenter = new Intl.Segmenter("ja", { granularity: "grapheme" });
 const listItemBlocks = "p, ol, ul, blockquote, pre, div, figure, table";
 const indivisibleInline = "[data-footnote], .keep-together, .katex, img, svg, ruby";
@@ -88,6 +90,51 @@ function paragraphParts(paragraph) {
   const range = paragraph.ownerDocument.createRange();
   let boundaries = legal;
   let justifyEnd = false;
+  let renderedEnds;
+
+  function fragmentAt(point, before) {
+    range.selectNodeContents(paragraph);
+    if (before) range.setEnd(point.node, point.offset);
+    else range.setStart(point.node, point.offset);
+    const part = paragraph.cloneNode(false);
+    part.append(range.cloneContents());
+    if ((part.querySelector("br") || !/\S/u.test(part.textContent)) && !discardEdgeBreaks(part, before)) return null;
+    if (!before && paragraph.hasAttribute("data-source-block")) {
+      part.dataset.fragmentStart = Number(paragraph.dataset.fragmentStart ?? 0) +
+        paragraph.textContent.length - part.textContent.length;
+    }
+    if (paragraph.hasAttribute("data-source-start")) {
+      if (before) part.dataset.sourceEnd = Number(paragraph.dataset.sourceStart) + part.textContent.length;
+      else part.dataset.sourceStart = Number(paragraph.dataset.sourceEnd) - part.textContent.length;
+    }
+    part.removeAttribute("data-justify-end");
+    part.toggleAttribute("data-hard-break-end", before && Boolean(point.hardBreak));
+    if (before) {
+      part.classList.add("paragraph-split");
+      if (point.hyphen) {
+        // The browser paints a discretionary hyphen at a wrapped line, but not at a fragment's end.
+        const mark = part.ownerDocument.createElement("span");
+        mark.className = "page-break-hyphen";
+        mark.setAttribute("aria-hidden", "true");
+        part.append(mark);
+      }
+      const lastBreak = [...part.children].findLast(child => child.matches("br"));
+      if (justifyEnd && !point.hardBreak && lastBreak) {
+        // Only the line cut by the page is stretched, not the lines the author ended with a break.
+        const tail = part.ownerDocument.createElement("span");
+        tail.className = "justify-tail";
+        while (lastBreak.nextSibling) tail.append(lastBreak.nextSibling);
+        part.append(tail);
+      } else {
+        part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+      }
+    } else {
+      part.classList.remove("paragraph-split");
+      part.classList.add("paragraph-continuation");
+    }
+    return part;
+  }
+
   return {
     get count() { return boundaries.length; },
     withinWord: index => boundaries[index].withinWord,
@@ -95,52 +142,38 @@ function paragraphParts(paragraph) {
       const className = paragraph.getAttribute("class");
       paragraph.classList.add("paragraph-split");
       let ends;
+      let autoHyphens;
       try {
         ends = measureLines(paragraph, () => {
-          justifyEnd = getComputedStyle(paragraph).textAlign === "justify";
+          const style = getComputedStyle(paragraph);
+          justifyEnd = style.textAlign === "justify";
+          autoHyphens = style.hyphens === "auto";
           return lineEnds(paragraph, points);
         });
       } finally {
         if (className === null) paragraph.removeAttribute("class");
         else paragraph.setAttribute("class", className);
       }
-      boundaries = legal.filter(point => ends.has(point) && !point.withinWord);
+      renderedEnds = ends;
+      boundaries = legal.filter(point => ends.has(point) &&
+        (!point.withinWord || autoHyphens || hardHyphen.test(point.text)));
+      for (const point of boundaries) {
+        point.hyphen = point.text === softHyphen ||
+          (point.withinWord && !hardHyphen.test(point.text));
+      }
     },
-    part(index, before) {
-      const point = boundaries[index];
-      range.selectNodeContents(paragraph);
-      if (before) range.setEnd(point.node, point.offset);
-      else range.setStart(point.node, point.offset);
-      const part = paragraph.cloneNode(false);
-      part.append(range.cloneContents());
-      if ((part.querySelector("br") || !/\S/u.test(part.textContent)) && !discardEdgeBreaks(part, before)) return null;
-      if (!before && paragraph.hasAttribute("data-source-block")) {
-        part.dataset.fragmentStart = Number(paragraph.dataset.fragmentStart ?? 0) +
-          paragraph.textContent.length - part.textContent.length;
-      }
-      if (paragraph.hasAttribute("data-source-start")) {
-        if (before) part.dataset.sourceEnd = Number(paragraph.dataset.sourceStart) + part.textContent.length;
-        else part.dataset.sourceStart = Number(paragraph.dataset.sourceEnd) - part.textContent.length;
-      }
-      part.removeAttribute("data-justify-end");
-      part.toggleAttribute("data-hard-break-end", before && Boolean(point.hardBreak));
-      if (before) {
-        part.classList.add("paragraph-split");
-        const lastBreak = [...part.children].findLast(child => child.matches("br"));
-        if (justifyEnd && !point.hardBreak && lastBreak) {
-          // Only the line cut by the page is stretched, not the lines the author ended with a break.
-          const tail = part.ownerDocument.createElement("span");
-          tail.className = "justify-tail";
-          while (lastBreak.nextSibling) tail.append(lastBreak.nextSibling);
-          part.append(tail);
-        } else {
-          part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+    part: (index, before) => fragmentAt(boundaries[index], before),
+    beforeHyphenatedWord(index) {
+      const cut = boundaries[index];
+      if (!cut.withinWord) return null;
+      for (let i = points.indexOf(cut) - 1; i >= 0; i--) {
+        const point = points[i];
+        if (renderedEnds.has(point)) break;
+        if (point.text && /^\s+$/u.test(point.text) && legal.includes(point)) {
+          return [fragmentAt(point, true), fragmentAt(point, false)];
         }
-      } else {
-        part.classList.remove("paragraph-split");
-        part.classList.add("paragraph-continuation");
       }
-      return part;
+      return null;
     },
   };
 }
@@ -168,7 +201,7 @@ function groupParts(element) {
 }
 
 /** Find the longest legal first fragment that fits. Text and its inline markup are cloned together. */
-export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = false, measureLines } = {}) {
+export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = false, allowShortContinuation, measureLines } = {}) {
   if (element.querySelector(":scope > .printed-toc-entry")) return null;
   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
     ? paragraphParts(element)
@@ -207,12 +240,33 @@ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = fal
         if (enough(middle)) earlier = middle;
         else tooShort = middle;
       }
-      if (earlier >= 0) index = cut(earlier);
-      else if (!allowOneLine) return null;
+      const preferred = earlier >= 0 ? parts.part(cut(earlier), true) : null;
+      if (!allowShortContinuation?.(preferred, parts.part(index, false))) {
+        if (earlier >= 0) index = cut(earlier);
+        else if (!allowOneLine) return null;
+      }
     }
   }
-  const first = parts.part(index, true);
-  return first ? [first, parts.part(index, false)] : null;
+  for (let boundary = index; boundary >= 0; boundary--) {
+    const first = parts.part(boundary, true);
+    if (!first || (boundary !== index && !fits(first))) continue;
+    const hyphen = first.querySelector(".page-break-hyphen");
+    if (hyphen && measureLines && !measureLines(first, () => {
+      const { right, width } = first.getBoundingClientRect();
+      const style = getComputedStyle(first);
+      const lineGap = right - hyphen.getBoundingClientRect().right;
+      const em = parseFloat(style.fontSize) * width / first.offsetWidth;
+      const limit = style.textAlign === "justify" ? 1.05 * em : width / 2;
+      return lineGap <= limit;
+    })) {
+      // Keep the whole word together if truncating it makes the browser wrap it again.
+      const shorter = parts.beforeHyphenatedWord?.(boundary);
+      if (shorter?.[0] && fits(shorter[0])) return shorter;
+      continue;
+    }
+    return [first, parts.part(boundary, false)];
+  }
+  return null;
 }
 
 /** Split the next list item, quote block or caption when it cannot fit in full. */

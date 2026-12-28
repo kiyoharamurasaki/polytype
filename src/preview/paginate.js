@@ -98,6 +98,11 @@ function createNoteTemplates(doc, definitions, japanese) {
   };
 }
 
+function spaceBelow(body) {
+  const last = body.lastElementChild;
+  return last ? body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight : body.clientHeight;
+}
+
 function fitsPage({ body, notes }) {
   return body.scrollHeight <= body.clientHeight + 1 &&
     (!notes.childElementCount || notes.getBoundingClientRect().bottom <= body.parentElement.getBoundingClientRect().bottom + 1);
@@ -287,9 +292,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
   }
   const hasRoomForText = () => {
     const body = page.body;
-    const last = body.lastElementChild;
-    const space = body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
-    return space >= 2 * parseFloat(getComputedStyle(body).lineHeight);
+    return spaceBelow(body) >= 2 * parseFloat(getComputedStyle(body).lineHeight);
   };
   function measureLines(element, read) {
     page.body.append(element);
@@ -299,6 +302,16 @@ async function fillPages(root, content, notes, options, isCurrent) {
   function imageHeight(element, image) {
     page.body.append(element);
     try { return image.offsetHeight; } finally { element.remove(); }
+  }
+  function trySmallerFigure(element, factors) {
+    const image = element.querySelector("img");
+    const height = image.offsetHeight || imageHeight(element, image);
+    for (const factor of factors) {
+      image.style.maxHeight = height * factor + "px";
+      if (append(element)) return true;
+    }
+    image.style.removeProperty("max-height");
+    return false;
   }
   function fillBeforeFigure(fits, hasMultipleLines, withHeadings = false) {
     const spacers = [];
@@ -379,7 +392,38 @@ async function fillPages(root, content, notes, options, isCurrent) {
         continuation.remove();
         return enough;
       };
-      const between = splitToFit(element, fits, { hasMultipleLines, allowOneLine: emptyPage, measureLines });
+      const allowShortContinuation = (preferred, continuation) => {
+        if (!continuation || !hasRoomForText()) return false;
+        if (preferred && !append(preferred)) return false;
+        const space = spaceBelow(page.body);
+        if (preferred) {
+          preferred.remove();
+          drawNotes(page, notes);
+        }
+        const line = parseFloat(getComputedStyle(page.body).lineHeight);
+        if (space < 2.5 * line) return false;
+        return measureLines(continuation, () => {
+          const range = continuation.ownerDocument.createRange();
+          range.selectNodeContents(continuation);
+          return range.getBoundingClientRect().width >= continuation.getBoundingClientRect().width / 2;
+        });
+      };
+      const splitOptions = { hasMultipleLines, allowOneLine: emptyPage, allowShortContinuation, measureLines };
+      let between = splitToFit(element, fits, splitOptions);
+      if (!between && page.body.childElementCount > 1 && page.body.lastElementChild.matches("h2, h3, h4, h5, h6") &&
+          element.matches("p") && hasRoomForText()) {
+        // Fit the start of the paragraph with its heading when a small change in leading makes room.
+        const style = getComputedStyle(page.body);
+        const leading = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+        const originalLeading = page.page.style.getPropertyValue("--body-leading");
+        page.page.style.setProperty("--body-leading", leading * .96);
+        if (append(element)) break;
+        between = splitToFit(element, fits, splitOptions);
+        if (!between) {
+          page.page.style.setProperty("--body-leading", originalLeading);
+          drawNotes(page, notes);
+        }
+      }
       const listOrQuote = element.matches("ol, ul, blockquote");
       const inside = (listOrQuote || (emptyPage && !between)) &&
         splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
@@ -393,18 +437,11 @@ async function fillPages(root, content, notes, options, isCurrent) {
         }
       } else if (page.body.childElementCount || page.carried) {
         if (page.body.childElementCount && element.matches("figure:has(img)") && hasRoomForText()) {
+          // Keep the figure in reading order when a small size adjustment is enough.
+          if (trySmallerFigure(element, [.95, .9])) break;
           fillBeforeFigure(fits, hasMultipleLines);
-          // Still a hole: let the picture shrink a little and stay on this page.
           if (hasRoomForText()) {
-            const image = element.querySelector("img");
-            const height = image.offsetHeight || imageHeight(element, image);
-            let placed = false;
-            for (const factor of [.95, .9, .85, .8, .75, .7]) {
-              image.style.maxHeight = height * factor + "px";
-              if (append(element)) { placed = true; break; }
-            }
-            if (placed) break;
-            image.style.removeProperty("max-height");
+            if (trySmallerFigure(element, [.85, .8, .75, .7])) break;
             fillBeforeFigure(fits, hasMultipleLines, true);
           }
         }
@@ -443,6 +480,68 @@ function fitFormula(formula) {
   const needed = bases.reduce((sum, element) => sum + width(element), 0) + (tag ? 2 * (width(tag) + 8) : 0);
   const available = width(formula);
   if (needed > available) formula.style.fontSize = `${Math.floor(available / needed * 990) / 10}%`;
+}
+
+/** Distribute residual space without moving content or notes to another page. */
+async function fillPageFeet(pages, isCurrent) {
+  const structural = "h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol";
+  let deadline = performance.now() + 25;
+  for (const [index, page] of pages.entries()) {
+    if (performance.now() >= deadline) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (!isCurrent()) return;
+      deadline = performance.now() + 25;
+    }
+    const following = pages[index + 1]?.querySelector(".tb > :first-child");
+    if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
+    const body = page.querySelector(".tb");
+    const last = body.lastElementChild;
+    if (!last) continue;
+    const style = getComputedStyle(body);
+    const line = parseFloat(style.lineHeight);
+    const room = () => spaceBelow(body);
+    if (room() < line - 1) continue;
+    // A page ends at its last block. Its margin after that block does not need space on the paper.
+    last.style.marginBlockEnd = "0";
+    const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
+    const leading = line / parseFloat(style.fontSize);
+    let low = 1, high = 1.06;
+    for (let step = 0; step < 6; step++) {
+      const factor = (low + high) / 2;
+      page.style.setProperty("--body-leading", leading * factor);
+      if (fits()) low = factor; else high = factor;
+    }
+    page.style.setProperty("--body-leading", leading * low);
+    const spread = (elements, limit) => {
+      const left = room();
+      if (left < line / 4 || !elements.length) return;
+      const share = Math.min((left - 1) / elements.length, limit);
+      const saved = elements.map(element => element.style.marginBlockStart);
+      // Adjacent block margins can collapse. Increase the visible gap, including the preceding block's margin.
+      const margins = elements.map(element => {
+        const previous = element.previousElementSibling;
+        const gap = element.offsetTop - previous.offsetTop - previous.offsetHeight;
+        return Math.max(parseFloat(getComputedStyle(element).marginBlockStart), gap);
+      });
+      const space = amount => elements.forEach((element, i) => {
+        element.style.marginBlockStart = amount ? margins[i] + amount + "px" : saved[i];
+      });
+      space(share);
+      if (fits()) return;
+      let low = 0, high = share;
+      for (let step = 0; step < 5; step++) {
+        const amount = (low + high) / 2;
+        space(amount);
+        if (fits()) low = amount; else high = amount;
+      }
+      space(low);
+    };
+    const inner = [...body.children].slice(1);
+    const besideBlocks = inner.filter(element => element.matches(structural) || element.previousElementSibling.matches(structural));
+    spread(besideBlocks, line * 1.5);
+    spread(inner.filter(element => !besideBlocks.includes(element)), line / 2);
+    spread([...body.querySelectorAll(":scope > :is(ol, ul) > li + li")], line / 2);
+  }
 }
 
 function revokeURLs(urls = []) {
@@ -542,6 +641,8 @@ export async function paginateMarkdown(container, manuscript, {
     }
     if (hasEntries) numberPrintedContents(pages);
     renumberNotes(pages);
+    await fillPageFeet(pages, isCurrent);
+    if (!isCurrent()) return null;
     install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);
