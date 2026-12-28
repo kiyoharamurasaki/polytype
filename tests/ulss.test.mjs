@@ -37,6 +37,19 @@ test("脚注の揃えを .ulss で往復する", () => {
   assert.equal(parseULSS(edited).settings.fna, "inherit");
 });
 
+test("章名の表示とページ番号の揃えを .ulss で往復する", () => {
+  const enabled = generateULSS({ hd: "chapter", pna: "right" });
+  assert.match(enabled, /area-header \{\s+content: "%heading-1"\s+font-size: 8pt\s+vertical-alignment: bottom\s+bottom-spacing: 7mm\s+text-alignment: right/u);
+  assert.equal(parseULSS(enabled).settings.hd, "chapter");
+  assert.equal(parseULSS(enabled).settings.pna, "right");
+  assert.equal(parseULSS(generateULSS({ hd: "none" })).settings.hd, "none");
+  const source = 'area-header :right-page { content: "%heading-1" }';
+  const baseline = parseULSS(source).settings;
+  assert.equal(baseline.hd, "chapter");
+  const edited = generateULSS({ ...baseline, hd: "none" }, { imported: { source, baseline } });
+  assert.equal(parseULSS(edited).settings.hd, "none");
+});
+
 test("読み込んだスタイルは原文を保ち、変更した設定だけを上書きする", () => {
   const original = [
     "// @name 二段組",

@@ -145,6 +145,9 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #pages .spread .page + .page { clip-path: inset(-60px -60px -60px 0); }
 #pages .spread .page + .page::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 1px; background: color-mix(in srgb, var(--flexoki-black) 11%, var(--sheet)); pointer-events: none; }
 #pages .pn { position: absolute; bottom: var(--page-number-bottom, 12mm); inset-inline: var(--paper-left) var(--paper-right); }
+/* ページの上の章名。本文の上端から 7mm 上（上の余白が狭い紙では、その3割） */
+#pages .running-head { display: none; position: absolute; bottom: calc(100% - var(--paper-top) + min(7mm, var(--paper-top) * .3)); inset-inline: var(--paper-left) var(--paper-right); overflow: hidden; font: 8pt/1.4 var(--body-font, serif); white-space: nowrap; text-overflow: ellipsis; }
+#pages[data-running-head] .running-head { display: block; }
 #pages[data-guides] .ta { outline: 1px dashed var(--flexoki-blue-400); }
 #pages[data-guides] .hole {
   position: absolute; width: 6mm; height: 6mm; border-radius: 50%; background: var(--hole);
@@ -461,12 +464,12 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #mobile-finish { margin-top: 6px; border-radius: 0; border-top: 1px solid var(--ui); }
 
 @media screen and (max-width: 767px) {
-  body:has(#workbench:not([hidden])) .optional-header { display: none; }
+  .site-header:has(~ #workbench:not([hidden])) .optional-header { display: none; }
   .site-header { min-height: 56px; gap: 8px; padding-inline: 12px; }
   .wordmark { font-size: 18px; }
   .wordmark::before { width: 24px; height: 24px; margin-inline-end: 6px; }
   .site-footer { flex-wrap: wrap; padding-block: 8px; }
-  body:has(#workbench:not([hidden])) .site-footer { display: none; }
+  #workbench:not([hidden]) ~ .site-footer { display: none; }
   .mobile-notice:not([hidden]) { display: flex; align-items: center; justify-content: space-between; padding-inline: 14px 4px; background: var(--ui); min-height: 52px; }
   .btn, summary, select, input { min-height: 44px; }
   /* 36px to look at, 44px to touch. */
@@ -519,8 +522,8 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 
 @media (prefers-reduced-motion: no-preference) {
   /* 開いたとき：先にパネルが右から入り、少し遅れて用紙が中央から広がる。パネルを隠して出し直したときも同じ動き（作者、2026-12-22：もう少しゆっくり → .3s から .5s） */
-  #workbench:not([hidden]) #side { animation: side-appear .5s cubic-bezier(.2, .7, .2, 1) both; }
-  #workbench:not([hidden]) #pages:has(> .spread) { animation: pages-appear .5s cubic-bezier(.2, .7, .2, 1) .15s backwards; }
+  #workbench:not([hidden]) #side { animation: side-appear .75s cubic-bezier(.2, .7, .2, 1) both; }
+  #workbench:not([hidden]) #pages:has(> .spread) { animation: pages-appear .75s cubic-bezier(.2, .7, .2, 1) .2s backwards; }
   @keyframes side-appear {
     from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }

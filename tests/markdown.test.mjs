@@ -183,6 +183,30 @@ test("記号のエスケープ、HTMLを通さない、brは改行、コメン�
   assert.doesNotMatch(rendered, /行頭|複数行|途中/u);
 });
 
+test("複数段落の脚注と、付属の本だけの字下げなしの続き", () => {
+  const source = "本文[^a]と次の註[^b]。\n\n[^a]: 最初の行。\n手で折った続き。\n\n    二つ目の段落。\n[^b]: 別の註。\n\n後の本文。";
+  const regular = parseMarkdown(source, { mode: "markdown" });
+  const book = parseMarkdown(source, { mode: "markdown", bookChapter: 2 });
+  assert.match(regular.blocks.map(block => block.html).join(""), /手で折った続き。/u);
+  assert.doesNotMatch(book.blocks.map(block => block.html).join(""), /手で折った続き|二つ目の段落/u);
+  assert.match(book.notes.get("2-0-1").html, /最初の行。[\s\S]*手で折った続き。[\s\S]*<p>二つ目の段落。<\/p>/u);
+  assert.equal(book.notes.get("2-0-2").html, "<p>別の註。</p>\n");
+  assert.equal(book.blocks.at(-1).html, "<p>後の本文。</p>\n");
+  const indented = "本文[^a]。\n\n[^a]: 最初の行。\n\n    二つ目の段落。";
+  assert.match(html(indented), /data-footnote/u);
+  assert.equal(parseMarkdown(indented).notes.get("0-1").html, "<p>最初の行。</p>\n<p>二つ目の段落。</p>\n");
+});
+
+test("括弧の TeX 区切りは対があるときだけ組み、コードには適用しない", () => {
+  const source = "本文 \\(a+b\\) と `\\(c+d\\)`。\n\n\\[x=y\\]\n\n閉じていない \\(z";
+  const blocks = parseMarkdown(source, { mode: "markdown" }).blocks;
+  assert.match(blocks[0].html, /class="katex"/u);
+  assert.match(blocks[0].html, /<code>\\\(c\+d\\\)<\/code>/u);
+  assert.match(blocks[1].html, /class="katex-display"/u);
+  assert.doesNotMatch(blocks[2].html, /katex/u);
+  assert.match(blocks[2].html, /\(z/u);
+});
+
 test("表の列揃えとエスケープを守り、列数不一致や表の後の本文を吸い込まない", () => {
   const source = "| 左 | 中 | 右 |\n| :--- | :---: | ---: |\n| \\|\\|普通\\|\\| | `a \\| b` | 終 |\n表の後\n縦棒 | のある本文\n---";
   const { blocks } = parseMarkdown(source);
@@ -269,7 +293,8 @@ test("組版チェック用サンプルとPlurality序章を通常の入口で�
   const check = parseMarkdown(await read("check.md"));
   assert.equal(check.blocks.filter(block => block.type === "table").length, 1);
   assert.equal(check.blocks.filter(block => block.type === "figure").length, 1);
-  assert.equal(check.blocks.filter(block => block.type === "math_block").length, 2);
+  assert.equal(check.blocks.filter(block => block.type === "math_block").length, 3);
+  assert.ok([...check.notes.values()].some(note => /同じ注の二つ目の段落/u.test(note.html)));
   assert.equal(check.notes.size, 2);
   const preface = parseMarkdown(await read("plurality-preface-ja.md"), { mode: "markdown" });
   const body = preface.blocks.filter(block => block.type === "paragraph");

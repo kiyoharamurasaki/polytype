@@ -165,9 +165,11 @@
   text-align: left;
 }
 
-.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; }
+.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; overflow-wrap: break-word; }
 .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
 .markdown-page .tb .paragraph-divider { height: 1lh; }
+.markdown-page .katex { font-size: 1.1em; }
+.markdown-page .katex .cjk_fallback { font-size: .91em; }
 .markdown-page .tb .katex-display { margin: 10pt 0; }
 .markdown-page .tb figure { margin: 12pt 0; text-align: center; }
 .markdown-page .tb figure img {
@@ -202,6 +204,7 @@
 
 .markdown-page .footnote { display: flex; gap: .6em; }
 .markdown-page .footnote > div { min-width: 0; overflow-wrap: anywhere; }
+.markdown-page .footnote > div:has(.katex-display) { flex: 1; }
 .markdown-page .footnote p { margin: 0; }
 .markdown-page .fn p:lang(ja) { text-wrap: wrap; }
 .markdown-page .fn .url { word-break: break-all; }

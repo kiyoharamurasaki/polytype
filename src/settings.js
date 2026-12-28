@@ -79,6 +79,7 @@ export const groups = [
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
   ["pageNumber", [
+    choice("hd", "chapterName", "chapter", { chapter: "showHoleGuides", none: "hideHoleGuides" }),
     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
   ]],
 ];

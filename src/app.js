@@ -12,6 +12,7 @@ import { loadPlurality, parsePlurality } from "./plurality.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
 import { createStyleLibrary } from "./style-library.js";
 import { showPublicLinks } from "./public-links.js";
+import { createWelcome } from "./welcome.js";
 
 const $ = id => document.getElementById(id);
 const mobile = matchMedia("(max-width: 767px)");
@@ -28,7 +29,7 @@ const swatches = {
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
-const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hyph", "em", "quote"]);
+const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote"]);
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
@@ -48,6 +49,7 @@ const state = {
   guides: previous.guides !== false,
   side: previous.side !== false,
   mobileNotice: previous.mobileNotice !== false,
+  welcomePlayed: previous.welcomePlayed === true,
   expandedDetails: Object.fromEntries(groups.filter(([, , extra]) => extra)
     .map(([key]) => [key, previous.expandedDetails?.[key] === true])),
 };
@@ -76,6 +78,13 @@ const t = key => translate(state.language, key);
 const q = () => quantities[state.language];
 const bookOptions = ["cover", "toc"];
 const showHeader = mountHeaderPreferences($("header-preferences"), { changeTheme, changeLanguage });
+const welcome = createWelcome($("welcome"), {
+  firstVisit: !state.welcomePlayed,
+  markVisited() {
+    state.welcomePlayed = true;
+    remember();
+  },
+});
 const workbench = createWorkbench({
   root: $("pages"), view: $("view"), wrap: $("preview-wrap"), toc: $("toc"),
   pageButtons: $("page-buttons"), previous: $("previous-page"), next: $("next-page"),
@@ -134,6 +143,7 @@ function withCover(label, frontCount) {
 
 function translateUI() {
   showHeader(state.language, state.theme);
+  welcome.localize(state.language);
   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
   document.querySelectorAll("[data-label]").forEach(e => {
@@ -154,8 +164,9 @@ function visibleScreen() {
   const opening = pendingOpen !== undefined;
   $("workbench").hidden = !(active || opening);
   $("welcome").hidden = active || opening || !$("finished").hidden;
+  welcome.setVisible(!$("welcome").hidden && !state.manuscript);
   document.querySelectorAll("[data-workspace]").forEach(e => { e.hidden = !active; });
-  $("mobile-notice").hidden = !state.mobileNotice || !$("finished").hidden;
+  $("mobile-notice").hidden = !active || !state.mobileNotice || !$("finished").hidden;
   $("side").hidden = !mobile.matches && !state.side;
   $("view-source").hidden = !mobile.matches;
   $("panel-toggle").setAttribute("aria-expanded", String(state.side));

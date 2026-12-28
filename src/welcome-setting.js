@@ -1,10 +1,13 @@
 // 原稿（.md）が、同じ紙の上で組版されていく動き。1回だけ動いて、最後は絵（page-*.png）だけになる。
 // 絵の1行ごとに切り抜きを作り、原稿の同じ行と重ねたまま、原稿の場所から紙面の場所へ動かす。
-import { pages } from "./setting-data.js";
+import { pages } from "./welcome-setting-data.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const HOLD = 1100, GLIDE = 650, MOVE = 760, STEP = 38;  // 原稿のまま見せる・紙が右へ寄る・1行が動く・次の行までの間（ミリ秒）
 const ease = "cubic-bezier(.45, .05, .2, 1)";
 let stop = () => {};
+
+export function stopSetting() { stop(); }
+reduced.addEventListener("change", event => { if (event.matches) stopSetting(); });
 
 export async function playSetting(figure, language) {
   stop();
@@ -72,7 +75,7 @@ export async function playSetting(figure, language) {
   });
   const size = parseFloat(getComputedStyle(source).fontSize);
   const run = (el, frames, delay, duration, easing = ease) => animations.push(el.animate(frames, { delay, duration, easing, fill: "both" }));
-  const begin = HOLD + GLIDE * .55;
+  const begin = HOLD + GLIDE + 150;  // スタイル（.ulss）が手前に置かれてから、字が組まれ始める
 
   lines.forEach((line, i) => {
     const [edge, top, right, bottom] = ink[i];
@@ -100,6 +103,6 @@ export async function playSetting(figure, language) {
   run(sheet, [{ transform: "translateX(-23.5%)" }, { transform: "none" }], HOLD, GLIDE);  // 図の真ん中 → 右
   const [md, ulss] = [".md", ".ulss"].map(name => figure.querySelector(".welcome-file" + name));
   run(ulss, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], HOLD, GLIDE);
-  run(md, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], HOLD, GLIDE);
+  run(md, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: .7, transform: "none" }], HOLD, GLIDE);
   Promise.all(animations.map(animation => animation.finished)).then(end, () => {});
 }

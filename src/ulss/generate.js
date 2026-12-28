@@ -7,6 +7,9 @@ const block = (selector, properties) => selector + " {\n" +
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
 const generator = "Polytype 0.1";
 const metadataSettings = ["paper", "unit", "binding", "weight"];
+const chapterHeader = s => s.hd === "chapter" ? {
+  content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
+} : { content: "none" };
 
 function importedULSS(s, { source, baseline }, name, author) {
   const changed = key => s[key] !== baseline[key];
@@ -33,6 +36,14 @@ function importedULSS(s, { source, baseline }, name, author) {
     const [width, height] = paperSizes[s.paper];
     set("document-settings", "page-width", width + "mm");
     set("document-settings", "page-height", height + "mm");
+  }
+  if (changed("hd") || (changed("pna") && s.hd === "chapter")) {
+    const header = changed("hd") ? chapterHeader(s) : { "text-alignment": s.pna };
+    const pageRules = new Set([...source.matchAll(/^[ \t]*area-header[ \t]*:[ \t]*((?:first|left|right)-page)\s*\{/gmu)]
+      .map(([, side]) => "area-header :" + side));
+    for (const selector of ["area-header", ...pageRules]) {
+      for (const [property, value] of Object.entries(header)) set(selector, property, value);
+    }
   }
   if (changed("em") || changed("ec")) {
     const emphasis = rules.get("inline-emphasis") ?? {};
@@ -94,7 +105,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
       ...(level <= 3 && { "margin-bottom": (level === 1 ? s.h1b : s["h" + level]) + "pt" }),
       "font-weight": "bold", ...(level === 1 && { "text-alignment": s.h1a }),
     })),
-    block("area-header", { content: "none" }),
+    block("area-header", chapterHeader(s)),
     block("area-footer", { content: "page-number", "bottom-spacing": s.pnb + "mm", "text-alignment": s.pna }),
     block("area-footnotes", {
       "font-size": s.fn + "pt", "line-height": s.fnlh + "pt", "top-spacing": s.fnt + "mm",

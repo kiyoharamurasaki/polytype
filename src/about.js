@@ -8,7 +8,7 @@ import { showPublicLinks, supportContact } from "./public-links.js";
 
 const parser = new MarkdownIt({ html: false }).use(deflist);
 const article = document.querySelector("[data-info-page]");
-const kind = article.dataset.infoPage === "legal" ? "legal" : "about";
+const kind = article.dataset.infoPage;
 const session = loadSession();
 let language = Object.hasOwn(languages, session.language) ? session.language : "ja";
 let theme = session.theme === "light" ? "light" : "dark";
@@ -80,6 +80,7 @@ async function show() {
   showHeader(language, theme);
   document.getElementById("about-footer-privacy").textContent = translate(language, "privacy");
   document.querySelector('[data-public-link="repository"]').textContent = translate(language, "repositoryLink");
+  for (const label of document.querySelectorAll("[data-text]")) label.textContent = translate(language, label.dataset.text);
   article.setAttribute("aria-busy", "true");
   try {
     const response = await fetch(new URL("../docs/site/" + kind + "." + language + ".md", import.meta.url));
@@ -89,6 +90,7 @@ async function show() {
     article.innerHTML = parser.render(text);
     const coffee = kind === "about" ? decorateAbout() : null;
     if (kind === "legal") decorateLegal();
+    if (kind === "changelog") document.title = translate(language, "changelog") + " · Polytype";
     showPublicLinks();
     if (coffee && !coffee.hasAttribute("href")) replaceWithText(coffee, "coffee-word");
   } catch {

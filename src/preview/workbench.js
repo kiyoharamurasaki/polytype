@@ -7,7 +7,7 @@ import { createZoom } from "./zoom.js";
 import { bindPaperNavigation } from "./pan.js";
 import { headingColors, headingLevels, paperSizes } from "../settings.js";
 
-const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "pna", "pnb"]);
+const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "pna", "pnb"]);
 
 function typography(root, settings) {
   const s = settings;
@@ -32,13 +32,27 @@ function typography(root, settings) {
     "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-gap": s.ds + "pt",
     "note-rule-start": s.dp === "right" ? "auto" : "0", "page-number-bottom": s.pnb + "mm",
   };
+  root.toggleAttribute("data-running-head", s.hd === "chapter" && s.paper !== "Kindle");
   for (const [name, value] of Object.entries(values)) {
     const property = "--" + name;
     if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
   }
 }
 
-function addPageFurniture(page, pageNumber, settings) {
+/** The chapter name above each page. The page where the chapter starts already shows it as its heading. */
+function runningHeads(pages) {
+  let chapter = "";
+  return pages.map(page => {
+    const heading = page.querySelector(".tb > h1");
+    if (!heading) return chapter;
+    const copy = heading.cloneNode(true);
+    copy.querySelectorAll("rt, [data-footnote], .katex-html, annotation").forEach(element => element.remove());
+    chapter = copy.textContent.replace(/\u2060/gu, "").replace(/\s+/gu, " ").trim();
+    return "";
+  });
+}
+
+function addPageFurniture(page, pageNumber, settings, chapter) {
   page.dataset.pageNumber = pageNumber;
   if (settings.paper !== "Kindle") {
     const number = document.createElement("div");
@@ -46,6 +60,14 @@ function addPageFurniture(page, pageNumber, settings) {
     number.style.textAlign = settings.pna;
     number.textContent = pageNumber;
     page.append(number);
+  }
+  if (chapter && settings.paper !== "Kindle") {
+    const head = document.createElement("div");
+    head.className = "running-head";
+    head.setAttribute("aria-hidden", "true");
+    head.style.textAlign = settings.pna;
+    head.textContent = chapter;
+    page.append(head);
   }
   const edge = settings.ts === "yes" && pageNumber % 2 === 0 ? "right" : "left";
   addBindingGuides(page, edge, settings);
@@ -318,7 +340,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
         typography(root, newSettings);
         if (newSettings.pna !== layout.settings.pna) {
-          for (const number of root.querySelectorAll(".pn")) number.style.textAlign = newSettings.pna;
+          for (const number of root.querySelectorAll(".pn, .running-head")) number.style.textAlign = newSettings.pna;
         }
         layout.settings = newSettings;
         return;
@@ -344,7 +366,8 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           const showCover = Boolean(front) && !frontSheets.length;
           frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
           frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
-          pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings));
+          const heads = runningHeads(pages);
+          pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings, heads[index]));
           arrange(showCover, previousSheet, readingPosition);
           if (frontSheets.length) fitCoverText(frontSheets[0]);
           layout = { images, language, coverKey, contentsTitle, settings: newSettings };

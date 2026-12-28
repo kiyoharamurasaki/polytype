@@ -42,8 +42,8 @@ export function parseULSS(source, current) {
     return value?.startsWith("$") ? undefined : value;
   }
   const blocks = new Map();
-  for (const [, selector, body] of cleaned.matchAll(/^[ \t]*([\w-]+(?:[ \t]+(?:\+[ \t]*)?[\w-]+)*)(?:[ \t]*:[ \t]*@[\w-]+)?[ \t]*\{([^{}]*)\}/gmu)) {
-    const key = selector.replace(/\s+/gu, " ");
+  for (const [, selector, body] of cleaned.matchAll(/^[ \t]*([\w-]+(?:[ \t]+(?:\+[ \t]*)?[\w-]+)*(?:[ \t]*:[ \t]*(?:first|left|right)-page)?)(?:[ \t]*:[ \t]*@[\w-]+)?[ \t]*\{([^{}]*)\}/gmu)) {
+    const key = selector.replace(/\s+/gu, " ").replace(/ *: */u, ":");
     const properties = blocks.get(key) ?? new Map();
     for (const [, name, value] of body.matchAll(/(?:^|[;\r\n])\s*([\w-]+)\s*:\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^;\r\n]+)/gu)) {
       properties.set(name, value.trim());
@@ -78,6 +78,13 @@ export function parseULSS(source, current) {
     set("h" + level, numeric(raw(selector, "font-size"), "pt", settings.size));
     set("h" + level + "t", numeric(raw(selector, "margin-top"), "pt", settings.size));
     set("hc" + level, raw(selector, "font-color") ?? raw("heading-all", "font-color"));
+  }
+  const headerContent = ["area-header", "area-header:first-page", "area-header:left-page", "area-header:right-page"]
+    .map(selector => raw(selector, "content")).filter(Boolean);
+  if (headerContent.length) {
+    const chapter = headerContent.some(value => /%heading-1\b/u.test(value) ||
+      (value === "heading" && raw("document-settings", "section-break") === "heading-1"));
+    set("hd", chapter ? "chapter" : "none");
   }
   const emphasis = raw("inline-emphasis", "font-weight") === "bold" ? "bold" : raw("inline-emphasis", "font-slant");
   set("em", emphasis);

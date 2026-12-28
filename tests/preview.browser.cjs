@@ -45,7 +45,7 @@ function pageServer({ localEditions = false } = {}) {
     }
     const contentType = contentTypes[path.extname(pathname)];
     if (!contentType || (!localEditions && pathname.startsWith("/library/plurality/")) ||
-        (!["/index.html", "/about.html", "/legal.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
+        (!["/index.html", "/about.html", "/legal.html", "/changelog.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
       response.writeHead(404).end();
       return;
     }
@@ -299,11 +299,17 @@ test("貼り付けた原稿は再開でき、組版チェックの見本は自�
   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
   assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
   const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
-  for (const language of ["English", "Deutsch", "日本語"]) {
+  for (const [language, code, alt] of [
+    ["English", "en", "Example of a finished page"], ["Deutsch", "de", "Beispiel einer fertigen Seite"],
+    ["日本語", "ja", "組み上がったページの例"],
+  ]) {
     await page.locator("#language").click();
     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
     assert.equal(await tagline.textContent(), "Markdown + .ulss → print");
-    assert.equal(await page.locator(".welcome-tagline + .welcome-features > li").count(), 2);
+    assert.equal(await page.locator(".welcome-about ol > li").count(), 3);
+    const picture = page.locator(".welcome-picture img");
+    assert.match(await picture.getAttribute("src"), new RegExp("/page-" + code + "\\.png$"));
+    assert.equal(await picture.getAttribute("alt"), alt);
   }
   await page.locator("#welcome-paste").click();
   assert.equal(await page.locator("#paste-dialog").isVisible(), true);
@@ -313,15 +319,24 @@ test("貼り付けた原稿は再開でき、組版チェックの見本は自�
   await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
   await page.reload();
   await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
-  for (const [language, heading] of [
-    ["ja", "組版チェック用サンプル"], ["de", "Satz-Prüfmuster"], ["en", "Typesetting check sample"],
+  for (const [language, menuLabel, heading, noteParagraph] of [
+    ["ja", "日本語", "組版チェック用サンプル", "これは同じ注の二つ目の段落です。"],
+    ["de", "Deutsch", "Muster zur Satzprüfung", "Dies ist der zweite Absatz derselben Anmerkung."],
+    ["en", "English", "Typesetting check sample", "This is the second paragraph of the same note."],
   ]) {
+    await page.locator("#language").click();
+    await page.getByRole("menuitemradio", { name: menuLabel, exact: true }).click();
     await page.locator("#document-name").click();
     assert.equal(await page.locator("#srcpane #reopen").isVisible(), true);
     await page.locator(`#srcpane [data-check-sample="${language}"]`).click();
     await page.locator("#pages").getByRole("heading", { name: heading, exact: true }).waitFor();
     assert.equal(await page.locator("#pages").getAttribute("lang"), language);
     assert.equal(await page.locator("#srcpane").isVisible(), false);
+    const suffix = language === "ja" ? "" : "." + language;
+    assert.equal(await page.locator(`#pages img[src$="/samples/figure-1${suffix}.svg"]`).count(), 1);
+    const notes = (await page.locator("#pages .fn").allTextContents()).join("");
+    assert.ok(notes.includes(noteParagraph), notes);
+    assert.equal(await page.locator("#pages .tb").getByText(noteParagraph, { exact: true }).count(), 0);
   }
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await page.locator("#welcome").isVisible(), true);
@@ -372,6 +387,106 @@ test("Plurality は自動で開かず、自分の原稿とスタイルは再開�
     assert.equal(await page.locator("#setting-mt").inputValue(), "32");
     await page.close();
   }
+});
+
+test("ウェルカムの動きは初回だけで、原稿を開いたら止まる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.locator(".welcome-picture.is-setting").waitFor();
+  assert.equal(await page.locator("#mobile-notice").isVisible(), false);
+  await page.locator("#language").click();
+  await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
+  await page.locator('.setting-source[lang="en"]').waitFor();
+  await page.locator("#file-input").setInputFiles({
+    name: "Page.md", mimeType: "text/markdown", buffer: Buffer.from("# Page\n\nA sample paragraph."),
+  });
+  await page.locator("#pages .tb h1").waitFor();
+  assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
+  assert.equal(await page.locator("#mobile-notice").isVisible(), true);
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("polytype.session.v1"));
+    delete state.manuscript;
+    localStorage.setItem("polytype.session.v1", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator(".welcome-paper").waitFor();
+  assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
+  assert.equal(await page.locator("#mobile-notice").isVisible(), false);
+});
+
+test("章名は章の続きの紙に出て、表示と揃えを改ページせず変えられる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const paragraph = "この段落を何度か続けて配置し、章の途中の紙まで組版します。".repeat(16);
+  const source = ["章より前の本文。", "# <ruby>光<rt>ひかり</rt></ruby>の章[^name]",
+    ...Array(4).fill(paragraph), "# 次の章", "次の章の本文。", "[^name]: 章題の注。"].join("\n\n");
+  await page.locator("#file-input").setInputFiles({ name: "光.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  const sheets = page.locator("#pages .page");
+  const heads = page.locator("#pages .running-head");
+  await heads.first().waitFor({ state: "attached" });
+  assert.ok(await heads.count() > 0);
+  assert.ok((await heads.allTextContents()).every(name => name === "光の章"));
+  assert.equal(await sheets.first().locator(".running-head").count(), 0);
+  assert.equal(await sheets.filter({ has: page.locator(".tb > h1") }).locator(".running-head").count(), 0);
+  assert.equal(await heads.first().getAttribute("aria-hidden"), "true");
+  await page.evaluate(() => { window.originalHead = document.querySelector(".running-head"); });
+  await chooseSetting(page, "pna", "right");
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await heads.first().evaluate(head => getComputedStyle(head).textAlign), "right");
+  await chooseSetting(page, "hd", "none");
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await heads.first().evaluate(head => getComputedStyle(head).display), "none");
+  await chooseSetting(page, "hd", "chapter");
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await heads.first().isVisible(), true);
+  assert.equal(await heads.first().evaluate(head => head === window.originalHead), true);
+  await page.emulateMedia({ media: "screen" });
+  await page.locator("#setting-paper").selectOption("Kindle");
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await heads.count(), 0);
+});
+
+test("横に長い独立した数式は式番号と一緒に版面に収まる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const layout = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const expression = "x_1+x_2+".repeat(16) + "x_{33}";
+    const source = "短い式 $a+b$。[^note]\n\n$$" + expression + "\\tag{1}$$\n\n[^note]: 補足。\n\n    $$" + expression + "\\tag{2}$$";
+    const root = document.getElementById("pages");
+    await paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }), {
+      width: 95, height: 80, margins: [6, 6, 5, 5],
+    });
+    return [...root.querySelectorAll(".katex-display")].map(formula => {
+      const frame = formula.getBoundingClientRect();
+      const html = formula.querySelector(".katex-html");
+      const bases = [...html.querySelectorAll(":scope > .katex-base")].map(base => base.getBoundingClientRect());
+      const tag = html.querySelector(".katex-tag").getBoundingClientRect();
+      return {
+        scale: Number.parseFloat(formula.style.fontSize),
+        fits: bases.every(base => base.left >= frame.left - 1 && base.right < tag.left) && tag.right <= frame.right + 1,
+      };
+    });
+  });
+  assert.equal(layout.length, 2);
+  assert.ok(layout.every(item => item.scale > 0 && item.scale < 100 && item.fits), JSON.stringify(layout));
 });
 
 test("選んだページの原文をツールバーから読み、用紙を移動できる", async t => {
@@ -881,7 +996,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "注と区切り線", "ページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "注と区切り線", "章名とページ番号"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
   assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
@@ -1434,7 +1549,7 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
   const sample = await readFile(path.join(root, "samples/check.md"), "utf8");
   const check = await render(sample);
   assert.ok(check.every(page => !page.overflow));
-  assert.equal(await page.locator(".tb .katex-display").count(), 2);
+  assert.equal(await page.locator(".tb .katex-display").count(), 3);
   assert.equal(await page.locator(".tb figure img").count(), 1);
   const plurality = await readFile(path.join(root, "samples/plurality-preface-ja.md"), "utf8");
   const preface = await render(plurality, "markdown");
@@ -1471,7 +1586,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.goto(origin + "/index.html");
   await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
   const previewLabel = await page.locator("#welcome .preview-label").isVisible();
-  assert.equal(await page.locator("#welcome h1").innerText(), previewLabel ? "Polytype.Preview" : "Polytype.");
+  assert.equal(await page.locator("#welcome h1").innerText(), previewLabel ? "Welcome to\nPolytype.Preview" : "Welcome to\nPolytype.");
   const browserNote = page.locator(".wordmark + .browser-note");
   assert.equal(await browserNote.isVisible(), previewLabel);
   await page.setViewportSize({ width: 1279, height: 920 });

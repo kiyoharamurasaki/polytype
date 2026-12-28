@@ -1,0 +1,131 @@
+--- a/src/app.js
++++ b/src/app.js
+@@ -28,7 +28,7 @@
+ };
+ const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
+ const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
+-const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hyph", "em", "quote"]);
++const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote"]);
+ const previous = loadSession();
+ const savedManuscript = previous.manuscript;
+ const state = {
+--- a/src/preview/workbench.js
++++ b/src/preview/workbench.js
+@@ -7,7 +7,7 @@
+ import { bindPaperNavigation } from "./pan.js";
+ import { headingColors, headingLevels, paperSizes } from "../settings.js";
+ 
+-const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "pna", "pnb"]);
++const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "pna", "pnb"]);
+ 
+ function typography(root, settings) {
+   const s = settings;
+@@ -32,13 +32,27 @@
+     "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-gap": s.ds + "pt",
+     "note-rule-start": s.dp === "right" ? "auto" : "0", "page-number-bottom": s.pnb + "mm",
+   };
++  root.toggleAttribute("data-running-head", s.hd === "chapter" && s.paper !== "Kindle");
+   for (const [name, value] of Object.entries(values)) {
+     const property = "--" + name;
+     if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
+   }
+ }
+ 
+-function addPageFurniture(page, pageNumber, settings) {
++/** The chapter name above each page. The page where the chapter starts already shows it as its heading. */
++function runningHeads(pages) {
++  let chapter = "";
++  return pages.map(page => {
++    const heading = page.querySelector(".tb > h1");
++    if (!heading) return chapter;
++    const copy = heading.cloneNode(true);
++    copy.querySelectorAll("rt, [data-footnote], .katex-html, annotation").forEach(element => element.remove());
++    chapter = copy.textContent.replace(/\s+/gu, " ").trim();
++    return "";
++  });
++}
++
++function addPageFurniture(page, pageNumber, settings, chapter) {
+   page.dataset.pageNumber = pageNumber;
+   if (settings.paper !== "Kindle") {
+     const number = document.createElement("div");
+@@ -47,6 +61,14 @@
+     number.textContent = pageNumber;
+     page.append(number);
+   }
++  if (chapter) {
++    const head = document.createElement("div");
++    head.className = "running-head";
++    head.setAttribute("aria-hidden", "true");
++    head.style.textAlign = settings.pna;
++    head.textContent = chapter;
++    page.append(head);
++  }
+   const edge = settings.ts === "yes" && pageNumber % 2 === 0 ? "right" : "left";
+   addBindingGuides(page, edge, settings);
+ }
+@@ -318,7 +340,7 @@
+           Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
+         typography(root, newSettings);
+         if (newSettings.pna !== layout.settings.pna) {
+-          for (const number of root.querySelectorAll(".pn")) number.style.textAlign = newSettings.pna;
++          for (const number of root.querySelectorAll(".pn, .running-head")) number.style.textAlign = newSettings.pna;
+         }
+         layout.settings = newSettings;
+         return;
+@@ -344,7 +366,8 @@
+           const showCover = Boolean(front) && !frontSheets.length;
+           frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
+           frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
+-          pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings));
++          const heads = runningHeads(pages);
++          pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings, heads[index]));
+           arrange(showCover, previousSheet, readingPosition);
+           if (frontSheets.length) fitCoverText(frontSheets[0]);
+           layout = { images, language, coverKey, contentsTitle, settings: newSettings };
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -79,6 +79,7 @@
+     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
+   ]],
+   ["pageNumber", [
++    choice("hd", "chapterName", "chapter", { chapter: "showHoleGuides", none: "hideHoleGuides" }),
+     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
+   ]],
+ ];
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -142,7 +142,8 @@
+   ruleAlign: ["線の位置", "Separator position", "Linienposition"],
+   colors: ["色", "Color", "Farbe"],
+   linksCode: ["リンクとコード", "Links and code", "Links und Code"],
+-  pageNumber: ["ページ番号", "Page number", "Seitenzahl"],
++  pageNumber: ["章名とページ番号", "Chapter name, page number", "Kapitelname, Seitenzahl"],
++  chapterName: ["ページ上の章名", "Chapter name on top", "Kapitelname oben"],
+   fromBottom: ["下端から", "From bottom", "Ab Unterkante"],
+   bookbinding: ["製本", "Binding", "Bindung"],
+   binding: ["パンチ穴の目印", "Punch hole guides", "Lochmarken"],
+--- a/src/ulss/generate.js
++++ b/src/ulss/generate.js
+@@ -94,7 +94,9 @@
+       ...(level <= 3 && { "margin-bottom": (level === 1 ? s.h1b : s["h" + level]) + "pt" }),
+       "font-weight": "bold", ...(level === 1 && { "text-alignment": s.h1a }),
+     })),
+-    block("area-header", { content: "none" }),
++    block("area-header", s.hd === "chapter" ? {
++      content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
++    } : { content: "none" }),
+     block("area-footer", { content: "page-number", "bottom-spacing": s.pnb + "mm", "text-alignment": s.pna }),
+     block("area-footnotes", {
+       "font-size": s.fn + "pt", "line-height": s.fnlh + "pt", "top-spacing": s.fnt + "mm",
+--- a/src/ulss/parse.js
++++ b/src/ulss/parse.js
+@@ -79,6 +79,8 @@
+     set("h" + level + "t", numeric(raw(selector, "margin-top"), "pt", settings.size));
+     set("hc" + level, raw(selector, "font-color") ?? raw("heading-all", "font-color"));
+   }
++  const header = raw("area-header", "content");
++  if (header) set("hd", header.includes("%heading-1") || header === "heading" ? "chapter" : "none");
+   const emphasis = raw("inline-emphasis", "font-weight") === "bold" ? "bold" : raw("inline-emphasis", "font-slant");
+   set("em", emphasis);
+   if (blocks.has("block-quote") && !raw("block-quote", "text-alignment")) set("qa", "inherit");

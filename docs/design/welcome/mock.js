@@ -1,5 +1,5 @@
 // 見本用。文はここ、言語は ?lang=en、明るい表示は ?theme=light でも開ける
-import { playSetting } from "./setting.js";
+import { playSetting } from "../../../src/welcome-setting.js";
 import { mountHeaderPreferences } from "../../../src/header-preferences.js";
 const words = {
   ja: {
@@ -60,7 +60,7 @@ function show() {
     row.append(...(parts.length === 1 ? parts : parts.map(part => { const s = document.createElement("span"); s.textContent = part; return s; })));
     return row;
   }));
-  document.querySelector(".welcome-paper").src = "./page-" + language + ".png";
+  document.querySelector(".welcome-paper").src = "../../../src/images/page-" + language + ".png";
   const md = document.getElementById("md");
   md.replaceChildren(...words[language].md.split(/(^[#>]|\[\^\w+\])/m).map(part => {
     if (!/^([#>]|\[\^\w+\])$/.test(part)) return part;

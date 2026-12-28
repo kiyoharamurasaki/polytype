@@ -21,7 +21,16 @@ function noteDefinitions(md) {
   md.inline.ruler.disable("footnote_inline");
   wrapBlockRule(md, "footnote_def", definition => (state, start, end, silent) => {
     const first = state.tokens.length;
-    const matched = definition(state, start, Math.min(end, start + 1), silent);
+    let last = Math.min(end, start + 1);
+    // The bundled book also has manually wrapped notes with unindented continuations.
+    let wrapped = Boolean(state.env.bookChapter);
+    for (let line = last; line < end; line++) {
+      if (state.isEmpty(line)) { wrapped = false; continue; }
+      const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+      if (state.sCount[line] - state.blkIndent < 4 && (!wrapped || /^\[\^[^\]]+\]:/u.test(text))) break;
+      last = line + 1;
+    }
+    const matched = definition(state, start, last, silent);
     if (matched && !silent) {
       const definition = state.tokens[first];
       definition.map = [start, state.line];
@@ -73,11 +82,12 @@ function createParser(ulysses) {
   md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });
   md.use(emoji, { enabled: emojiNames, shortcuts: {} });
   md.use(tex, {
+    delimiters: "all",
     render: (code, displayMode) => katex.renderToString(code, {
       displayMode, throwOnError: false, trust: false, maxExpand: 1000, maxSize: 20,
     }),
   });
-  for (const [rule, type] of [["backticks", "code_inline"], ["math_inline_dollar", "math_inline"]]) {
+  for (const [rule, type] of [["backticks", "code_inline"], ["math_inline_dollar", "math_inline"], ["math_inline_bracket", "math_inline"]]) {
     wrapRule(md.inline.ruler, rule, parse => (state, silent) => {
       const start = state.pos;
       const before = state.tokens.length;

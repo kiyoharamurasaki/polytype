@@ -101,7 +101,11 @@ heading-6 {
 }
 
 area-header {
-  content: none
+  content: "%heading-1"
+  font-size: 8pt
+  vertical-alignment: bottom
+  bottom-spacing: 7mm
+  text-alignment: center
 }
 
 area-footer {

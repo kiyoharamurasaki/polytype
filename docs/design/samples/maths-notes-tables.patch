@@ -1,0 +1,68 @@
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -21,7 +21,17 @@
+   md.inline.ruler.disable("footnote_inline");
+   wrapBlockRule(md, "footnote_def", definition => (state, start, end, silent) => {
+     const first = state.tokens.length;
+-    const matched = definition(state, start, Math.min(end, start + 1), silent);
++    // One line is one note, as in Ulysses. Lines indented by four or more spaces after it continue the same note.
++    // The bundled book wraps some notes by hand: there, a note runs on until an empty line or the next note.
++    let wrapped = Boolean(state.env.bookChapter);
++    let last = Math.min(end, start + 1);
++    for (let line = last; line < end; line++) {
++      if (state.isEmpty(line)) { wrapped = false; continue; }
++      const nextNote = state.src.startsWith("[^", state.bMarks[line] + state.tShift[line]);
++      if (state.sCount[line] - state.blkIndent < 4 && (!wrapped || nextNote)) break;
++      last = line + 1;
++    }
++    const matched = definition(state, start, last, silent);
+     if (matched && !silent) {
+       const definition = state.tokens[first];
+       definition.map = [start, state.line];
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -423,6 +423,18 @@
+   return pages;
+ }
+ 
++/** Paper cannot scroll: shrink a displayed formula that is wider than its column. */
++function fitFormula(formula) {
++  const root = formula.querySelector(".katex-html");
++  if (!root) return;
++  const width = element => element.getBoundingClientRect().width;
++  const tag = root.querySelector(":scope > .katex-tag");
++  const bases = [...root.children].filter(element => element !== tag);
++  const needed = bases.reduce((sum, element) => sum + width(element), 0) + (tag ? 2 * (width(tag) + 8) : 0);
++  const available = width(formula);
++  if (needed > available) formula.style.fontSize = `${Math.floor(available / needed * 990) / 10}%`;
++}
++
+ function revokeURLs(urls = []) {
+   for (const url of urls) URL.revokeObjectURL(url);
+ }
+@@ -497,8 +509,10 @@
+     await Promise.all(figures.map(figure => loadFigure(figure, images, urls, manuscript.bundledImages)));
+     if (renders.get(container) !== request) return null;
+     container.append(staging);
++    staging.getBoundingClientRect(); // Start loading the maths fonts before waiting for them.
+     await doc.fonts.ready;
+     if (renders.get(container) !== request) return null;
++    for (const formula of measurement.body.querySelectorAll(".katex-display")) fitFormula(formula);
+     measurement.page.remove();
+ 
+     const isCurrent = () => renders.get(container) === request;
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -165,9 +165,11 @@
+   text-align: left;
+ }
+ 
+-.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; }
++.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; overflow-wrap: break-word; }
+ .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
+ .markdown-page .tb .paragraph-divider { height: 1lh; }
++.markdown-page .katex { font-size: 1.1em; }
++.markdown-page .katex .cjk_fallback { font-size: .91em; }
+ .markdown-page .tb .katex-display { margin: 10pt 0; }
+ .markdown-page .tb figure { margin: 12pt 0; text-align: center; }
+ .markdown-page .tb figure img {

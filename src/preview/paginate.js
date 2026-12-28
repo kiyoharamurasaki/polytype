@@ -2,13 +2,17 @@ import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
 import { protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
 
-const sampleFigure = new URL("../../samples/figure-1.svg", import.meta.url);
+const sampleFigures = {
+  ja: new URL("../../samples/figure-1.svg", import.meta.url),
+  en: new URL("../../samples/figure-1.en.svg", import.meta.url),
+  de: new URL("../../samples/figure-1.de.svg", import.meta.url),
+};
 const externalImagePath = /^[a-z][a-z0-9+.-]*:|^\/\//iu;
 const renders = new WeakMap();
 const imageURLs = new WeakMap();
 
-function findImage(path, images) {
-  if (path === "sample:figure-1") return sampleFigure.href;
+function findImage(path, images, language) {
+  if (path === "sample:figure-1") return (sampleFigures[language] ?? sampleFigures.ja).href;
   if (externalImagePath.test(path)) return null;
   try {
     const relative = decodeURIComponent(path).replace(/^\.\//u, "");
@@ -19,9 +23,9 @@ function findImage(path, images) {
   }
 }
 
-async function loadFigure(figure, images, urls, bundledImages) {
+async function loadFigure(figure, images, urls, bundledImages, language) {
   const { imagePath, imageAlt, imageTitle } = figure.dataset;
-  const source = bundledImages?.get(imagePath) ?? findImage(imagePath, images);
+  const source = bundledImages?.get(imagePath) ?? findImage(imagePath, images, language);
   const doc = figure.ownerDocument;
   if (source) {
     const image = doc.createElement("img");
@@ -145,6 +149,7 @@ function drawNotes(page, createNote, fitLongNote) {
   if (page.carried) content.unshift(page.carried.cloneNode(true));
   page.notes.replaceChildren(...content);
   page.notes.style.removeProperty("zoom");
+  for (const formula of page.notes.querySelectorAll(".katex-display")) fitFormula(formula);
   const last = content.at(-1);
   if (!last || fitsPage(page)) return;
   const longEnough = last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
@@ -423,6 +428,18 @@ async function fillPages(root, content, notes, options, isCurrent) {
   return pages;
 }
 
+/** Paper cannot scroll: shrink a displayed formula that is wider than its column. */
+function fitFormula(formula) {
+  const root = formula.querySelector(".katex-html");
+  if (!root) return;
+  const width = element => element.getBoundingClientRect().width;
+  const tag = root.querySelector(":scope > .tag, :scope > .katex-tag");
+  const bases = [...root.children].filter(element => element !== tag);
+  const needed = bases.reduce((sum, element) => sum + width(element), 0) + (tag ? 2 * (width(tag) + 8) : 0);
+  const available = width(formula);
+  if (needed > available) formula.style.fontSize = `${Math.floor(available / needed * 990) / 10}%`;
+}
+
 function revokeURLs(urls = []) {
   for (const url of urls) URL.revokeObjectURL(url);
 }
@@ -454,7 +471,8 @@ export async function paginateMarkdown(container, manuscript, {
   const staging = doc.createElement("div");
   staging.className = "markdown-measuring";
   prepare?.(staging);
-  const japanese = /^ja(?:-|$)/iu.test(staging.lang || container.closest("[lang]")?.lang || "");
+  const language = (staging.lang || container.closest("[lang]")?.lang || "").toLowerCase().split("-")[0];
+  const japanese = language === "ja";
   const createNote = createNoteTemplates(doc, manuscript.notes, japanese);
   const options = { width, height, margins, twoSided, japanese,
     fitLongNote: Boolean(manuscript.bundledImages), floatFigures: Boolean(manuscript.bundledImages),
@@ -494,11 +512,16 @@ export async function paginateMarkdown(container, manuscript, {
   try {
     const figures = [...measurement.body.querySelectorAll("figure[data-image-path]")];
     // Keep remote URLs in manuscript data inert, and finish decoding before measurement.
-    await Promise.all(figures.map(figure => loadFigure(figure, images, urls, manuscript.bundledImages)));
+    await Promise.all(figures.map(figure => loadFigure(figure, images, urls, manuscript.bundledImages, language)));
     if (renders.get(container) !== request) return null;
     container.append(staging);
+    for (const [key, definition] of manuscript.notes) {
+      if (definition.html.includes('class="katex')) measurement.notes.append(createNote(key));
+    }
+    staging.getBoundingClientRect(); // Start loading the maths fonts before waiting for them.
     await doc.fonts.ready;
     if (renders.get(container) !== request) return null;
+    for (const formula of measurement.body.querySelectorAll(".katex-display")) fitFormula(formula);
     measurement.page.remove();
 
     const isCurrent = () => renders.get(container) === request;

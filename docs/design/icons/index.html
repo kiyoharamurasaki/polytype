@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<meta charset="utf-8"><title>右のパネルのアイコンの見本</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css"><link rel="stylesheet" href="../../../src/styles/app.css">
+<style>
+body { display: flex; flex-direction: row; gap: 48px; padding: 32px; background: var(--bg); overflow: auto; }
+section { width: 300px; }
+h2 { font-size: 13px; margin: 0 0 8px; }
+h2 + .row { margin-top: 4px; }
+section > h2:not(:first-child) { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--ui); }
+.segmented svg { display: block; margin: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<svg hidden>
+  <!-- 字の形 -->
+  <symbol id="letter-normal" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" style="font:400 16px var(--font-display)">A</text></symbol>
+  <symbol id="letter-bold" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" style="font:900 16px var(--font-display)">A</text></symbol>
+  <symbol id="letter-italic" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" style="font:italic 400 16px var(--font-display)">A</text></symbol>
+  <!-- 揃え。どれも4本 -->
+  <symbol id="align-justify" viewBox="0 0 18 18"><path d="M3 4.5h12M3 7.5h12M3 10.5h12M3 13.5h7"/></symbol>
+  <symbol id="align-left" viewBox="0 0 18 18"><path d="M3 4.5h12M3 7.5h8M3 10.5h10M3 13.5h6"/></symbol>
+  <symbol id="align-body" viewBox="0 0 18 18"><path d="M3.5 2h11v14h-11zM6 5.4h6M6 7.9h6M6 10.4h6M6 12.9h3.5" stroke-width="1.2"/></symbol>
+  <!-- 紙。右の「なし」はどれも同じ、何もない紙 -->
+  <symbol id="paper-plain" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9z"/></symbol>
+  <symbol id="paper-holes" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9z"/><path d="M7 6.5v.01M7 11.5v.01" stroke-width="2"/></symbol>
+  <symbol id="paper-cover" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM7 6.5h4M8 9h2"/></symbol>
+  <symbol id="paper-contents" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM6.5 6h2.5M11.3 6v.01M6.5 9h2.5M11.3 9v.01M6.5 12h2.5M11.3 12v.01"/></symbol>
+  <symbol id="paper-chapter" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM7.5 5h3"/></symbol>
+</svg>
+<section id="a"></section><section id="b"></section>
+<script>
+const row = (name, icons, on = 0) => `<div class="row"><label>${name}</label><span class="in segmented">${icons.map((i, k) => `<button class="btn" aria-pressed="${k === on}" title="${i[1]}" aria-label="${i[1]}"><svg><use href="#${i[0]}"/></svg></button>`).join("")}</span></div>`;
+const N = ["letter-normal", "普通"], B = ["letter-bold", "太字"], I = ["letter-italic", "斜体"];
+const S = ["align-body", "本文と同じ"], J = ["align-justify", "両端揃え"], L = ["align-left", "左揃え"];
+const show = name => [["paper-" + name, "入れる"], ["paper-plain", "入れない"]];
+a.innerHTML = "<h2>強調</h2>" + row("形", [N, B, I], 1) + "<h2>引用</h2>" + row("文字", [N, I]) + row("揃え", [S, L]) + "<h2>注と区切り線</h2>" + row("揃え", [S, J, L]);
+b.innerHTML = "<h2>製本</h2>" + row("パンチ穴の目印", show("holes"), 1) + row("表紙", show("cover")) + row("目次", show("contents")) + "<h2>章名とページ番号</h2>" + row("ページ上の章名", show("chapter"));
+if (new URLSearchParams(location.search).get("theme") === "light") document.documentElement.dataset.theme = "light";
+</script>
+</html>
