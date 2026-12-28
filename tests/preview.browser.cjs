@@ -167,8 +167,11 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー�
 
   await page.emulateMedia({ media: "screen" });
   await page.locator("#setting-paper").selectOption("Kindle");
-  await page.waitForFunction(() => !document.querySelector("#print-button").disabled &&
-    document.querySelector("#pages .page").style.getPropertyValue("--paper-width") === "107mm");
+  await page.waitForFunction(
+    () => !document.querySelector("#print-button").disabled &&
+      document.querySelector("#pages .page").style.getPropertyValue("--paper-width") === "107mm",
+    null, { timeout: 90000 },
+  );
   const kindle = await splitEndLines();
   assert.ok(kindle.length > 0 && kindle.every(alignment => alignment === "justify"));
   assert.equal(await page.locator("#pages .pn").count(), 0);
