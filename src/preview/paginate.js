@@ -13,9 +13,14 @@ const imageURLs = new WeakMap();
 
 function findImage(path, images, language) {
   if (path === "sample:figure-1") return (sampleFigures[language] ?? sampleFigures.ja).href;
-  if (externalImagePath.test(path)) return null;
   try {
-    const relative = decodeURIComponent(path).replace(/^\.\//u, "");
+    let relative = path;
+    if (externalImagePath.test(path)) {
+      const url = new URL(path, "https://local.invalid");
+      if (!["https:", "http:"].includes(url.protocol)) return null;
+      relative = url.pathname.replace(/^\//u, "");
+    }
+    relative = decodeURIComponent(relative).replace(/^\.\//u, "");
     const file = images.get(relative) ?? images.get(relative.split("/").at(-1));
     return file instanceof Blob ? file : null;
   } catch {
@@ -138,7 +143,7 @@ function fitNote(page, note) {
   return null;
 }
 
-function drawNotes(page, createNote, fitLongNote) {
+function drawNotes(page, createNote) {
   const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
   const sameKeys = keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index]);
   // Even with the same references, a longer body may leave less room for the last note.
@@ -163,7 +168,7 @@ function drawNotes(page, createNote, fitLongNote) {
     }
     page.notes.append(last);
   }
-  if (fitLongNote && content.length === 1) {
+  if (content.length === 1) {
     const line = parseFloat(getComputedStyle(page.body).lineHeight);
     const gap = parseFloat(getComputedStyle(page.notes).marginBlockStart);
     const available = page.body.parentElement.clientHeight - 2 * line - gap;
@@ -222,7 +227,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
     pages.push(page.page);
     page.carried = carried;
     if (carried) {
-      drawNotes(page, notes, options.fitLongNote);
+      drawNotes(page, notes);
       if (!fitsPage(page)) page.page.classList.add("markdown-page-overflow");
     }
     return page;
@@ -236,10 +241,10 @@ async function fillPages(root, content, notes, options, isCurrent) {
       if (element.matches("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(element);
       else for (const p of element.querySelectorAll("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(p);
     }
-    drawNotes(page, notes, options.fitLongNote);
+    drawNotes(page, notes);
     if (fitsPage(page)) return true;
     element.remove();
-    drawNotes(page, notes, options.fitLongNote);
+    drawNotes(page, notes);
     return false;
   };
   let position = 0;
@@ -264,7 +269,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
       if (added.length === rest.length && !page.remaining) return true;
       for (const next of added) next.remove();
       page.page.style.removeProperty("--body-leading");
-      drawNotes(page, notes, options.fitLongNote);
+      drawNotes(page, notes);
       return false;
     };
     if (!attempt(.96)) return false;
@@ -313,12 +318,12 @@ async function fillPages(root, content, notes, options, isCurrent) {
           const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
           if (parts) {
             page.body.append(parts[0]);
-            drawNotes(page, notes, options.fitLongNote);
+            drawNotes(page, notes);
             next = parts[1] ?? take();
             break;
           }
           heading.remove();
-          drawNotes(page, notes, options.fitLongNote);
+          drawNotes(page, notes);
         }
         if (next) deferred.unshift(next);
         next = heading;
@@ -331,7 +336,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
       const parts = splitToFit(next, fits, { hasMultipleLines, measureLines }) ?? splitInsideBlock(next, fits, measureLines);
       if (parts) {
         page.body.append(parts[0]);
-        drawNotes(page, notes, options.fitLongNote);
+        drawNotes(page, notes);
         next = parts[1] ?? take();
       }
       break;
@@ -356,7 +361,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
         const fits = append(candidate);
         if (fits) {
           candidate.remove();
-          drawNotes(page, notes, options.fitLongNote);
+          drawNotes(page, notes);
         }
         return fits;
       };
@@ -381,13 +386,13 @@ async function fillPages(root, content, notes, options, isCurrent) {
       const parts = inside || between;
       if (parts) {
         page.body.append(parts[0]);
-        drawNotes(page, notes, options.fitLongNote);
+        drawNotes(page, notes);
         element = parts[1];
         if (element) {
           page = newPage(page.remaining);
         }
       } else if (page.body.childElementCount || page.carried) {
-        if (page.body.childElementCount && options.floatFigures && element.matches("figure:has(img)") && hasRoomForText()) {
+        if (page.body.childElementCount && element.matches("figure:has(img)") && hasRoomForText()) {
           fillBeforeFigure(fits, hasMultipleLines);
           // Still a hole: let the picture shrink a little and stay on this page.
           if (hasRoomForText()) {
@@ -410,7 +415,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
           (isFigureSource(element) && last.matches("p"))) ? last : null;
         if (carry) {
           carry.remove();
-          drawNotes(page, notes, options.fitLongNote);
+          drawNotes(page, notes);
         }
         page = newPage(page.remaining);
         if (carry) page.body.append(carry);
@@ -419,7 +424,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
         // Keep it accessible and mark this page so the caller can report the overflow.
         page.page.classList.add("markdown-page-overflow");
         page.body.append(element);
-        drawNotes(page, notes, options.fitLongNote);
+        drawNotes(page, notes);
         break;
       }
     }
@@ -475,7 +480,6 @@ export async function paginateMarkdown(container, manuscript, {
   const japanese = language === "ja";
   const createNote = createNoteTemplates(doc, manuscript.notes, japanese);
   const options = { width, height, margins, twoSided, japanese,
-    fitLongNote: Boolean(manuscript.bundledImages), floatFigures: Boolean(manuscript.bundledImages),
     hasRuby: manuscript.blocks.some(block => block.html.includes("<ruby>")) };
   const measurement = makePage(staging, 1, options);
   const template = doc.createElement("template");
@@ -537,7 +541,7 @@ export async function paginateMarkdown(container, manuscript, {
       options.tocDigits = digits;
     }
     if (hasEntries) numberPrintedContents(pages);
-    if (options.floatFigures) renumberNotes(pages);
+    renumberNotes(pages);
     install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);

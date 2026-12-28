@@ -1,21 +1,24 @@
-import { presets, restoreSettings } from "./settings.js";
+import { migrateStoredSettings, presets, restoreSettings } from "./settings.js";
 import { languages } from "./strings.js";
 
 const storageKey = "polytype.styles.v1";
 function loadStyles() {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey));
-    return Array.isArray(data?.styles) ? data.styles
-      .filter(item => typeof item?.id === "string" && !Object.hasOwn(presets, item.id) && typeof item.name === "string" &&
-        Object.hasOwn(languages, item.language))
+    const styles = Array.isArray(data?.styles) ? data.styles
+      .filter(item => typeof item?.id === "string" && typeof item.name === "string" && Object.hasOwn(languages, item.language))
       .map(item => {
-        const settings = restoreSettings(item.settings);
+        const migrate = settings => migrateStoredSettings(settings, data.noteGapUnit);
+        const settings = restoreSettings(migrate(item.settings));
         const { cover, toc } = item.layout ?? {};
         const layout = typeof cover === "boolean" && typeof toc === "boolean" ? { cover, toc } : undefined;
-        return { ...item, paper: settings.paper, settings, layout, pinned: item.pinned === true };
+        const imported = item.imported && { ...item.imported, baseline: restoreSettings(migrate(item.imported.baseline)) };
+        return { ...item, paper: settings.paper, settings, layout, imported, pinned: item.pinned === true };
       }) : [];
+    const hidden = Array.isArray(data?.hidden) ? data.hidden.filter(id => Object.hasOwn(presets, id)) : [];
+    return { styles, hidden };
   } catch {
-    return [];
+    return { styles: [], hidden: [] };
   }
 }
 
@@ -25,19 +28,22 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   const editor = $("saved-style-dialog");
   const results = $("style-results");
   const empty = $("style-empty");
-  let styles = loadStyles();
-  const builtIns = () => Object.entries(presets).map(([id, { name, settings }]) => ({
+  let { styles, hidden } = loadStyles();
+  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings }]) => styles.find(style => style.id === id) ?? ({
     id, name: t(name), author: "Kiyohara Murasaki", language: "ja", paper: settings.paper, settings,
     ...(id === "binder" && { file: "./styles/wabun-binder.ulss" }),
   }));
+  const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
+  const templates = () => [...builtIns(), ...saved()].toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
   let personal = false;
   let editing;
   let returnToCatalog = false;
 
-  function store(next) {
+  function store(next, nextHidden = hidden) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ styles: next }));
+      localStorage.setItem(storageKey, JSON.stringify({ noteGapUnit: "pt", styles: next, hidden: nextHidden }));
       styles = next;
+      hidden = nextHidden;
       return true;
     } catch {
       const alert = document.querySelector("dialog[open] [data-style-error]");
@@ -50,7 +56,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   }
 
   function get(id) {
-    return builtIns().find(style => style.id === id) ?? styles.find(style => style.id === id);
+    return Object.hasOwn(presets, id) ? builtIns().find(style => style.id === id) : styles.find(style => style.id === id);
   }
 
   function capture() {
@@ -59,16 +65,16 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   }
 
   function replace(style) {
-    return store(styles.map(item => item.id === style.id ? style : item));
+    return store(styles.some(item => item.id === style.id) ? styles.map(item => item.id === style.id ? style : item) : [...styles, style]);
   }
 
   function overwrite(item) {
-    const style = { ...item, ...capture() };
+    const style = { ...item, ...capture(), file: undefined };
     if (replace(style)) select(style);
   }
 
   function togglePin(id) {
-    const item = styles.find(style => style.id === id);
+    const item = get(id);
     return item ? replace({ ...item, pinned: !item.pinned }) : false;
   }
 
@@ -84,7 +90,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   function draw() {
     const locale = $("style-language").value;
     const text = $("style-search").value.trim().normalize("NFKC").toLowerCase().split(/\s+/u);
-    const entries = (personal ? styles : [...builtIns(), ...styles]).filter(style => !locale || style.language === locale);
+    const entries = (personal ? saved() : templates()).filter(style => !locale || style.language === locale);
     const matches = entries.filter(style => {
       const label = (style.name + " " + (style.author ?? "")).normalize("NFKC").toLowerCase();
       return text.every(word => label.includes(word));
@@ -101,9 +107,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       const metadata = document.createElement("span");
       metadata.textContent = [style.author, $("style-language").querySelector(`[value="${style.language}"]`)?.textContent, style.paper].filter(Boolean).join(" · ");
       row.append(name, metadata, action("download", () => download(style)));
-      if (!Object.hasOwn(presets, style.id)) {
-        row.append(action("renameStyle", () => edit(style)), action("deleteStyle", () => remove(style)));
-      }
+      row.append(action("renameStyle", () => edit(style)), action("deleteStyle", () => remove(style)));
       return row;
     }));
   }
@@ -132,7 +136,8 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
 
   function remove(item) {
     if (!window.confirm(t("deleteStylePrompt") + " " + item.name)) return;
-    if (!store(styles.filter(style => style.id !== item.id))) return;
+    const nextHidden = Object.hasOwn(presets, item.id) ? [...hidden, item.id] : hidden;
+    if (!store(styles.filter(style => style.id !== item.id), nextHidden)) return;
     deleted(item.id);
     draw();
   }
@@ -157,11 +162,12 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       $("saved-style-name").reportValidity();
       return;
     }
-    const existing = !editing && styles.find(item => item.name.normalize("NFC") === name.normalize("NFC"));
+    const existing = !editing && templates().find(item => item.name.normalize("NFC") === name.normalize("NFC"));
     if (existing && !window.confirm(t("replaceStylePrompt").replace("{name}", () => name))) return;
     const style = {
       ...(editing ?? capture()),
       id: editing?.id ?? existing?.id ?? crypto.randomUUID(),
+      file: undefined,
       name, author: $("saved-style-author").value.trim(),
       language: $("saved-style-language").value,
       pinned: (editing ?? existing)?.pinned === true,
@@ -172,6 +178,10 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     else select(style);
   });
 
-  const saved = () => styles.toSorted((a, b) => Number(b.pinned) - Number(a.pinned));
-  return { show, get, builtIns, saved, use: select, saveAs: item => edit(item, false), overwrite, remove, togglePin };
+  function restoreDefaults() {
+    if (!window.confirm(t("restorePresetsPrompt"))) return false;
+    return store(saved(), []);
+  }
+
+  return { show, get, templates, use: select, rename: edit, saveAs: item => edit(item, false), overwrite, remove, togglePin, restoreDefaults };
 }

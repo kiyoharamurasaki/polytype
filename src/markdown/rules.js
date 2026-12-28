@@ -50,11 +50,109 @@ function htmlCommentBlock(state, start, end, silent) {
   return false;
 }
 
+export function manuscriptMetadata(source) {
+  const front = /^---\r?\n((?:[^\r\n]+\r?\n){1,3}?)---(?=\r?\n|$)/u.exec(source);
+  if (front?.index !== 0) return null;
+  const metadata = {};
+  const lines = front[1].trimEnd().split(/\r?\n/u);
+  for (const line of lines) {
+    const field = /^(title|author|lang):[ \t]*(\S.*)$/u.exec(line);
+    if (!field || Object.hasOwn(metadata, field[1])) return null;
+    metadata[field[1]] = field[2].trim();
+  }
+  if (metadata.lang && !/^(?:ja|en|de)$/u.test(metadata.lang)) return null;
+  return { metadata, end: lines.length + 2 };
+}
+
+function coverMetadata(state, start, end, silent) {
+  if (start !== 0 || blockLine(state, start) !== "---") return false;
+  const front = manuscriptMetadata(state.src);
+  if (!front || front.end > end) return false;
+  if (!silent) {
+    state.push("cover_metadata", "", 0).map = [0, front.end];
+    state.env.cover = front.metadata;
+    state.line = front.end;
+  }
+  return true;
+}
+
 function htmlBreak(state, silent) {
   if (state.src[state.pos] !== "<") return false;
-  const match = /^<br[ \t]*\/?>/i.exec(state.src.slice(state.pos, state.posMax));
+  const match = /^<br[ \t]*\/?>(?:[ \t]*<\/br[ \t]*>)?/iu.exec(state.src.slice(state.pos, state.posMax));
   if (!match) return false;
   if (!silent) state.push("hardbreak", "br", 0);
+  state.pos += match[0].length;
+  return true;
+}
+
+const imageTag = /<img\b(?:"[^"]*"|'[^']*'|[^"'<>])*?>/iyu;
+const imageAttributes = /\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+))/gu;
+
+// Keep the HTML allowlist in the tokenizer so code blocks and escapes still take precedence.
+function htmlFigure(state, start, end, silent) {
+  const line = blockLine(state, start);
+  if (!/^<(?:figure|img)\b/iu.test(line)) return false;
+  let last = start + 1;
+  let contents = line;
+  if (/^<figure\b/iu.test(line)) {
+    let current = line;
+    const close = /<\/figure\s*>[ \t]*$/iu;
+    while (!close.test(current)) {
+      if (last >= end || state.sCount[last] < state.blkIndent) return false;
+      current = blockLine(state, last++);
+      if (/^<figure\b/iu.test(current)) return false;
+      contents += "\n" + current;
+    }
+    const figure = /^<figure\b[^<>]*>([\s\S]*?)<\/figure\s*>[ \t]*$/iu.exec(contents);
+    if (!figure) return false;
+    contents = figure[1].trim();
+  }
+  imageTag.lastIndex = 0;
+  const image = imageTag.exec(contents);
+  if (!image) return false;
+  const rest = contents.slice(image[0].length).trim();
+  const caption = /^(\*\*|__)?<figcaption\b[^<>]*>([\s\S]*?)<\/figcaption\s*>\1$/iu.exec(rest);
+  if (rest && !caption) return false;
+  const attrs = new Map([...image[0].matchAll(imageAttributes)].map(([, name, double, single, bare]) =>
+    [name.toLowerCase(), state.md.utils.unescapeAll(double ?? single ?? bare)]));
+  if (!attrs.get("src")) return false;
+  if (silent) return true;
+  const open = state.push("html_figure_open", "figure", 1);
+  open.map = [start, last];
+  open.meta = { path: attrs.get("src"), alt: attrs.get("alt") ?? "", title: attrs.get("title") ?? "" };
+  const inline = state.push("inline", "", 0);
+  const text = caption?.[2].trim().replace(/\s*\n\s*/gu, " ") ?? "";
+  inline.content = caption?.[1] && text ? caption[1] + text + caption[1] : text;
+  inline.children = [];
+  state.push("html_figure_close", "figure", -1);
+  state.line = last;
+  return true;
+}
+
+function htmlScript(state, silent) {
+  if (state.src[state.pos] !== "<") return false;
+  const match = /^<(sup|sub)>([^<>\r\n]+)<\/\1>/iu.exec(state.src.slice(state.pos, state.posMax));
+  if (!match) return false;
+  if (!silent) {
+    const tag = match[1].toLowerCase();
+    const reading = state.md.utils.unescapeAll(match[2]);
+    const readings = reading.trim().split(/[ \t\u3000]+/u);
+    const kanji = tag === "sup" && readings.every(word => /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(word))
+      ? /[\p{Script=Han}々〆]+$/u.exec(state.pending)?.[0] : undefined;
+    const base = [...(kanji ?? "")];
+    if (base.length && readings.length <= base.length) {
+      const marked = readings.length === 1 ? [kanji] : base.slice(-readings.length);
+      state.pending = state.pending.slice(0, -marked.join("").length);
+      for (const [index, part] of marked.entries()) {
+        const token = state.push("ruby_annotation", "ruby", 0);
+        token.content = part;
+        token.meta = { reading: readings[index] };
+      }
+    } else {
+      const token = state.push("html_script", tag, 0);
+      token.content = reading;
+    }
+  }
   state.pos += match[0].length;
   return true;
 }
@@ -186,17 +284,33 @@ function protectTablePipes(md, ulysses) {
 
 export function manuscriptRules(md, { ulysses }) {
   const { block, core, inline, renderer } = md;
+  block.ruler.before("hr", "cover_metadata", coverMetadata);
   core.ruler.after("normalize", "unicode_paragraph_breaks", state => {
     state.src = state.src.replaceAll("\u2029", "\n");
   });
   block.ruler.before("html_block", "html_comment", htmlCommentBlock, {
     alt: ["paragraph", "reference", "blockquote", "list"],
   });
+  block.ruler.before("html_block", "html_figure", htmlFigure, {
+    alt: ["paragraph", "reference", "blockquote", "list"],
+  });
   inline.ruler.before("autolink", "html_comment", htmlComment);
   inline.ruler.before("autolink", "html_break", htmlBreak);
+  inline.ruler.before("autolink", "html_script", htmlScript);
   inline.ruler.before("autolink", "ruby_annotation", rubyAnnotation);
   inline.ruler.after("autolink", "unicode_email", unicodeEmail);
   renderer.rules.hidden_comment = () => "";
+  renderer.rules.cover_metadata = () => "";
+  renderer.rules.html_script = (tokens, index) => {
+    const { tag, content } = tokens[index];
+    return "<" + tag + ">" + md.utils.escapeHtml(content) + "</" + tag + ">";
+  };
+  renderer.rules.html_figure_open = (tokens, index) => {
+    const { path, alt, title } = tokens[index].meta;
+    const escape = md.utils.escapeHtml;
+    return `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>`;
+  };
+  renderer.rules.html_figure_close = () => "</figcaption></figure>\n";
   renderer.rules.ruby_annotation = (tokens, index) => {
     const { content, meta } = tokens[index];
     const escape = md.utils.escapeHtml;

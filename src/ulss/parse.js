@@ -24,7 +24,7 @@ export const propertyMap = {
   "block-quote": { quote: ["font-slant"], qa: ["text-alignment"], qc: ["font-color"] },
   "inline-emphasis": { ec: ["font-color"] },
   "inline-link": { blue: ["font-color"] },
-  "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "mm"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
+  "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
 };
 
@@ -98,6 +98,8 @@ export function parseULSS(source, current) {
   for (const [, key, value] of source.matchAll(/^\/\/\s*@polytype-(paper|unit|binding|weight)[ \t]+([^\r\n]+)$/gmu)) {
     set(key, value.trim());
   }
+  const latinFont = /^\/\/[ \t]*@polytype-latin-font[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
+  set("latinFont", latinFont);
   const name = /^\/\/[ \t]*@name[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
   const author = /^\/\/[ \t]*@author[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
   const valid = found.size > 0 || /^[ \t]*[@\w][^{}\r\n]*\{[^{}]*\b[\w-]+[ \t]*:[ \t]*\S[^{}]*\}/mu.test(cleaned);

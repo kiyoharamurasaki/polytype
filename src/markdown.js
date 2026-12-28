@@ -17,13 +17,13 @@ function validateLink(url) {
   return !scheme || /^(https?|mailto):$/iu.test(scheme[0]);
 }
 
-function noteDefinitions(md) {
+function noteDefinitions(md, ulysses) {
   md.inline.ruler.disable("footnote_inline");
   wrapBlockRule(md, "footnote_def", definition => (state, start, end, silent) => {
+    if (!state.src.startsWith("[^", state.bMarks[start] + state.tShift[start])) return false;
     const first = state.tokens.length;
     let last = Math.min(end, start + 1);
-    // The bundled book also has manually wrapped notes with unindented continuations.
-    let wrapped = Boolean(state.env.bookChapter);
+    let wrapped = !ulysses;
     for (let line = last; line < end; line++) {
       if (state.isEmpty(line)) { wrapped = false; continue; }
       const text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
@@ -100,7 +100,7 @@ function createParser(ulysses) {
     });
   }
   md.use(manuscriptRules, { ulysses });
-  md.use(noteDefinitions);
+  md.use(noteDefinitions, ulysses);
   if (ulysses) md.use(ulyssesRules);
   wrapRule(md.inline.ruler, "image", parse => (state, silent) => {
     const first = state.tokens.length;
@@ -168,7 +168,7 @@ function extractDefinitions(tokens, md, env) {
   return { body: tokens.slice(0, start), definitions };
 }
 
-function labelReferences(tokens, definitions, { bookChapter, noteLines }, sourceExcerpt) {
+function labelReferences(tokens, definitions, { noteLines }, sourceExcerpt) {
   const notes = new Map();
   let section = 0;
   let numbers = new Map();
@@ -182,7 +182,7 @@ function labelReferences(tokens, definitions, { bookChapter, noteLines }, source
       const { id, label } = child.meta;
       if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
       const number = numbers.get(id);
-      const key = (bookChapter ? bookChapter + "-" : "") + section + "-" + number;
+      const key = section + "-" + number;
       Object.assign(child.meta, { key, number });
       const lines = noteLines.get(label);
       notes.set(key, { number, html: definitions.get(id) ?? "", ...(lines && { sourceText: sourceExcerpt(lines) }) });
@@ -203,19 +203,17 @@ function renderBlocks(tokens, md, env) {
       /^[ \t]*\\?\n/u.test(inline.content.slice(image.meta.end));
     if (children.length > 1 && !hasNextLine) break;
 
-    const captionFollows = hasNextLine && env.figureCaptions?.has(line);
-    const imageEnd = hasNextLine && !captionFollows
+    const imageEnd = hasNextLine
       ? first.map[0] + inline.content.slice(0, image.meta.end).split("\n").length : first.map[1];
     const alt = textOnly(md.renderer, image, md.options, env);
     const title = image.attrGet("title") ?? "";
     const path = image.attrGet("src");
     const escape = md.utils.escapeHtml;
-    const caption = captionFollows ? md.renderer.renderInline(children.slice(2), md.options, env) : escape(title);
     blocks.push({
       type: "figure", lines: [line, imageEnd],
-      html: `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>${caption}</figcaption></figure>\n`,
+      html: `<figure data-image-path="${escape(path)}" data-image-alt="${escape(alt)}" data-image-title="${escape(title)}"><figcaption>${escape(title)}</figcaption></figure>\n`,
     });
-    if (!hasNextLine || captionFollows) return blocks;
+    if (!hasNextLine) return blocks;
     line = imageEnd;
     children = children.slice(2);
   }
@@ -224,7 +222,7 @@ function renderBlocks(tokens, md, env) {
     return blocks;
   }
   return [{
-    type: first.type.replace(/_open$/u, ""),
+    type: first.type === "html_figure_open" ? "figure" : first.type.replace(/_open$/u, ""),
     lines: first.map,
     ...(first.type === "heading_open" && { level: Number(first.tag[1]), markup: first.markup }),
     html: md.renderer.render(tokens, md.options, env),
@@ -232,13 +230,13 @@ function renderBlocks(tokens, md, env) {
 }
 
 /** Parse manuscript text into top-level blocks and a map of page-local note references. */
-export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExcerpt, figureCaptions } = {}) {
+export function parseMarkdown(source, { mode = "ulysses", sourceExcerpt } = {}) {
   const md = parserFor(mode);
   if (!sourceExcerpt) {
     const lines = source.split(/\r\n?|\n|\u2029/u);
     sourceExcerpt = ([start, end]) => lines.slice(start, end).join("\n");
   }
-  const env = { bookChapter, figureCaptions, noteLines: new Map() };
+  const env = { noteLines: new Map() };
   const { body, definitions } = extractDefinitions(md.parse(source, env), md, env);
   const notes = labelReferences(body, definitions, env, sourceExcerpt);
   const blocks = [];
@@ -253,12 +251,12 @@ export function parseMarkdown(source, { mode = "ulysses", bookChapter, sourceExc
     }
     start = end;
   }
-  return { blocks, notes };
+  return { blocks, notes, ...(env.cover && { cover: env.cover }) };
 }
 
 const protectedBlocks = new Set([
   "fence", "code_block", "math_block", "table_open", "blockquote_open",
-  "bullet_list_open", "ordered_list_open", "dl_open", "footnote_reference_open",
+  "bullet_list_open", "ordered_list_open", "dl_open", "footnote_reference_open", "html_figure_open", "cover_metadata",
 ]);
 
 function splitManuscriptLine(md, line) {

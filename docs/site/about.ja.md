@@ -4,7 +4,7 @@ Polytype について
 
 Polytype は、ブラウザで動く組版のツールです。Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。
 
-十年ほど Ulysses で書いてきて、その Ulysses が好きだから作りました。
+Ulysses が好きだから作りました。
 
 ## 使い方
 

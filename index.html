@@ -29,9 +29,25 @@
   <script type="module" src="./src/app.js"></script>
 </head>
 <body>
+<svg hidden aria-hidden="true">
+  <!-- 字の形 -->
+  <symbol id="letter-normal" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" class="panel-letter">A</text></symbol>
+  <symbol id="letter-bold" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" class="panel-letter panel-letter-bold">A</text></symbol>
+  <symbol id="letter-italic" viewBox="0 0 18 18"><text x="9" y="14.5" fill="currentColor" stroke="none" text-anchor="middle" class="panel-letter panel-letter-italic">A</text></symbol>
+  <!-- 揃え。どれも4本 -->
+  <symbol id="align-justify" viewBox="0 0 18 18"><path d="M3 4.5h12M3 7.5h12M3 10.5h12M3 13.5h7"/></symbol>
+  <symbol id="align-left" viewBox="0 0 18 18"><path d="M3 4.5h12M3 7.5h8M3 10.5h10M3 13.5h6"/></symbol>
+  <symbol id="align-body" viewBox="0 0 18 18"><path d="M3.5 2h11v14h-11zM6 5.4h6M6 7.9h6M6 10.4h6M6 12.9h3.5" stroke-width="1.2"/></symbol>
+  <!-- 紙。右の「なし」はどれも同じ、何もない紙 -->
+  <symbol id="paper-plain" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9z"/></symbol>
+  <symbol id="paper-holes" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9z"/><path d="M7 6.5v.01M7 11.5v.01" stroke-width="2"/></symbol>
+  <symbol id="paper-cover" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM7 6.5h4M8 9h2"/></symbol>
+  <symbol id="paper-contents" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM6.5 6h2.5M11.3 6v.01M6.5 9h2.5M11.3 9v.01M6.5 12h2.5M11.3 12v.01"/></symbol>
+  <symbol id="paper-chapter" viewBox="0 0 18 18"><path d="M4.5 2.5h9v13h-9zM7.5 5h3"/></symbol>
+</svg>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
-    <span class="browser-note" hidden data-text="previewBrowser">現在は Preview 版のため、Chrome を推奨します</span>
+    <span class="browser-note" data-text="previewBrowser">現在は Preview 版のため、Chrome を推奨します</span>
     <div class="document-actions" data-workspace hidden>
       <button class="btn" type="button" id="document-name" popovertarget="srcpane"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg><span id="document-filename"></span><span class="chevron" aria-hidden="true"></span></button>
       <section id="srcpane" class="document-popover" popover aria-labelledby="document-name">
@@ -154,10 +170,7 @@
       <details id="templates">
         <summary><span class="template-paper" aria-hidden="true"></span><span class="template-label"><small data-text="template">テンプレート</small><span id="template-name"></span> <button class="btn text-link" id="template-changes" type="button" aria-haspopup="dialog" data-text="modified" hidden>（変更あり）</button></span><span class="chevron" aria-hidden="true"></span></summary>
         <div class="presets" id="presets"></div>
-        <section id="personal-templates" aria-labelledby="personal-templates-title" hidden>
-          <h3 id="personal-templates-title" data-text="myStyles">自分のスタイル</h3>
-          <div class="presets" id="personal-presets"></div>
-        </section>
+        <button class="btn" type="button" id="restore-presets" data-text="restorePresets">はじめのテンプレートを戻す</button>
         <div class="template-links">
           <button class="btn" type="button" id="my-styles" data-text="manageStyles">自分のスタイルを管理</button>
           <button class="btn" type="button" data-open="style" data-text="importStyle">.ulss を読み込む</button>

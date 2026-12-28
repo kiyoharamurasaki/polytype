@@ -1,4 +1,5 @@
 import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+import { manuscriptMetadata } from "./markdown/rules.js";
 import { defaults, fonts, groups, headingColors, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
 import { languages, quantities, translate } from "./strings.js";
 import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
@@ -8,7 +9,7 @@ import { readStylePackage } from "./ulss/package.js";
 import { createWorkbench } from "./preview/workbench.js";
 import { coverInformation } from "./preview/cover.js";
 import { printPages, printSelection } from "./print/index.js";
-import { loadPlurality, parsePlurality } from "./plurality.js";
+import { loadPlurality } from "./plurality.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
 import { createStyleLibrary } from "./style-library.js";
 import { showPublicLinks } from "./public-links.js";
@@ -29,7 +30,9 @@ const swatches = {
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
-const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote"]);
+const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
+const bookOptionField = key => ({ key, label: key, type: "bookOption", options: { yes: "includeOnPaper", no: "omitFromPaper" } });
+const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
@@ -97,14 +100,14 @@ const library = createStyleLibrary({
     language: state.manuscript?.lang ?? state.language }),
   select: applyStyle,
   renamed(style) {
-    if (state.styleId === style.id) state.styleName = style.name;
+    if (selectedTemplate()?.id === style.id && state.styleId) state.styleName = style.name;
     remember();
     drawTemplates();
   },
   deleted(id) {
-    if (state.styleId === id) {
+    if (state.styleId === id || (!state.styleName && state.template === id)) {
       state.styleId = "";
-      state.styleName = "";
+      state.styleName = t("createdStyle");
       state.styleBaseline = null;
       state.importedStyle = null;
     }
@@ -134,7 +137,8 @@ function message(key, error = false) {
 }
 
 function remember() {
-  if (!saveSession(state)) message("saveError", true);
+  const saved = state.manuscript?.book ? { ...state, manuscript: { ...state.manuscript, source: "", original: "" } } : state;
+  if (!saveSession(saved)) message("saveError", true);
 }
 
 function withCover(label, frontCount) {
@@ -229,13 +233,11 @@ function updatePreview(reset = false) {
             sourceExcerpt = ([start, end]) => lines.slice(start, end).join("\n");
           }
         }
-        parsed = manuscriptBook ? parsePlurality(manuscriptBook, translate(source.lang, "bookSource"))
-          : parseMarkdown(source.source, { mode: source.mode, sourceExcerpt });
+        parsed = parseMarkdown(source.source, { mode: source.mode, sourceExcerpt });
+        if (manuscriptBook) parsed.bundledImages = manuscriptBook.bundledImages;
         describeDocument();
       }
-      const cover = source.cover && (manuscriptBook
-        ? { title: "Plurality", author: translate(source.lang, "pluralityAuthors") }
-        : coverInformation(parsed.blocks, source.name, document));
+      const cover = source.cover && coverInformation(parsed, source.name, document);
       await workbench.render(parsed, state.settings, images, source.lang, cover, source.toc ? translate(source.lang, "toc") : "");
       if (version === showRevision && active) {
         for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = false;
@@ -281,11 +283,20 @@ function saveBookOption(key, value) {
   if (!state.manuscript) return;
   const before = styleSnapshot();
   state.manuscript[key] = value;
-  $("setting-" + key).checked = value;
+  reflectBookOptions();
   recordStyleChange(before);
   drawTemplateName();
   remember();
   updatePreview();
+}
+
+function reflectBookOptions() {
+  for (const [key, enabled] of Object.entries(bookLayout())) {
+    const value = enabled ? "yes" : "no";
+    for (const button of $("setting-" + key).children) {
+      button.setAttribute("aria-pressed", String(button.dataset.value === value));
+    }
+  }
 }
 
 function paperLayout(settings) {
@@ -359,6 +370,26 @@ function selectOptions(field) {
   return field.key === "weight" ? weightOptions(state.settings.font) : field.options;
 }
 
+function panelIcon(field, value) {
+  let name;
+  if (Object.hasOwn(paperChoices, field)) {
+    name = "paper-" + (value === "none" || value === "no" ? "plain" : paperChoices[field]);
+  } else if (field === "em" || field === "quote") {
+    name = "letter-" + value;
+  } else if (field === "qa" || field === "fna") {
+    name = value === "inherit" ? "align-body" : value === "justified" ? "align-justify" : "align-left";
+  }
+  if (!name) return null;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 18 18");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#" + name);
+  svg.append(use);
+  return svg;
+}
+
 function adjustmentRow(field, value = state.settings[field.key], onChange = value => saveSetting(field.key, value)) {
   const row = document.createElement("div");
   row.className = "row";
@@ -367,23 +398,6 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
   label.htmlFor = id;
   const name = settingLabel(field);
   label.textContent = name;
-  if (field.type === "checkbox") {
-    const option = document.createElement("label");
-    option.className = "in";
-    const control = document.createElement("input");
-    control.type = "checkbox";
-    control.id = id;
-    control.checked = Boolean(value);
-    control.addEventListener("change", () => onChange(control.checked));
-    const action = document.createElement("span");
-    label.id = id + "-label";
-    action.id = id + "-action";
-    action.textContent = t("insert");
-    control.setAttribute("aria-labelledby", label.id + " " + action.id);
-    option.append(control, action);
-    row.append(label, option);
-    return row;
-  }
   const line = document.createElement("span");
   line.className = "in";
   if (swatches[field.key]) {
@@ -419,11 +433,14 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       button.type = "button";
       button.dataset.value = key;
       button.title = t(text);
+      button.setAttribute("aria-label", t(text));
       button.setAttribute("aria-pressed", String(value === key));
-      if (alignmentChoices.has(field.key) || key === "normal") {
+      const icon = panelIcon(field.key, key);
+      if (icon) {
+        button.append(icon);
+      } else if (alignmentChoices.has(field.key)) {
         button.classList.add("alignment-icon");
-        button.dataset.alignment = key === "normal" ? "inherit" : key;
-        button.setAttribute("aria-label", t(text));
+        button.dataset.alignment = key;
       } else button.textContent = t(text);
       button.addEventListener("click", () => {
         onChange(key);
@@ -524,8 +541,8 @@ function drawControls() {
     }
     if (key === "bookbinding") {
       for (const setting of bookOptions) {
-        rows.append(adjustmentRow({ key: setting, label: setting, type: "checkbox" }, state.manuscript?.[setting],
-          enabled => saveBookOption(setting, enabled)));
+        rows.append(adjustmentRow(bookOptionField(setting), state.manuscript?.[setting] ? "yes" : "no",
+          value => saveBookOption(setting, value === "yes")));
       }
     }
     for (const symbol of groupSymbols[key] ?? []) {
@@ -540,32 +557,35 @@ function drawControls() {
   controls.replaceChildren(...groups.map(fieldset));
 }
 
+function selectedTemplate() {
+  return library.get(state.styleId || (!state.styleName ? state.template : ""));
+}
+
 function drawTemplateName() {
-  const preset = presets[state.template];
-  const baseline = state.styleName ? state.styleBaseline : preset.settings;
+  const saved = selectedTemplate();
+  const baseline = state.styleBaseline ?? saved?.settings;
   const changes = baseline ? groups.flatMap(([group, fields, extra = []]) => [...fields, ...extra]
     .filter(({ key }) => baseline[key] !== state.settings[key])
     .map(field => ({ group, field, previous: baseline[field.key] }))) : [];
-  const saved = state.styleId && library.get(state.styleId);
   if (saved && state.manuscript) {
     const layout = bookLayout();
     for (const key of bookOptions) {
       const previous = saved.layout?.[key] ?? false;
-      if (layout[key] !== previous) changes.push({ field: { key, label: key, type: "checkbox" }, previous });
+      if (layout[key] !== previous) changes.push({ field: bookOptionField(key), previous });
     }
   }
   const update = Boolean(saved && changes.length);
   for (const button of document.querySelectorAll("[data-save-style]")) {
     button.hidden = button.dataset.saveStyle === "new" ? update : !update;
   }
-  $("template-name").textContent = state.styleName || t(preset.name);
+  $("template-name").textContent = saved?.name || state.styleName || t("createdStyle");
   $("template-changes").hidden = changes.length === 0;
   if (changes.length || $("style-changes-dialog").open) drawStyleDifferences(changes);
   drawTemplatePaper($("templates").querySelector("summary .template-paper"), baseline ?? state.settings);
 }
 
 function displaySetting(field, value) {
-  if (field.type === "checkbox") return t(value ? "insert" : "no");
+  if (field.type === "bookOption") return t(value ? "includeOnPaper" : "omitFromPaper");
   if (field.type === "select") return t(selectOptions(field)[value] ?? value);
   if (field.type !== "number") return value;
   const inches = field.unit === "mm" && state.settings.unit === "in";
@@ -582,15 +602,15 @@ function drawStyleDifferences(changes) {
     const item = document.createElement("li");
     const label = group === "pageNumber" || (field.type === "color" && !field.heading)
       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
-    const checkbox = field.type === "checkbox";
+    const bookOption = field.type === "bookOption";
     const values = displaySetting(field, previous) + " → " +
-      displaySetting(field, checkbox ? state.manuscript[field.key] : state.settings[field.key]);
+      displaySetting(field, bookOption ? state.manuscript[field.key] : state.settings[field.key]);
     const reset = document.createElement("button");
     reset.className = "btn";
     reset.type = "button";
     reset.textContent = t("undo");
     reset.setAttribute("aria-label", label + " · " + t("undo"));
-    reset.addEventListener("click", () => checkbox ? saveBookOption(field.key, previous) : saveSetting(field.key, previous, true));
+    reset.addEventListener("click", () => bookOption ? saveBookOption(field.key, previous) : saveSetting(field.key, previous, true));
     item.append(label + " " + values + " ", reset);
     return item;
   }));
@@ -622,31 +642,30 @@ function drawTemplates() {
     paper.className = "template-paper";
     paper.setAttribute("aria-hidden", "true");
     drawTemplatePaper(paper, style.settings);
-    const selected = state.styleId || (!state.styleName ? state.template : "");
+    const selected = selectedTemplate()?.id;
+    button.dataset.styleId = style.id;
+    button.toggleAttribute("data-built-in", Object.hasOwn(presets, style.id));
     button.setAttribute("aria-pressed", String(style.id === selected));
     const description = document.createElement("small");
-    description.textContent = Object.hasOwn(presets, style.id) ? t(presets[style.id].description) : style.paper;
+    description.textContent = style.paper;
     button.append(paper, style.name, description);
     button.addEventListener("click", () => library.use(style));
     return button;
   };
-  $("presets").replaceChildren(...library.builtIns().map(toButton));
-  const saved = library.saved();
-  $("personal-templates").hidden = saved.length === 0;
-  $("personal-presets").replaceChildren(...saved.map(style => {
+  $("presets").replaceChildren(...library.templates().map(style => {
     const item = document.createElement("div");
     item.className = "personal-preset";
     const pin = document.createElement("button");
     pin.className = "btn style-pin";
     pin.type = "button";
     pin.dataset.styleId = style.id;
-    pin.setAttribute("aria-pressed", String(style.pinned));
+    pin.setAttribute("aria-pressed", String(style.pinned === true));
     pin.setAttribute("aria-label", t("pinStyle") + " · " + style.name);
     pin.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>';
     pin.addEventListener("click", () => {
       if (!library.togglePin(style.id)) return;
       drawTemplates();
-      $("personal-presets").querySelector('.style-pin[data-style-id="' + CSS.escape(style.id) + '"]')?.focus();
+      $("presets").querySelector('.style-pin[data-style-id="' + CSS.escape(style.id) + '"]')?.focus();
     });
     const remove = document.createElement("button");
     remove.className = "btn style-delete";
@@ -654,7 +673,14 @@ function drawTemplates() {
     remove.textContent = "×";
     remove.setAttribute("aria-label", t("deleteStyle") + " · " + style.name);
     remove.addEventListener("click", () => library.remove(style));
-    item.append(toButton(style), pin, remove);
+    const rename = document.createElement("button");
+    rename.className = "btn style-rename";
+    rename.type = "button";
+    rename.textContent = "✎";
+    rename.title = t("renameStyle") + " · " + style.name;
+    rename.setAttribute("aria-label", rename.title);
+    rename.addEventListener("click", () => library.rename(style));
+    item.append(toButton(style), rename, pin, remove);
     return item;
   }));
 }
@@ -664,9 +690,9 @@ function applyStyle(style) {
   adoptSettings({ ...style.settings });
   const builtIn = Object.hasOwn(presets, style.id);
   state.template = builtIn ? style.id : "binder";
-  state.styleId = builtIn ? "" : style.id;
-  state.styleName = state.styleId ? style.name : "";
-  state.styleBaseline = state.styleId ? { ...style.settings } : null;
+  state.styleId = style.id;
+  state.styleName = style.name;
+  state.styleBaseline = { ...style.settings };
   state.importedStyle = style.imported ?? null;
   if (style.layout && state.manuscript) Object.assign(state.manuscript, style.layout);
   recordStyleChange(before);
@@ -683,7 +709,7 @@ function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID
   const fixed = mode === "ulysses" ? normalizeManuscript(original) : { text: original, softBreaks: 0 };
   return {
     id, source: fixed.text, original, mode,
-    lang: lang ?? (/[ぁ-んァ-ン]/u.test(text) ? "ja" : state.language),
+    lang: lang ?? manuscriptMetadata(original)?.metadata.lang ?? (/[ぁ-んァ-ン]/u.test(text) ? "ja" : state.language),
     name, sample, opened: Date.now(), breaks: fixed.softBreaks,
   };
 }
@@ -707,8 +733,7 @@ function setManuscript(source, handle, keepImages = false, book) {
   const layout = state.styleId && library.get(state.styleId)?.layout;
   if (layout) for (const key of bookOptions) source[key] ??= layout[key];
   showImageAttention(false);
-  $("setting-cover").checked = source.cover === true;
-  $("setting-toc").checked = source.toc === true;
+  reflectBookOptions();
   drawTemplateName();
   parsed = null;
   active = true;
@@ -980,7 +1005,7 @@ document.querySelectorAll("[data-sample]").forEach(button => {
     try {
       const book = await loadPlurality(lang);
       if (version === loadRevision) {
-        const source = manuscriptFrom("", "Plurality", { mode: "markdown", lang });
+        const source = manuscriptFrom(book.source, "Plurality");
         setManuscript({ ...source, book: lang }, undefined, false, book);
       }
     } catch { if (version === loadRevision) message("documentError", true); }
@@ -1272,11 +1297,22 @@ $("finish-form").addEventListener("submit", async event => {
   $("restart").focus();
 });
 $("restart").addEventListener("click", () => { $("finished").hidden = true; visibleScreen(); });
+$("restore-presets").addEventListener("click", () => {
+  if (!library.restoreDefaults()) return;
+  if (Object.hasOwn(presets, state.styleId)) {
+    const style = library.get(state.styleId);
+    state.styleName = style.name;
+    state.styleBaseline = { ...style.settings };
+    state.importedStyle = null;
+  }
+  drawTemplates();
+  remember();
+});
 $("style-library").addEventListener("click", () => library.show(false));
 $("my-styles").addEventListener("click", () => library.show(true));
 document.querySelectorAll("[data-save-style]").forEach(button => {
   button.addEventListener("click", () => {
-    const selected = state.styleId && library.get(state.styleId);
+    const selected = selectedTemplate();
     if (button.dataset.saveStyle === "overwrite") {
       if (selected) library.overwrite(selected);
       return;

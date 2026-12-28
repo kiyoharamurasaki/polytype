@@ -11,7 +11,7 @@ const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingC
 
 function typography(root, settings) {
   const s = settings;
-  const font = JSON.stringify(s.font);
+  const font = [s.latinFont === "inherit" ? null : s.latinFont, s.font].filter(Boolean).map(name => JSON.stringify(name)).join(", ");
   const fallback = /Sans|Gothic|Helvetica|Avenir/u.test(s.font)
     ? "sans-serif" : '"Hiragino Mincho ProN", "YuMincho", Georgia, serif';
   const values = {
@@ -27,7 +27,7 @@ function typography(root, settings) {
     "h1-after": s.h1b + "pt", "h1-align": s.h1a,
     "emphasis-slant": s.em === "italic" ? "italic" : "normal", "emphasis-weight": s.em === "bold" ? "bold" : "normal",
     "quote-slant": s.quote, "quote-align": s.qa,
-    "note-size": s.fn + "pt", "note-leading": s.fnlh + "pt", "note-gap": s.fnt + "mm",
+    "note-size": s.fn + "pt", "note-leading": s.fnlh + "pt", "note-gap": s.fnt + "pt",
     "note-align": (s.fna === "inherit" ? s.align : s.fna) === "justified" ? "justify" : "left",
     "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-gap": s.ds + "pt",
     "note-rule-start": s.dp === "right" ? "auto" : "0", "page-number-bottom": s.pnb + "mm",

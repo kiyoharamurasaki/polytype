@@ -175,7 +175,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
   font-style: var(--emphasis-slant, normal); font-weight: var(--emphasis-weight, bold); color: var(--emphasis-ink, currentColor);
 }
 #pages .markdown-page .tb blockquote { font-style: var(--quote-slant, normal); color: var(--quote-ink, currentColor); text-align: var(--quote-align, inherit); }
-#pages .markdown-page .fn { margin-block-start: var(--note-gap, 4mm); }
+#pages .markdown-page .fn { margin-block-start: var(--note-gap, 12pt); }
 #pages .markdown-page .fn::before {
   width: var(--note-rule-length, 50mm); border-top-width: var(--note-rule-weight, .5pt);
   margin-block-end: var(--note-rule-gap, 4pt); margin-inline-start: var(--note-rule-start, 0);
@@ -216,13 +216,13 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #templates .style-save-actions { gap: 6px; border: 0; padding-block: 10px 4px; }
 #templates .style-save-actions .btn { min-height: 32px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); text-align: center; }
 /* 保存したスタイルは1行に1つ（作者、2026-12-28）：小さい紙・名前・用紙・ピン・× */
-#personal-presets { grid-template-columns: minmax(0, 1fr); gap: 0; }
+#presets:has(.personal-preset) { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .personal-preset { display: flex; align-items: center; }
 .personal-preset .preset { flex: 1; min-width: 0; flex-direction: row; gap: 8px; min-height: 32px; padding: 4px 6px; text-align: start; }
 .personal-preset .preset small { margin-inline-start: auto; white-space: nowrap; }
 .personal-preset .template-paper { height: 22px; margin: 0; }
 .personal-preset .template-paper::after { content: none; }
-.style-pin, .style-delete { flex: none; width: 28px; min-height: 32px; padding: 0; line-height: 1; color: var(--tx-2); }
+.style-pin, .style-delete, .style-rename { flex: none; width: 28px; min-height: 32px; padding: 0; line-height: 1; color: var(--tx-2); }
 .style-delete { font-size: 16px; }
 .style-pin svg { vertical-align: middle; }
 .style-pin[aria-pressed="true"] { color: var(--accent); }
@@ -317,7 +317,10 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .alignment-icon[data-alignment="center"] { --side: center; }
 .alignment-icon[data-alignment="right"] { --side: right; }
 .alignment-icon[data-alignment="justified"] { --line-4: 60%; }  /* 最後の行は左寄せ（作者、2026-12-28） */
-.alignment-icon[data-alignment="inherit"] { --line-1: 0; --line-4: 0; }  /* 「本文と同じ」は = の形 */
+.segmented svg { display: block; margin: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.panel-letter { font: 400 16px var(--font-display); }
+.panel-letter-bold { font-weight: 900; }
+.panel-letter-italic { font-style: italic; }
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);

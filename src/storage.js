@@ -1,13 +1,26 @@
+import { migrateStoredSettings } from "./settings.js";
+
 const sessionKey = "polytype.session.v1";
 const databaseName = "polytype.local.v1";
 
 export function loadSession() {
-  try { return JSON.parse(localStorage.getItem(sessionKey)) ?? {}; } catch { return {}; }
+  try {
+    const session = JSON.parse(localStorage.getItem(sessionKey)) ?? {};
+    const migrate = input => migrateStoredSettings(input, session.noteGapUnit);
+    return {
+      ...session,
+      settings: migrate(session.settings),
+      styleBaseline: migrate(session.styleBaseline),
+      importedStyle: session.importedStyle && { ...session.importedStyle, baseline: migrate(session.importedStyle.baseline) },
+    };
+  } catch {
+    return {};
+  }
 }
 
 export function saveSession(value) {
   try {
-    localStorage.setItem(sessionKey, JSON.stringify(value));
+    localStorage.setItem(sessionKey, JSON.stringify({ ...value, noteGapUnit: "pt" }));
     return true;
   } catch {
     return false;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
-import { parsePlurality } from "../src/plurality.js";
+import { correctChapter } from "../tools/plurality-edits.mjs";
 
 const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
 
@@ -117,55 +117,42 @@ test("画像だけの行に空行なしで続く紹介は本文になる", () =>
   assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。\n続き。</p>\n");
 });
 
-test("Plurality の明示された図の説明と独立した出典行を保つ", () => {
-  const figure = '<figure>\n<img src="図.png" alt="代替テキスト">\n**<figcaption>図の説明</figcaption>**\n</figure>';
+test("HTML の図と Markdown の説明を組み、図の外の出典は本文にする", () => {
+  const figure = '<figure>\n<img src="図.png" alt="代替テキスト">\n<figcaption>**図の説明** と [出典](https://example.org/)[^ref]</figcaption>\n</figure>';
   const credit = "出典：原稿の資料";
-  const { blocks } = parsePlurality({ chapters: [`${figure}\n<br></br>\n${credit}\n\n本文の途中<br></br>続き`] }, "原本");
-  assert.match(blocks[0].html, /<figcaption><strong>図の説明<\/strong><\/figcaption>/u);
+  const { blocks, notes } = parseMarkdown(`${figure}\n${credit}\n\n本文の途中<br></br>続き\n\n[^ref]: 註の内容。`, { mode: "markdown" });
+  assert.equal(blocks[0].type, "figure");
+  assert.match(blocks[0].html, /alt="代替テキスト"/u);
+  assert.match(blocks[0].html, /<figcaption><strong>図の説明<\/strong> と <a href="https:\/\/example.org\/">出典<\/a>.*data-footnote="0-1"/u);
+  assert.equal(notes.get("0-1").html, "<p>註の内容。</p>\n");
   assert.equal(blocks[0].sourceText.trimEnd(), figure);
   assert.equal(blocks[1].html, `<p>${credit}</p>\n`);
-  assert.equal(blocks[1].sourceText, credit);
   assert.match(blocks[2].html, /本文の途中<br>\n続き/u);
+  assert.equal(parseMarkdown('<img src="picture.png">').blocks[0].type, "figure");
+  assert.doesNotMatch(html('<img src="picture.png" onerror="x">'), /onerror|<img/u);
+  assert.match(html("<script>unsafe</script> <style>unsafe</style>"), /&lt;script&gt;.*&lt;style&gt;/u);
 });
 
-test("Plurality の強調・脚注・URL を原文と対応させて組む", () => {
-  const chapters = Array(5).fill("");
-  chapters.push([
-    "### 未来の**⿻**？",
-    "出典：Report**[^116]**",
-    '[[^1]] と ![見本](図.png "図の説明")',
-    '<figure><img src="図.png">**<figcaption> 前後に空きのある説明 </figcaption>**</figure>',
-    "[^1]: https://example.org/post\\_page?a=b\\&c=d",
-  ].join("\n\n"));
-  const { blocks, notes } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
-  assert.equal(blocks[0].html, "<h3>未来の⿻？</h3>\n");
-  assert.match(blocks[1].html, /Report\u2060<sup data-footnote="6-0-1">1<\/sup>/u);
-  assert.match(blocks[3].html, /<figcaption><strong>前後に空きのある説明<\/strong><\/figcaption>/u);
-  assert.match(notes.get("6-0-1").html, /bti-project\.org\/en\/reports\/country-report\/TWN/u);
-  assert.match(notes.get("6-0-2").html, /post_page\?a=b&amp;c=d/u);
-  assert.doesNotMatch(notes.get("6-0-2").html, /\\|%5C/u);
-});
-
-test("Plurality の二重丸括弧のリンクは閉じ括弧が一つでも二つでも補正する", () => {
-  const single = "[項目]((https://example.org/page?a=b&c=d)（補足）";
-  const double = "（[参照](https://example.org/ref)と[別の項目]((https://example.org/item_(2)))）";
-  const valid = "[通常のリンク](https://example.org/item_(3))";
-  const { blocks } = parsePlurality({ chapters: [[single, double, valid].join("\n\n")] }, "原本");
+test("二重括弧やリンクのルビは公開原稿側で修正する", () => {
+  const source = [
+    "[項目]((https://example.org/page?a=b&c=d)（補足）",
+    "（[参照](https://example.org/ref)と[別の項目]((https://example.org/item_(2)))）",
+    "[通常のリンク](https://example.org/item_(3))",
+    "[金盾](https://example.org/)<sup>きん　じゅん</sup>",
+  ].join("\n\n");
+  assert.doesNotMatch(html(source), /href="https:\/\/example\.org\/page[^"]*">項目/u);
+  const { blocks } = parseMarkdown(correctChapter(source, "ja/11.md"), { mode: "markdown" });
   assert.equal(blocks[0].html, '<p><a href="https://example.org/page?a=b&amp;c=d">項目</a>（補足）</p>\n');
   assert.equal(blocks[1].html, '<p>（<a href="https://example.org/ref">参照</a>と<a href="https://example.org/item_(2)">別の項目</a>）</p>\n');
   assert.equal(blocks[2].html, '<p><a href="https://example.org/item_(3)">通常のリンク</a></p>\n');
-  assert.deepEqual(blocks.slice(0, 3).map(block => block.sourceText), [single, double, valid]);
+  assert.match(blocks[3].html, /<a href="https:\/\/example.org\/"><ruby>金<rt>きん<\/rt><\/ruby><ruby>盾<rt>じゅん<\/rt><\/ruby><\/a>/u);
+  assert.match(html(correctChapter("1002\\=10,000件。", "ja/12.md")), /100<sup>2<\/sup>=\u200B10,000/u);
 });
 
-test("文字ごとのルビとリンクのルビを組み、原文には訳文の表記を残す", () => {
-  const chapters = Array(11).fill("");
-  chapters.push("## 道<sup>ダオ</sup>\n\n巡撫<sup>じゅん　ぶ</sup>と[金盾](https://example.org/)<sup>きん　じゅん</sup>。1002\\=10,000件。");
-  const { blocks } = parsePlurality({ chapters, provenance: "nishio/plurality-japanese@989d08b5" }, "原本");
-  assert.equal(blocks[0].html, "<h2><ruby>道<rt>ダオ</rt></ruby></h2>\n");
-  assert.match(blocks[1].html, /<ruby>巡<rt>じゅん<\/rt><\/ruby><ruby>撫<rt>ぶ<\/rt><\/ruby>/u);
-  assert.match(blocks[1].html, /<a href="https:\/\/example.org\/">.*<ruby>盾<rt>じゅん<\/rt><\/ruby><\/a>/u);
-  assert.match(blocks[1].html, /100<sup>2<\/sup>=<wbr>10,000/u);
-  assert.match(blocks[1].sourceText, /1002\\=/u);
+test("HTML の上下付きと、漢字の続きに付けたかなのルビを読む", () => {
+  const rendered = html("天体観測<sup>かん そく</sup>、星座<sup>せいざ</sup>と x<sup>2</sup>、H<sub>2</sub>O");
+  assert.match(rendered, /天体<ruby>観<rt>かん<\/rt><\/ruby><ruby>測<rt>そく<\/rt><\/ruby>/u);
+  assert.match(rendered, /<ruby>星座<rt>せいざ<\/rt><\/ruby>と x<sup>2<\/sup>、H<sub>2<\/sub>O/u);
   assert.equal(html("<ruby>星座<rt>せいざ</rt></ruby>"), "<p><ruby>星座<rt>せいざ</rt></ruby></p>\n");
   assert.match(html('<ruby onmouseover="x">星座<rt>せいざ</rt></ruby>'), /&lt;ruby onmouseover=/u);
 });
@@ -183,15 +170,15 @@ test("記号のエスケープ、HTMLを通さない、brは改行、コメン�
   assert.doesNotMatch(rendered, /行頭|複数行|途中/u);
 });
 
-test("複数段落の脚注と、付属の本だけの字下げなしの続き", () => {
+test("Markdown の註は空行か次の註まで続き、Ulysses の註は行で区切る", () => {
   const source = "本文[^a]と次の註[^b]。\n\n[^a]: 最初の行。\n手で折った続き。\n\n    二つ目の段落。\n[^b]: 別の註。\n\n後の本文。";
   const regular = parseMarkdown(source, { mode: "markdown" });
-  const book = parseMarkdown(source, { mode: "markdown", bookChapter: 2 });
-  assert.match(regular.blocks.map(block => block.html).join(""), /手で折った続き。/u);
-  assert.doesNotMatch(book.blocks.map(block => block.html).join(""), /手で折った続き|二つ目の段落/u);
-  assert.match(book.notes.get("2-0-1").html, /最初の行。[\s\S]*手で折った続き。[\s\S]*<p>二つ目の段落。<\/p>/u);
-  assert.equal(book.notes.get("2-0-2").html, "<p>別の註。</p>\n");
-  assert.equal(book.blocks.at(-1).html, "<p>後の本文。</p>\n");
+  const ulysses = parseMarkdown(source, { mode: "ulysses" });
+  assert.match(ulysses.blocks.map(block => block.html).join(""), /手で折った続き。/u);
+  assert.doesNotMatch(regular.blocks.map(block => block.html).join(""), /手で折った続き|二つ目の段落/u);
+  assert.match(regular.notes.get("0-1").html, /最初の行。[\s\S]*手で折った続き。[\s\S]*<p>二つ目の段落。<\/p>/u);
+  assert.equal(regular.notes.get("0-2").html, "<p>別の註。</p>\n");
+  assert.equal(regular.blocks.at(-1).html, "<p>後の本文。</p>\n");
   const indented = "本文[^a]。\n\n[^a]: 最初の行。\n\n    二つ目の段落。";
   assert.match(html(indented), /data-footnote/u);
   assert.equal(parseMarkdown(indented).notes.get("0-1").html, "<p>最初の行。</p>\n<p>二つ目の段落。</p>\n");
@@ -292,7 +279,7 @@ test("組版チェック用サンプルとPlurality序章を通常の入口で�
   const read = name => readFile(new URL("../samples/" + name, import.meta.url), "utf8");
   const check = parseMarkdown(await read("check.md"));
   assert.equal(check.blocks.filter(block => block.type === "table").length, 1);
-  assert.equal(check.blocks.filter(block => block.type === "figure").length, 1);
+  assert.equal(check.blocks.filter(block => block.type === "figure").length, 2);
   assert.equal(check.blocks.filter(block => block.type === "math_block").length, 3);
   assert.ok([...check.notes.values()].some(note => /同じ注の二つ目の段落/u.test(note.html)));
   assert.equal(check.notes.size, 2);

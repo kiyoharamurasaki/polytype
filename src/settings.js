@@ -38,7 +38,7 @@ export const groups = [
     choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
   ]],
   ["bookbinding", [
-    choice("binding", "binding", "none", { file: "showHoleGuides", none: "hideHoleGuides" }),
+    choice("binding", "binding", "none", { file: "includeOnPaper", none: "omitFromPaper" }),
   ]],
   ["margins", [
     num("mi", "inside", 37, 5, 60, 1, "mm"), num("mo", "outside", 26, 5, 60, 1, "mm"),
@@ -46,6 +46,8 @@ export const groups = [
   ]],
   ["body", [
     choice("font", "font", "Hiragino Mincho ProN", null),
+    choice("latinFont", "latinFont", "inherit", { inherit: "sameAsBody", "Times New Roman": "Times New Roman",
+      "Helvetica Neue": "Helvetica Neue", Palatino: "Palatino" }),
     choice("weight", "weight", "400", null),
     num("size", "size", 10.5, 7, 16, .5, "pt"), num("lh", "lineHeight", 175, 100, 250, 5, "%"),
     num("indent", "indent", 1, 0, 3, .5, "em"),
@@ -61,11 +63,11 @@ export const groups = [
     choice("h1a", "titleAlignment", "center", { left: "left", center: "center" }),
   ]],
   ["emphasis", [
-    choice("em", "emphasisShape", "bold", { normal: "normal", bold: "bold", italic: "italic" }),
+    choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }),
     color("ec", "colors"),
   ]],
   ["quoteGroup", [
-    choice("quote", "quote", "normal", { normal: "normal", italic: "italic" }),
+    choice("quote", "quote", "normal", { normal: "plainShape", italic: "italic" }),
     choice("qa", "alignment", "inherit", { inherit: "sameAsBody", left: "left" }),
     color("qc", "colors"),
   ]],
@@ -75,11 +77,11 @@ export const groups = [
     choice("fna", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
   ], [
     num("dw", "ruleWidth", .5, 0, 2, .25, "pt"), num("fnlh", "lineHeight", 12, 8, 18, .5, "pt"),
-    num("fnt", "aboveRule", 4, 0, 20, 1, "mm"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
+    num("fnt", "aboveRule", 12, 0, 57, 1, "pt"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
   ["pageNumber", [
-    choice("hd", "chapterName", "chapter", { chapter: "showHoleGuides", none: "hideHoleGuides" }),
+    choice("hd", "chapterName", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
   ]],
 ];
@@ -99,6 +101,12 @@ export function settingValue(key, value, fallback = defaults[key]) {
   if (key === "weight") return /^(?:[1-9]00)$/u.test(value) ? String(value) : fallback;
   if (field.type === "color") return /^#[\da-f]{6}$/iu.test(value) ? String(value).toLowerCase() : fallback;
   return Object.hasOwn(field.options, value) ? value : fallback;
+}
+
+export function migrateStoredSettings(input, unit) {
+  if (unit === "pt" || input?.fnt == null || String(input.fnt).trim() === "" || !Number.isFinite(Number(input.fnt))) return input;
+  const points = Number((Number(input.fnt) * 72 / 25.4).toFixed(6));
+  return { ...input, fnt: points };
 }
 
 export function restoreSettings(input) {

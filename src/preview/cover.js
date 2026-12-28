@@ -1,6 +1,6 @@
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-export function coverInformation(blocks, filename, document) {
+export function coverInformation({ blocks, cover }, filename, document) {
   const titleIndex = blocks.findIndex(block => block.level === 1 && block.markup === "#");
   const author = titleIndex >= 0 ? blocks.find((block, index) => index > titleIndex && block.level === 6 && block.markup === "######") : undefined;
   function headingText(block) {
@@ -12,7 +12,8 @@ export function coverInformation(blocks, filename, document) {
   }
   const fallback = filename.replace(/\.[^.]+$/u, "").trim() || filename;
   return {
-    title: headingText(blocks[titleIndex]) || fallback, author: headingText(author),
+    title: cover?.title || headingText(blocks[titleIndex]) || fallback,
+    author: cover?.author || headingText(author),
     sourceText: [blocks[titleIndex]?.sourceText, author?.sourceText].filter(Boolean).join("\n\n"),
   };
 }

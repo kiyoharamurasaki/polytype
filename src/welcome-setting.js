@@ -75,7 +75,7 @@ export async function playSetting(figure, language) {
   });
   const size = parseFloat(getComputedStyle(source).fontSize);
   const run = (el, frames, delay, duration, easing = ease) => animations.push(el.animate(frames, { delay, duration, easing, fill: "both" }));
-  const begin = HOLD + GLIDE + 150;  // スタイル（.ulss）が手前に置かれてから、字が組まれ始める
+  const begin = HOLD + 300;
 
   lines.forEach((line, i) => {
     const [edge, top, right, bottom] = ink[i];
@@ -102,7 +102,7 @@ export async function playSetting(figure, language) {
   run(label, [{ opacity: 1 }, { opacity: 0 }], HOLD, 300, "linear");
   run(sheet, [{ transform: "translateX(-23.5%)" }, { transform: "none" }], HOLD, GLIDE);  // 図の真ん中 → 右
   const [md, ulss] = [".md", ".ulss"].map(name => figure.querySelector(".welcome-file" + name));
-  run(ulss, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], HOLD, GLIDE);
+  run(ulss, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], last - 500, GLIDE);
   run(md, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: .7, transform: "none" }], HOLD, GLIDE);
   Promise.all(animations.map(animation => animation.finished)).then(end, () => {});
 }

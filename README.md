@@ -22,7 +22,7 @@ A4 のプレビューを見ながら余白・書体・行送り・見出し・�
 
 ビルドは不要です。リポジトリのルートで `python3 -m http.server --bind 127.0.0.1 8000` を実行し、[ローカルの組版画面](http://127.0.0.1:8000/index.html) を開きます。
 
-`node tools/sync-plurality.mjs` で原本を取得してあるパソコンでは、ローカルの組版画面が `library/plurality/` の原稿と図を優先します。公開用データの再生成には `node tools/publish-plurality.mjs` を使います。
+`node tools/sync-plurality.mjs` で原本を取得し、`node tools/publish-plurality.mjs` で組版用の原稿を生成します。ローカルでは `library/plurality/print-index.json` を読み、すべての図と引用を含む版を開きます。公開版の原稿は `library/plurality-public/` に生成されます。
 
 - 指示書：`AGENTS.md`（実装）、`CLAUDE.md`（デザイン）
 - 仕様書：`docs/SPEC.md`

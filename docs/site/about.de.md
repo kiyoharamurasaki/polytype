@@ -4,7 +4,7 @@
 
 Polytype ist ein Satzwerkzeug für den Browser. Du kannst Markdown (.md) für Druck und PDF gestalten oder Ulysses-Stile (.ulss) mit einer Druckvorschau bearbeiten.
 
-Seit rund zehn Jahren schreibe ich in Ulysses. Weil ich Ulysses mag, habe ich Polytype entwickelt.
+Ich mag Ulysses, deshalb habe ich Polytype entwickelt.
 
 ## So geht’s
 

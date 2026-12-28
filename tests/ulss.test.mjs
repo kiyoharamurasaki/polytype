@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { headingColors, presets, restoreSettings } from "../src/settings.js";
+import { headingColors, migrateStoredSettings, presets, restoreSettings } from "../src/settings.js";
 import { generateULSS } from "../src/ulss/generate.js";
 import { parseULSS } from "../src/ulss/parse.js";
 
@@ -75,4 +75,19 @@ test("読み込んだスタイルは原文を保ち、変更した設定だけ�
   assert.equal(edited.match(/^defaults/gmu).length, 2);
   assert.equal(parseULSS("document-settings { column-count: 2 }").valid, true);
   assert.equal(parseULSS("この文章には設定がありません。").valid, false);
+});
+
+test("欧文書体と区切り線の上の空きが往復し、従来の mm を pt に換算する", () => {
+  const legacy = "area-footnotes { top-spacing: 4mm }";
+  const baseline = parseULSS(legacy).settings;
+  assert.ok(Math.abs(baseline.fnt - 4 * 72 / 25.4) < .000001);
+  assert.equal(migrateStoredSettings({ fnt: 4 }).fnt, baseline.fnt);
+  assert.equal(migrateStoredSettings({ fnt: 4 }, "pt").fnt, 4);
+  assert.equal(restoreSettings().fnt, 12);
+  const updated = { ...baseline, fnt: 16, latinFont: "Times New Roman" };
+  const exported = generateULSS(updated, { imported: { source: legacy, baseline } });
+  assert.match(exported, /@polytype-latin-font Times New Roman/u);
+  assert.match(exported, /top-spacing: 16pt/u);
+  assert.deepEqual(parseULSS(exported).settings, updated);
+  assert.equal(parseULSS(generateULSS({ latinFont: "Hiragino Sans" })).settings.latinFont, "inherit");
 });

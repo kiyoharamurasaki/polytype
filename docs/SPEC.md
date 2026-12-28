@@ -227,7 +227,7 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
   - 日本語：`https://github.com/nishio/plurality-japanese` の **`contents/japanese`（人が訳した版）**。同じリポジトリの `contents/japanese-auto` は機械翻訳なので使わない。
   - フォルダ名・ファイル名・図の置き場所は、取り込みスクリプトを書く前に実際のリポジトリで確かめること（この仕様書では確かめていない）。
 - **原本に沿って組む**：原本の文章、引用、図、脚注をそのまま組む。公開版では、図 5-4-A、5-6-A、5-7-B、6-0-A の画像と序章冒頭のダライ・ラマ14世の引用を各言語で省き、その箇所に説明と原本へのリンクを入れる。どの版（リポジトリとコミット）から取ったかを、画面と印刷物に示す。
-- `tools/sync-plurality.mjs` は固定したコミットの Markdown と図を `library/plurality/` に取得する。ループバックで開くと、このフォルダにある原本を優先する。`tools/publish-plurality.mjs` で生成する `library/plurality-public/` と `samples/plurality-index.json` を公開版に同梱する。表示時の原稿と図は同じサイトから読む。
+- `tools/sync-plurality.mjs` は固定したコミットの Markdown と図を `library/plurality/` に取得する。`tools/publish-plurality.mjs` は組版用の修正を Markdown に反映し、全素材入りのローカル版を `library/plurality/print/` に生成する。ループバックでは `library/plurality/print-index.json` がある場合にこの版を開く。`tools/publish-plurality.mjs` で生成する `library/plurality-public/` と `samples/plurality-index.json` を公開版に同梱する。表示時の原稿と図は同じサイトから読む。
 - 更新：GitHub Actions を月1回などで動かし、差分があればプルリクエストを作る（作者が確認して取り込む）。
 - 画面：原稿欄に「Plurality を読み込む」（言語と章を選ぶ）を置く。選んだ章を Markdown 式で読み込み、すぐ組む。既定の原稿は日本語版の序章など短い章。
 - 開始画面の「『Plurality』の全文を組んでみる」では、日本語・英語・ドイツ語から選べる。日本語版では人が訳した `contents/japanese/` の章を Markdown 式で組む。

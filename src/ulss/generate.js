@@ -6,7 +6,7 @@ const block = (selector, properties) => selector + " {\n" +
   Object.entries(properties).map(([name, value]) => "  " + name + ": " + value).join("\n") + "\n}";
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
 const generator = "Polytype 0.1";
-const metadataSettings = ["paper", "unit", "binding", "weight"];
+const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font" };
 const chapterHeader = s => s.hd === "chapter" ? {
   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
 } : { content: "none" };
@@ -63,7 +63,7 @@ function importedULSS(s, { source, baseline }, name, author) {
   }
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
   const metadata = new Map([["name", name], ["author", author], ["generator", generator],
-    ...metadataSettings.filter(changed).map(key => ["polytype-" + key, s[key]])]);
+    ...Object.entries(metadataSettings).filter(([key]) => changed(key)).map(([key, tag]) => ["polytype-" + tag, s[key]])]);
   const header = [...metadata].filter(([, value]) => value).map(([key, value]) => "// @" + key + " " + value);
   const original = source.replace(/^\uFEFF/u, "").replace(/^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu,
     (line, key) => metadata.has(key) ? "" : line);
@@ -81,7 +81,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     "// @name " + (metadataText(name) || "Polytype"),
     ...(metadataText(author) ? ["// @author " + metadataText(author)] : []),
     "// @generator " + generator,
-    ...metadataSettings.map(key => "// @polytype-" + key + " " + s[key]),
+    ...Object.entries(metadataSettings).map(([key, tag]) => "// @polytype-" + tag + " " + s[key]),
     block("document-settings", {
       ...(s.paper === "Kindle" && {
         "page-width": paperSizes.Kindle[0] + "mm", "page-height": paperSizes.Kindle[1] + "mm",
@@ -108,7 +108,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     block("area-header", chapterHeader(s)),
     block("area-footer", { content: "page-number", "bottom-spacing": s.pnb + "mm", "text-alignment": s.pna }),
     block("area-footnotes", {
-      "font-size": s.fn + "pt", "line-height": s.fnlh + "pt", "top-spacing": s.fnt + "mm",
+      "font-size": s.fn + "pt", "line-height": s.fnlh + "pt", "top-spacing": s.fnt + "pt",
       "text-alignment": s.fna === "inherit" ? "auto" : s.fna,
       "divider-length": s.dl + "mm", "divider-width": s.dw + "pt", "divider-position": s.dp, "divider-spacing": s.ds + "pt",
     }),

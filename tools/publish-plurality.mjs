@@ -1,6 +1,7 @@
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { correctChapter, prepareEdition } from "./plurality-edits.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const original = join(root, "library/plurality");
@@ -60,6 +61,7 @@ const omittedAssets = new Set();
 const publicAssets = new Set();
 const publicChapters = [];
 const manifest = {};
+const localManifest = {};
 
 function removeFigures(text, figures, excluded, omitted, notice, notes) {
   return text.replace(/<figure\b[^>]*>([\s\S]*?)<\/figure>/giu, (block, body) => {
@@ -86,14 +88,15 @@ for (const [lang, { repo, commit, chapters, figures }] of Object.entries(edition
   const omitted = new Set();
   let removedQuote = false;
   const publicEdition = { repo, commit, chapters: [], figures: {} };
+  const localEdition = { repo, commit, chapters: [], figures };
+  const publicTexts = [];
+  const localTexts = [];
 
   for (const chapter of chapters) {
     const { file } = chapter;
     let text = await readFile(join(original, file), "utf8");
-    if (file === "ja/04.md") {
-      // The print edition inserts a figure mid-sentence at this point.
-      text = text.replace(/(そしてそれが過去半)[ \t]*\r?\n\r?\n(世紀の大半[^\r\n]*?\S)[ \t]*(?=\r?$)/mu, "$1$2");
-    }
+    localTexts.push(["print/" + file, correctChapter(text, file)]);
+    localEdition.chapters.push({ ...chapter, file: "print/" + file });
     text = removeFigures(text, figures, excluded, omitted, notice, captionNotes[lang]);
     const addition = japaneseCaptions[file];
     if (addition) {
@@ -115,7 +118,7 @@ for (const [lang, { repo, commit, chapters, figures }] of Object.entries(edition
       if (text.includes(reference)) throw new Error("Omitted image still referenced in " + file);
     }
     const destination = publicDirectory + file;
-    publicChapters.push([destination, text]);
+    publicTexts.push([destination, correctChapter(text, file)]);
     publicEdition.chapters.push({ ...chapter, file: destination });
   }
   if (omitted.size !== 4 || !removedQuote) throw new Error("Missing an omission in the " + lang + " edition");
@@ -125,6 +128,14 @@ for (const [lang, { repo, commit, chapters, figures }] of Object.entries(edition
     publicEdition.figures[reference] = publicDirectory + file;
   }
   manifest[lang] = publicEdition;
+  localManifest[lang] = localEdition;
+  const provenance = repo + "@" + commit.slice(0, 8);
+  publicChapters.push(...prepareEdition(publicTexts, lang, source, provenance));
+  for (const [file, text] of prepareEdition(localTexts, lang, source, provenance)) {
+    const destination = join(original, file);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, text);
+  }
   console.log(`${lang}: ${chapters.length} chapters, ${omitted.size} figure notices and 1 quotation notice`);
 }
 
@@ -139,4 +150,5 @@ for (const [file, text] of publicChapters) {
 await mkdir(join(root, publicDirectory, "figures"), { recursive: true });
 for (const file of publicAssets) await copyFile(join(original, file), join(root, publicDirectory, file));
 await writeFile(join(root, "samples/plurality-index.json"), JSON.stringify(manifest, null, 2) + "\n");
+await writeFile(join(original, "print-index.json"), JSON.stringify(localManifest, null, 2) + "\n");
 console.log(`${publicAssets.size} distinct public figures`);
