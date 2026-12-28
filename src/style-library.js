@@ -12,7 +12,7 @@ function loadStyles() {
         const settings = restoreSettings(item.settings);
         const { cover, toc } = item.layout ?? {};
         const layout = typeof cover === "boolean" && typeof toc === "boolean" ? { cover, toc } : undefined;
-        return { ...item, paper: settings.paper, settings, layout };
+        return { ...item, paper: settings.paper, settings, layout, pinned: item.pinned === true };
       }) : [];
   } catch {
     return [];
@@ -65,6 +65,11 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   function overwrite(item) {
     const style = { ...item, ...capture() };
     if (replace(style)) select(style);
+  }
+
+  function togglePin(id) {
+    const item = styles.find(style => style.id === id);
+    return item ? replace({ ...item, pinned: !item.pinned }) : false;
   }
 
   function action(label, callback) {
@@ -159,6 +164,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       id: editing?.id ?? existing?.id ?? crypto.randomUUID(),
       name, author: $("saved-style-author").value.trim(),
       language: $("saved-style-language").value,
+      pinned: (editing ?? existing)?.pinned === true,
     };
     if (!(editing || existing ? replace(style) : store([...styles, style]))) return;
     editor.close();
@@ -166,5 +172,6 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     else select(style);
   });
 
-  return { show, get, builtIns, saved: () => styles, use: select, saveAs: item => edit(item, false), overwrite, remove };
+  const saved = () => styles.toSorted((a, b) => Number(b.pinned) - Number(a.pinned));
+  return { show, get, builtIns, saved, use: select, saveAs: item => edit(item, false), overwrite, remove, togglePin };
 }

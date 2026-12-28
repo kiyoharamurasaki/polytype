@@ -27,6 +27,8 @@ const swatches = {
   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
+const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
+const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hyph", "em", "quote"]);
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
@@ -394,7 +396,8 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       line.append(button);
     }
   }
-  if (["align", "fna", "unit"].includes(field.key)) {
+  if (segmentedChoices.has(field.key)) {
+    line.id = id;
     line.classList.add("segmented");
     line.setAttribute("role", "group");
     line.setAttribute("aria-label", label.textContent);
@@ -403,17 +406,19 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       const button = document.createElement("button");
       button.className = "btn";
       button.type = "button";
+      button.dataset.value = key;
       button.title = t(text);
       button.setAttribute("aria-pressed", String(value === key));
-      if (field.key !== "unit" && key !== "inherit") {
+      if (alignmentChoices.has(field.key) || key === "normal") {
         button.classList.add("alignment-icon");
-        button.dataset.alignment = key;
+        button.dataset.alignment = key === "normal" ? "inherit" : key;
         button.setAttribute("aria-label", t(text));
       } else button.textContent = t(text);
       button.addEventListener("click", () => {
         onChange(key);
-        if (field.key === "unit") $("controls").querySelector('[role="group"][aria-label="' + label.textContent + '"] [aria-pressed="true"]')?.focus();
-        else for (const member of line.children) member.setAttribute("aria-pressed", String(member === button));
+        const group = $(id);
+        for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
+        if (group !== line) group.querySelector('[aria-pressed="true"]').focus();
       });
       line.append(button);
     }
@@ -620,13 +625,25 @@ function drawTemplates() {
   $("personal-presets").replaceChildren(...saved.map(style => {
     const item = document.createElement("div");
     item.className = "personal-preset";
+    const pin = document.createElement("button");
+    pin.className = "btn style-pin";
+    pin.type = "button";
+    pin.dataset.styleId = style.id;
+    pin.setAttribute("aria-pressed", String(style.pinned));
+    pin.setAttribute("aria-label", t("pinStyle") + " · " + style.name);
+    pin.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>';
+    pin.addEventListener("click", () => {
+      if (!library.togglePin(style.id)) return;
+      drawTemplates();
+      $("personal-presets").querySelector('.style-pin[data-style-id="' + CSS.escape(style.id) + '"]')?.focus();
+    });
     const remove = document.createElement("button");
     remove.className = "btn style-delete";
     remove.type = "button";
     remove.textContent = "×";
     remove.setAttribute("aria-label", t("deleteStyle") + " · " + style.name);
     remove.addEventListener("click", () => library.remove(style));
-    item.append(toButton(style), remove);
+    item.append(toButton(style), pin, remove);
     return item;
   }));
 }

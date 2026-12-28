@@ -30,6 +30,7 @@
 <body>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
+    <span class="browser-note" hidden data-text="previewBrowser">現在は Preview 版のため、Chrome を推奨します</span>
     <div class="document-actions" data-workspace hidden>
       <button class="btn" type="button" id="document-name" popovertarget="srcpane"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg><span id="document-filename"></span><span class="chevron" aria-hidden="true"></span></button>
       <section id="srcpane" class="document-popover" popover aria-labelledby="document-name">
@@ -61,7 +62,7 @@
       <section id="export-menu" class="document-popover" popover aria-labelledby="export-button">
         <div class="document-menu">
           <button class="btn" id="print-button" type="button" aria-haspopup="dialog" data-text="print">印刷・PDF</button>
-          <button class="btn" id="kindle-button" type="button" aria-haspopup="dialog" data-text="sendToKindle">Kindle に送る</button>
+          <button class="btn" id="kindle-button" type="button" aria-haspopup="dialog" data-text="sendToKindle" hidden>Kindle に送る</button>
           <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss を書き出す</button>
         </div>
       </section>

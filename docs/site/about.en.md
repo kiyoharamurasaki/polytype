@@ -4,11 +4,11 @@ About Polytype
 
 Polytype is a typesetting tool that runs in your browser. Lay out Markdown (.md) for print or PDF, or edit Ulysses styles (.ulss) with a live preview of the printed page.
 
-I made Polytype because I love Ulysses, where I’ve been writing for about ten years. I wanted a better way to put what I write there on paper.
+I made Polytype because I love Ulysses, where I’ve been writing for about ten years.
 
 ## How to use it
 
-1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file, or paste with ⌘V. Polytype reads the content to tell which it is. Make edits in your usual editor, then reload here.
+1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file, or paste with ⌘V. The file type is detected automatically. Make edits in your usual editor, then reload here.
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
 3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Export a .ulss to use those settings in Ulysses.
 
@@ -49,7 +49,7 @@ Ulysses
 
 ## License
 
-Polytype is available under the [MIT License](./LICENSE). It was made by Kiyohara Murasaki.
+Polytype is available under the [MIT License](./LICENSE). It was made by [Kiyohara Murasaki](https://kiyoharamurasaki.com).
 
 Polytype is free. If you like it, [buy the author a coffee](#coffee).
 

@@ -56,6 +56,12 @@ a { color: inherit; }
   /* 原稿名の真下に開く（作者の報告、2026-12-22：名前は中央なのにメニューが左に出ていた） */
   #srcpane.document-popover { left: 50%; transform: translateX(-50%); }
 }
+/* Preview 版のあいだだけ出す、Chrome のおすすめ（作者、2026-12-28）。中央の原稿名とぶつかる幅では出さない */
+.browser-note { display: none; margin-inline: 12px auto; font-size: 12px; white-space: nowrap; color: var(--tx-2); }
+@media screen and (min-width: 1280px) {
+  .browser-note { display: block; }
+  .site-header:has(.browser-note:not([hidden])) .document-actions { max-width: calc(100% - 1040px); }
+}
 #document-name { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 32px; overflow-wrap: anywhere; text-align: start; font-size: 14px; font-weight: 600; }
 /* 原稿の名前は枠で囲み、押すとメニューが開くことを見せる */
 #document-name { padding-inline: 10px; border: 1px solid var(--ui); border-radius: var(--radius-s, 6px); }
@@ -205,8 +211,18 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .preset { overflow-wrap: anywhere; }
 #templates .style-save-actions { gap: 6px; border: 0; padding-block: 10px 4px; }
 #templates .style-save-actions .btn { min-height: 32px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); text-align: center; }
-.personal-preset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-.style-delete { min-width: 32px; min-height: 32px; padding: 0; font-size: 18px; line-height: 1; color: var(--tx-2); }
+/* 保存したスタイルは1行に1つ（作者、2026-12-28）：小さい紙・名前・用紙・ピン・× */
+#personal-presets { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.personal-preset { display: flex; align-items: center; }
+.personal-preset .preset { flex: 1; min-width: 0; flex-direction: row; gap: 8px; min-height: 32px; padding: 4px 6px; text-align: start; }
+.personal-preset .preset small { margin-inline-start: auto; white-space: nowrap; }
+.personal-preset .template-paper { height: 22px; margin: 0; }
+.personal-preset .template-paper::after { content: none; }
+.style-pin, .style-delete { flex: none; width: 28px; min-height: 32px; padding: 0; line-height: 1; color: var(--tx-2); }
+.style-delete { font-size: 16px; }
+.style-pin svg { vertical-align: middle; }
+.style-pin[aria-pressed="true"] { color: var(--accent); }
+.style-pin[aria-pressed="true"] svg { fill: currentColor; }
 /* 大見出しの組は横線で区切る（作者、2026-12-22） */
 #controls fieldset { margin: 16px 0 0; border: 0; padding: 0; min-width: 0; }
 /* 線は legend に引く。fieldset の上の線は、幅いっぱいの legend に隠れて見えないため */
@@ -268,9 +284,9 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
 .segmented { gap: 0; }
 .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
-/* 3つ並ぶとき（注の揃え：本文と同じ・両端・左）は、絵を細くして言葉を1行に収める */
+/* 3つ並ぶとき、言葉と絵が混ざるなら、絵を細くして言葉を1行に収める */
 .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
-.segmented:has(> :nth-child(3)) .alignment-icon { flex: 0 0 34px; }
+.segmented:has(> :nth-child(3)):has(> :not(.alignment-icon)) .alignment-icon { flex: 0 0 34px; }
 .segmented .btn[aria-pressed="true"], .page-navigation [aria-current], .menu-item[aria-checked="true"], #print-form fieldset label:has(:checked) { color: var(--tx); box-shadow: inset 0 0 0 1px var(--accent); }
 .more-settings { margin-block-start: 12px; color: var(--tx-2); }
 /* 「詳細」は項目名と同じ大きさ・色。閉じているとき ›、開いているとき ⌄（作者、2026-12-22：点は薄くて小さく見にくかった） */
@@ -284,7 +300,7 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
   vertical-align: middle;
   width: 14px;
   height: 12px;
-  --line: linear-gradient(currentColor, currentColor) left;
+  --line: linear-gradient(currentColor, currentColor) var(--side, left);
   background:
     var(--line) top 0 / var(--line-1, 100%) 1.5px,
     var(--line) top 3.5px / var(--line-2, 100%) 1.5px,
@@ -292,8 +308,12 @@ body:has(:is(#setting-mi, [data-step-for="mi"]):focus) #pages[data-guides] .bind
     var(--line) top 10.5px / var(--line-4, 100%) 1.5px;
   background-repeat: no-repeat;
 }
-/* Justified sits on the left, flush-left on the right (docs/DESIGN.md). */
-.alignment-icon[data-alignment="left"] { order: 1; --line-1: 93%; --line-2: 60%; --line-3: 80%; --line-4: 47%; }
+/* 並びは HTML の順：本文と同じ・両端・左・中央・右 */
+.alignment-icon:is([data-alignment="left"], [data-alignment="center"], [data-alignment="right"]) { --line-1: 93%; --line-2: 60%; --line-3: 80%; --line-4: 47%; }
+.alignment-icon[data-alignment="center"] { --side: center; }
+.alignment-icon[data-alignment="right"] { --side: right; }
+.alignment-icon[data-alignment="justified"] { --line-4: 60%; }  /* 最後の行は左寄せ（作者、2026-12-28） */
+.alignment-icon[data-alignment="inherit"] { --line-1: 0; --line-4: 0; }  /* 「本文と同じ」は = の形 */
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);

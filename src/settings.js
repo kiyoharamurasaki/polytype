@@ -38,7 +38,7 @@ export const groups = [
     choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
   ]],
   ["bookbinding", [
-    choice("binding", "binding", "none", { none: "unbound", file: "holePunch" }),
+    choice("binding", "binding", "none", { file: "showHoleGuides", none: "hideHoleGuides" }),
   ]],
   ["margins", [
     num("mi", "inside", 37, 5, 60, 1, "mm"), num("mo", "outside", 26, 5, 60, 1, "mm"),
@@ -58,10 +58,10 @@ export const groups = [
   ["headings", headingFields(headingLevels.slice(0, 2)), [
     ...headingFields(headingLevels.slice(2)),
     num("h1b", "titleAfterSpace", 8, 0, 40, 1, "pt"),
-    choice("h1a", "titleAlignment", "center", { center: "center", left: "left" }),
+    choice("h1a", "titleAlignment", "center", { left: "left", center: "center" }),
   ]],
   ["emphasis", [
-    choice("em", "emphasisShape", "bold", { bold: "bold", italic: "italic", normal: "normal" }),
+    choice("em", "emphasisShape", "bold", { normal: "normal", bold: "bold", italic: "italic" }),
     color("ec", "colors"),
   ]],
   ["quoteGroup", [

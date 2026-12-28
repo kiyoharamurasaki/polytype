@@ -6,6 +6,7 @@ const updates = {
   "index.html": [
     [title, previewTitle],
     ['class="preview-label" hidden', 'class="preview-label"'],
+    ['class="browser-note" hidden', 'class="browser-note"'],
     ['aria-label="Polytype">Polytype', 'aria-label="Polytype Preview">Polytype'],
   ],
   "README.md": [["# Polytype\n", "# Polytype Preview\n\n**v0.1.0 Preview**（2027-01-01）\n"]],

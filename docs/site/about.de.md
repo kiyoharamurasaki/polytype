@@ -4,11 +4,11 @@
 
 Polytype ist ein Satzwerkzeug für den Browser. Du kannst Markdown (.md) für Druck und PDF gestalten oder Ulysses-Stile (.ulss) mit einer Druckvorschau bearbeiten.
 
-Seit rund zehn Jahren schreibe ich in Ulysses. Weil ich Ulysses mag und meine Texte schöner zu Papier bringen wollte, habe ich Polytype entwickelt.
+Seit rund zehn Jahren schreibe ich in Ulysses. Weil ich Ulysses mag, habe ich Polytype entwickelt.
 
 ## So geht’s
 
-1. **Manuskript oder Stil öffnen.** Zieh eine .md- oder .ulss-Datei ins Fenster, wähle sie aus oder füge den Inhalt mit ⌘V ein. Polytype erkennt das Format am Inhalt. Bearbeite den Text in deinem Editor und lade ihn hier neu.
+1. **Manuskript oder Stil öffnen.** Zieh eine .md- oder .ulss-Datei ins Fenster, wähle sie aus oder füge den Inhalt mit ⌘V ein. Das Format wird automatisch erkannt. Bearbeite den Text in deinem Editor und lade ihn hier neu.
 2. **Vorlage wählen.** Wähle eine Vorlage für den Druck im Ordner oder für ein PDF. Wenn du eine .ulss-Datei geöffnet hast, beginnst du mit diesem Stil.
 3. **Anpassen und drucken.** Stelle Papierformat, Ränder, Schrift und Farben ein und drucke den Text oder speichere ihn als PDF. Exportiere eine .ulss-Datei, um die Einstellungen in Ulysses zu verwenden.
 
@@ -49,7 +49,7 @@ Ulysses
 
 ## Lizenz
 
-Polytype steht unter der [MIT-Lizenz](./LICENSE). Entwickelt von Kiyohara Murasaki.
+Polytype steht unter der [MIT-Lizenz](./LICENSE). Entwickelt von [Kiyohara Murasaki](https://kiyoharamurasaki.com).
 
 Polytype ist kostenlos. Wenn es dir gefällt, kannst du [dem Autor einen Kaffee spendieren](#coffee).
 

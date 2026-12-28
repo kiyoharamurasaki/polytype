@@ -741,6 +741,44 @@ Chrome と WebKit を幅1280・1024・390pxで確認した。今回変更した�
 
 一緒にコミットしてほしいもの（Claude）：文書と About の「道具」を「ツール」に替えた（作者の指示。`docs/site/about.ja.md` も）。`docs/design/welcome/` は見本なので、まだ画面に入れない。
 
+### パネル・About・ヘッダーの直し（2026-12-28、作者。Claude から Codex へ）
+
+**31日まで。上の「紙に刷る前の直し」が先。** 1〜4 の CSS は `src/styles/app.css` に入れた。
+
+1. **選択肢が2つか3つの設定は、プルダウンをやめて横に並べる** 済（2026-12-28）。`segmented` と同じ作りを `ts`、`binding`、`hyph`、`h1a`、`em`、`quote`、`qa`、`dp`、`pna` にも使う（`align`、`fna`、`unit` は今のまま）。
+   - 揃えと位置（`align`、`h1a`、`qa`、`fna`、`dp`、`pna`）は、全部 `alignment-icon` と `data-alignment`（`inherit`・`justified`・`left`・`center`・`right`）。
+   - 「本文と同じ」は言葉をやめて、`alignment-icon` と `data-alignment="inherit"`。`em` と `quote` の `normal` も同じ絵にする。`aria-label` と `title` に「本文と同じ」を残す。
+   - 並びは HTML の順のまま出る（CSS の `order` は外した）。`h1a` は左・中央の順、`em` は「本文と同じ」を先頭にする。
+2. **穴の表示** 済（2026-12-28）。`binding` は画面に穴の目印を出すだけなので、名前を変える。値（`none`、`file`）は変えない。
+
+   | | 日本語 | 英語 | ドイツ語 |
+   |---|---|---|---|
+   | 項目名 | パンチ穴の目印 | Punch hole guides | Lochmarken |
+   | `file` | 表示する | Show | Anzeigen |
+   | `none` | 表示しない | Hide | Ausblenden |
+
+3. **自分のスタイルを1行に1つにし、ピン留めを足す** 済（2026-12-28）。`.personal-preset` の中を、今のボタン、`button.btn.style-pin`、`button.btn.style-delete` の順にする。ピンは `aria-pressed` で入り切りし、`aria-label` は「ピン留め · 名前」（Pin / Anheften）。留めたものを上に並べ、`polytype.styles.v1` に残す。絵：
+   `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>`
+4. **Chrome のおすすめをヘッダーに出す** 済（2026-12-28）。`index.html` の `.wordmark` のすぐ後ろに `<span class="browser-note">`。`.preview-label` と同じ条件で出し消しする。幅1280px以上でだけ見える。
+   - 日「現在は Preview 版のため、Chrome を推奨します」、英「Preview version. Chrome recommended.」、独「Preview-Version. Chrome empfohlen.」
+5. **About の言葉** 済（2026-12-28、`docs/site/about.*.md`）
+   - 日本語の「Ulysses で書いた原稿を、もっと気持ちよく紙に刷りたくて。」を消す。英語の「I wanted a better way to put what I write there on paper.」も消す。ドイツ語は「Seit rund zehn Jahren schreibe ich in Ulysses. Weil ich Ulysses mag, habe ich Polytype entwickelt.」にする。
+   - 人が原稿を見ているように読めるので変える。日「原稿なのかスタイルなのかは、自動で判断します。」、英「The file type is detected automatically.」、独「Das Format wird automatisch erkannt.」
+   - 作者の名前をリンクにする。3言語とも「ライセンス」の `Kiyohara Murasaki` を `[Kiyohara Murasaki](https://kiyoharamurasaki.com)` にする。
+6. **「Kindle に送る」は v1.1 以降に回す** 済（2026-12-28）。「書き出し」のメニューからボタンを隠す。仕組みは消さない。
+7. **設定を変えたときの待ち時間**（未。調べた結果。大きな直しは公開のあとでよい）
+   - 『Plurality』日本語版で文字の大きさを変えると、302〜333ページを全部組み直す。Safari の表示エンジンで、5dc5770 は約8秒、試作パッチを入れた作業中の版は約11〜12秒（どちらも1〜2回だけ測った）。Chrome は約15秒で、パッチの前と後でほとんど同じ。色は組み直さないので待たない。
+   - 内訳（作業中の版、約10秒のうち）：`relaxLooseJapaneseLines` 3.6秒、`splitToFit` 3.4秒、`fitsPage` 1.7秒。Chrome では `fitsPage` が6.1秒でいちばん長い。
+   - 測り終えたページを `display: none` にしても、ほとんど変わらなかった。
+   - 案：章（`h1`、`data-start-page`）は必ず新しいページから始まるので、章ごとに組める。見ている章を先に組んで出し、残りは後ろで続ける。左右のページと番号は、前の章のページ数が決まってから合わせる。
+8. **Preview 版は Chrome を基準にする** 済（2026-12-28）（作者が決定、2026-12-28。`docs/DECISIONS.md`）。数字の合格は Chrome で決める。WebKit は、開く・組む・刷るが壊れていないことだけでよい。`docs/SPEC.md` の受け入れ条件（Chrome と Safari）も、Preview の間はこれに合わせて直してほしい。
+9. **明朝とゴシックで改行が変わる**（公開のあと。調べた結果だけ）。Chrome、『Plurality』日本語版、10.5pt、ヒラギノ明朝とヒラギノ角ゴ。
+   - ページ数は301と302。ページをまたがない段落974のうち、298で改行の場所が変わる。
+   - 日本語の字の幅は同じ。「Plurality 2024」は角ゴのほうが約7%広い（11ptで測った）。欧文の書体を別に決めれば、大半は減る見込み。
+   - 英数字のない段落でも、318のうち32で1字ずれる。原因はまだ分かっていない。
+
+Chrome で、設定の切り替えと復元、ピン留めの並びと再読み込み、About の3言語と作者リンクを確認した。公開準備を再現した一時コピーで、推奨文が Preview の幅1280px以上で表示され、原稿名に重ならないことを確認した。『Plurality』公開用の全文は日本語301ページ・英語379ページ・ドイツ語451ページで、前回の組版と一致した。WebKit は、日本語版を開いて組み、印刷を呼び出せることを確認した。
+
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 
 パネルの CSS（2026-12-22）：数値の欄は、単位の上を押しても入力できるようにした（入力欄を単位の下まで広げた）。HTML の並び（input、`.u`、`.step-buttons`）は変えないでほしい。
