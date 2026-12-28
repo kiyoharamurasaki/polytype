@@ -208,6 +208,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .preset .template-paper { height: 62px; margin-block-end: 4px; box-shadow: 0 1px 4px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
 /* 綴じるテンプレート（data-binder）の紙には、とじ側に2つ穴を描く（作者、2026-12-22） */
 .template-paper[data-binder]::after { content: ""; position: absolute; inset: 0 auto 0 2px; width: 5px; background: radial-gradient(circle 1.6px at 50% 30%, var(--bg) 95%, transparent), radial-gradient(circle 1.6px at 50% 70%, var(--bg) 95%, transparent); }
+#restore-presets { color: var(--tx-2); text-align: start; }
 .template-links { display: flex; flex-direction: column; border-block: 1px solid var(--bg-2); padding-block: 6px; color: var(--tx-2); }
 .template-links .btn, .document-menu .btn { text-align: start; }
 /* 自分のスタイル（作者、2026-12-24）：保存は、管理や読み込みのリンクより目立つ、幅いっぱいのボタンにする */

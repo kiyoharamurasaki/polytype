@@ -512,6 +512,8 @@ async function fillPageFeet(pages, isCurrent) {
       if (fits()) low = factor; else high = factor;
     }
     page.style.setProperty("--body-leading", leading * low);
+    // Express the following spacing limits in lines of the adjusted page.
+    const fittedLine = parseFloat(getComputedStyle(body).lineHeight);
     const spread = (elements, limit) => {
       const left = room();
       if (left < line / 4 || !elements.length) return;
@@ -538,9 +540,9 @@ async function fillPageFeet(pages, isCurrent) {
     };
     const inner = [...body.children].slice(1);
     const besideBlocks = inner.filter(element => element.matches(structural) || element.previousElementSibling.matches(structural));
-    spread(besideBlocks, line * 1.5);
-    spread(inner.filter(element => !besideBlocks.includes(element)), line / 2);
-    spread([...body.querySelectorAll(":scope > :is(ol, ul) > li + li")], line / 2);
+    spread(besideBlocks, fittedLine * 1.5);
+    spread(inner.filter(element => !besideBlocks.includes(element)), fittedLine / 2);
+    spread([...body.querySelectorAll(":scope > :is(ol, ul) > li + li")], fittedLine / 2);
   }
 }
 

@@ -317,6 +317,29 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ�
       gap >= 1 && why !== "章の終わり" && why !== "本の終わり"));
     assert.deepEqual(gaps, [], language + " pages with at least one line of blank space");
     assert.equal(await page.locator("#pages .markdown-page-overflow").count(), 0);
+    const manuscriptSymbols = await page.locator("#pages .tb > *, #pages .fn .footnote > div").evaluateAll((blocks, lang) =>
+      blocks.flatMap(block => {
+        const copy = block.cloneNode(true);
+        // A URL can continue onto another page without its scheme.
+        for (const node of copy.querySelectorAll("code, .katex, a.url")) node.remove();
+        const printed = copy.textContent.replace(/https?:\/\/[ \t]*[^\s<>"〕]+/gu, "");
+        const prose = lang === "de"
+          ? printed.replace(/Autor\*innen|extitutioneller\*|\*Anmerkung des Übersetzers:/gu, "")
+          : printed;
+        const marker = /<\/?span\b|[_*]|\d\^\d/u.exec(prose);
+        return marker ? [{ page: block.closest(".page").dataset.pageNumber, marker: marker[0] }] : [];
+      }), language);
+    assert.deepEqual(manuscriptSymbols, [], language + " stray manuscript markup in print");
+    assert.equal(await page.locator("#pages .fn em").filter({ hasText: "Stanford Institute for Economic Policy Research (SIEPR) Working Paper" }).count(), 1);
+    if (language === "en") {
+      const powers = await page.locator("#pages .tb p").filter({ hasText: "fifth-degree relationships" }).locator("sup:not([data-footnote])").allTextContents();
+      assert.deepEqual(powers, ["2", "3", "4", "5"]);
+    }
+    if (language === "de") {
+      assert.equal(await page.locator("#pages .tb a em").filter({ hasText: "The Journey of Humanity" }).count(), 1);
+      assert.equal(await page.locator("#pages .fn em").filter({ hasText: "Simians, Cyborgs and Women: Die Neuerfindung der Natur" }).count(), 1);
+      assert.equal(await page.locator("#pages .tb").getByText("*Anmerkung des Übersetzers:", { exact: false }).count(), 1);
+    }
     if (language !== "ja") {
       const hyphens = page.locator("#pages .page-break-hyphen");
       assert.ok(await hyphens.count() > 0, language + " preserves real hyphenation at page breaks");

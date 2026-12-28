@@ -33,6 +33,13 @@ export function correctChapter(text, file) {
     .replace(malformedLink, "$1($2)")
     .replace(escapedURL, match => match.startsWith("<") ? match : match.replace(/\\([_&#~().])/gu, "$1"));
   switch (file) {
+    case "en/02.md":
+    case "de/02.md":
+      return text.replaceAll('<span aria-label="Plurality">⿻</span>', "⿻");
+    case "ja/26.md":
+    case "en/28.md":
+    case "de/28.md":
+      return text.replace(/(?:\\_\\_|__)(Stanford Institute for Economic Policy Research \(SIEPR\) Working Paper)\\?_/u, "_$1_");
     case "ja/04.md":
       return text.replace(/(そしてそれが過去半)[ \t]*\r?\n\r?\n(世紀の大半[^\r\n]*?\S)[ \t]*(?=\r?$)/mu, "$1$2")
         .replace("民間主導<sup>しゅどう</sup>", "民間<ruby>主導<rt>しゅどう</rt></ruby>");
@@ -44,6 +51,8 @@ export function correctChapter(text, file) {
         "[<ruby>金<rt>きん</rt></ruby><ruby>盾<rt>じゅん</rt></ruby>]($1)");
     case "ja/12.md":
       return text.replace(/(?<!\d)100([2-5])\\=(?=\d)/gu, "100^$1^=\u200B");
+    case "en/14.md":
+      return text.replace(/(?<!\d)100\^([2-5])=(?=\d)/gu, "100^$1^=\u200B");
     case "en/06.md":
     case "de/06.md":
       return text.replaceAll("[^Ngrams]", "[^ngrams]");
@@ -57,6 +66,12 @@ export function correctChapter(text, file) {
       return splitRepeatedNote(text, "Deming");
     case "en/30.md":
       return splitRepeatedNote(text, "Note");
+    case "de/01.md":
+      return text.replace(/von\[\*(The Journey of Humanity)\]\(([^)]+)\)\*/u, "von [*$1*]($2)");
+    case "de/15.md":
+      return text.replace("geschützt sind**.", "geschützt sind.");
+    case "de/29.md":
+      return text.replace("_Simians, Cyborgs and Women: Die Neuerfindung der Natur (", "_Simians, Cyborgs and Women: Die Neuerfindung der Natur_ (");
     default:
       return text;
   }
