@@ -6,7 +6,7 @@ const block = (selector, properties) => selector + " {\n" +
   Object.entries(properties).map(([name, value]) => "  " + name + ": " + value).join("\n") + "\n}";
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
 const generator = "Polytype 0.1";
-const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font" };
+const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font", mathGap: "math-gap" };
 const chapterHeader = s => s.hd === "chapter" ? {
   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
 } : { content: "none" };
@@ -64,7 +64,8 @@ function importedULSS(s, { source, baseline }, name, author) {
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
   const metadata = new Map([["name", name], ["author", author], ["generator", generator],
     ...Object.entries(metadataSettings).filter(([key]) => changed(key)).map(([key, tag]) => ["polytype-" + tag, s[key]])]);
-  const header = [...metadata].filter(([, value]) => value).map(([key, value]) => "// @" + key + " " + value);
+  const header = [...metadata].filter(([, value]) => value != null && value !== "")
+    .map(([key, value]) => "// @" + key + " " + value);
   const original = source.replace(/^\uFEFF/u, "").replace(/^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu,
     (line, key) => metadata.has(key) ? "" : line);
   // Ulysses applies later declarations last. Keep original rules, including variables and mixins,
@@ -114,7 +115,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     }),
     block("block-all", { "margin-top": "12pt", "margin-bottom": "12pt", "margin-left": "3em", "margin-right": "3em" }),
     block("block-quote", {
-      "font-slant": s.quote, "font-color": s.qc, ...(s.qa === "left" && { "text-alignment": "left" }),
+      "font-slant": s.quote, "font-color": s.qc, ...(s.qa !== "inherit" && { "text-alignment": s.qa }),
     }),
     block("block-quote paragraph", { "first-line-indent": "0em" }),
     block("list-all paragraph", { "first-line-indent": "0em" }),

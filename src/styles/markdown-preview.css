@@ -171,7 +171,9 @@
 .markdown-page .tb .paragraph-divider { height: 1lh; }
 .markdown-page .katex { font-size: 1.1em; }
 .markdown-page .katex .cjk_fallback { font-size: .91em; }
-.markdown-page .tb .katex-display { margin: 10pt 0; }
+.markdown-page .tb .katex-display { margin: var(--math-gap, 10pt) 0; }
+/* At the top of a page, leave the space a line of text has above its letters. */
+.markdown-page .tb > .katex-display:first-child { margin-top: calc((var(--body-leading, 1.75) - 1) * .5em); }
 .markdown-page .tb figure { margin: 12pt 0; text-align: center; }
 .markdown-page .tb figure img {
   display: block;

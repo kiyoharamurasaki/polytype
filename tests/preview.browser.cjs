@@ -45,7 +45,7 @@ function pageServer({ localEditions = false } = {}) {
     }
     const contentType = contentTypes[path.extname(pathname)];
     if (!contentType || (!localEditions && pathname.startsWith("/library/plurality/")) ||
-        (!["/index.html", "/about.html", "/legal.html", "/changelog.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
+        (!["/index.html", "/about.html", "/legal.html", "/changelog.html", "/layout.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
       response.writeHead(404).end();
       return;
     }
@@ -506,8 +506,9 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
-  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html?test");
   await page.locator(".welcome-picture.is-setting").waitFor();
+  assert.equal(await page.getByRole("button", { name: "もう一度動かす" }).count(), 0);
   const mobileNotice = page.locator("#mobile-notice");
   assert.equal(await mobileNotice.isVisible(), true);
   assert.ok(await mobileNotice.evaluate(notice => {
@@ -607,6 +608,42 @@ test("横に長い独立した数式は式番号と一緒に版面に収まる",
   });
   assert.equal(layout.length, 2);
   assert.ok(layout.every(item => item.scale > 0 && item.scale < 100 && item.fits), JSON.stringify(layout));
+});
+
+test("版面の上で分数を切らず、数式の前後の空きを変えられる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const source = "$$\\frac{a+b}{c+d}$$\n\n二つ目の式を組みます。\n\n$$x + y = z$$";
+  await page.locator("#file-input").setInputFiles({ name: "数式.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  const formulas = page.locator("#pages .tb > .katex-display");
+  await formulas.first().waitFor();
+  const leading = page.locator("#setting-lh");
+  await leading.fill("170");
+  await leading.blur();
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  const metrics = () => formulas.evaluateAll(items => items.map(formula => {
+    const glyphs = [...formula.querySelectorAll(".katex-html .vlist .mord, .katex-html .katex-mord")];
+    const clipped = glyphs.some(glyph => glyph.getBoundingClientRect().top < formula.parentElement.getBoundingClientRect().top - 0.5);
+    const style = getComputedStyle(formula);
+    return { marginTop: parseFloat(style.marginTop), marginBottom: parseFloat(style.marginBottom), glyphs: glyphs.length, clipped };
+  }));
+  const [pageTop, following] = await metrics();
+  assert.ok(pageTop.glyphs > 0 && pageTop.marginTop > 0 && !pageTop.clipped, JSON.stringify(pageTop));
+  assert.ok(Math.abs(following.marginTop - 10 * 4 / 3) < 0.1);
+  const gap = page.locator("#setting-mathGap");
+  await gap.fill("18");
+  await gap.blur();
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  const [updatedTop, updatedFollowing] = await metrics();
+  assert.equal(updatedTop.marginTop, pageTop.marginTop);
+  assert.equal(updatedTop.clipped, false);
+  assert.equal(updatedFollowing.marginTop, 24);
+  assert.equal(updatedFollowing.marginBottom, 24);
 });
 
 test("選んだページの原文をツールバーから読み、用紙を移動できる", async t => {
@@ -1134,8 +1171,19 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   assert.equal(await latinFont.inputValue(), "Times New Roman");
   await page.locator("#template-name").click();
   const basic = rows.filter({ has: page.locator('[data-style-id="basic"].preset') });
-  await basic.locator(".style-pin").click();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const pinBasic = basic.locator(".style-pin");
+  const pinMotions = () => pinBasic.evaluate(button => {
+    button.click();
+    return [...document.querySelectorAll("#presets > .personal-preset")].flatMap(row =>
+      row.getAnimations().map(animation => animation.effect.getTiming().duration));
+  });
+  const animated = await pinMotions();
+  assert.ok(animated.length > 0 && animated.every(duration => duration === 260));
   assert.equal(await rows.first().locator(".preset").getAttribute("data-style-id"), "basic");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await pinMotions(), []);
+  assert.equal(await pinBasic.getAttribute("aria-pressed"), "false");
   page.once("dialog", dialog => dialog.accept());
   await binder.locator(".style-delete").click();
   assert.equal(await binder.count(), 0);
@@ -1146,6 +1194,95 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   assert.equal(await basic.locator(".style-pin").getAttribute("aria-pressed"), "false");
   await binder.locator(".preset").click();
   assert.equal(await latinFont.inputValue(), "inherit");
+});
+
+test("本文に従う揃えを固定でき、換算した数値は表示だけ丸める", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  await page.goto(origin + "/index.html");
+  await page.evaluate(() => {
+    localStorage.setItem("polytype.session.v1", JSON.stringify({ settings: { fnt: 4, dw: 0.25, qa: "inherit", fna: "inherit" } }));
+  });
+  await page.reload();
+  const source = "# 見本\n\n> 引用。[^a]\n\n[^a]: 註の本文です。";
+  await page.locator("#file-input").setInputFiles({ name: "揃え.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  await page.locator("#pages .tb blockquote").waitFor();
+  const matchesBody = () => Promise.all(["qa", "fna"].map(key => segmentedValue(page, key)));
+  assert.deepEqual(await matchesBody(), ["justified", "justified"]);
+  await chooseSetting(page, "align", "left");
+  assert.deepEqual(await matchesBody(), ["left", "left"]);
+  await chooseSetting(page, "qa", "left");
+  await chooseSetting(page, "fna", "left");
+  await chooseSetting(page, "align", "justified");
+  assert.deepEqual(await matchesBody(), ["left", "left"]);
+  await chooseSetting(page, "qa", "justified");
+  await chooseSetting(page, "fna", "justified");
+  await chooseSetting(page, "align", "left");
+  assert.deepEqual(await matchesBody(), ["justified", "justified"]);
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.equal(await page.locator("#pages blockquote").evaluate(el => getComputedStyle(el).textAlign), "justify");
+  assert.equal(await page.locator("#pages .fn:not(:empty)").evaluate(el => getComputedStyle(el).textAlign), "justify");
+
+  const notesDetails = page.locator("#notes-details");
+  await notesDetails.locator("summary").click();
+  const gap = page.locator("#setting-fnt");
+  assert.equal(await gap.inputValue(), "11.3");
+  assert.equal(await page.locator("#setting-dw").inputValue(), "0.25");
+  await page.locator('[data-step-for="dw"]').first().click();
+  assert.equal(await page.locator("#setting-dw").inputValue(), "0.5");
+  const storedGap = () => page.evaluate(() => JSON.parse(localStorage.getItem("polytype.session.v1")).settings.fnt);
+  assert.ok(Math.abs(await storedGap() - 4 * 72 / 25.4) < 0.000001);
+  const steps = page.locator('[data-step-for="fnt"]');
+  await steps.first().click();
+  assert.equal(await gap.inputValue(), "12");
+  await steps.first().click();
+  assert.equal(await gap.inputValue(), "13");
+  await steps.last().click();
+  assert.equal(await storedGap(), 12);
+  await gap.fill("11.5");
+  await gap.blur();
+  await steps.last().click();
+  assert.equal(await storedGap(), 11);
+});
+
+test("組み方の決まりがフッターから開き、3言語で表示される", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  for (const file of ["/index.html", "/about.html", "/legal.html", "/changelog.html"]) {
+    await page.goto(origin + file);
+    const link = page.locator('footer a[data-text="layout"]');
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute("href"), "./layout.html");
+  }
+  await page.locator('footer a[data-text="layout"]').click();
+  await page.waitForURL(origin + "/layout.html");
+  const article = page.locator('article[data-info-page="layout"]');
+  const locales = [
+    ["ja", "日本語", "組み方の決まり", "ページの分かれ目"],
+    ["en", "English", "Layout rules", "Where pages break"],
+    ["de", "Deutsch", "Satzregeln", "Seitenumbruch"],
+  ];
+  for (const [lang, option, title, section] of locales) {
+    if (lang !== "ja") {
+      await page.locator("#language").click();
+      await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+    }
+    await article.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.equal(await article.getByRole("heading", { name: section, exact: true }).count(), 1);
+    assert.equal(await page.locator("html").getAttribute("lang"), lang);
+    assert.equal(await page.title(), title + " · Polytype");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
 });
 
 test("設定を一つずつ取り消し、テンプレートとの差分から個別に戻せる", async t => {
@@ -1166,7 +1303,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "注と区切り線", "章名とページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "章名とページ番号"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
   assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
@@ -1187,7 +1324,9 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
   assert.equal(await page.locator("#pages blockquote").evaluate(quote => getComputedStyle(quote).color), "rgb(113, 38, 31)");
   assert.equal(await page.locator("#settings-group-colors, #more-settings").count(), 0);
-  for (const key of ["h1", "h1t", "hc1", "h2", "h2t", "hc2"]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+  for (const key of ["h1", "h1t", "h1b", "h1a", "hc1", "h2", "h2t", "hc2"]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+  assert.equal(await page.locator('label[for="setting-h1b"]').textContent(), "# 後の空き");
+  assert.equal(await page.locator("#setting-h1a").getAttribute("aria-label"), "# 揃え");
   assert.equal(await page.locator("#setting-h3").isVisible(), false);
   await headingDetails.locator("summary").click();
   for (const level of [3, 4, 5, 6]) {
@@ -1197,15 +1336,14 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.style.getPropertyValue("--swatch"))),
       ["#000000", "#af3029", "#205ea6", "#5e409d"]);
   }
-  assert.deepEqual(await headingDetails.locator(".row > label").allTextContents().then(labels => labels.slice(-2)),
-    ["タイトルの後の空き", "タイトルの揃え"]);
+  assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
   await notesDetails.locator("summary").click();
   const choices = {
     ts: ["yes", "no"], binding: ["file", "none"], hyph: ["yes", "no"],
     h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
-    qa: ["inherit", "left"], dp: ["left", "right"], pna: ["left", "center", "right"],
-    align: ["justified", "left"], fna: ["inherit", "justified", "left"], unit: ["mm", "in"],
+    qa: ["justified", "left"], dp: ["left", "right"], pna: ["left", "center", "right"],
+    align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
   };
   for (const [key, values] of Object.entries(choices)) {
     const group = page.locator("#setting-" + key);
@@ -1213,18 +1351,21 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     assert.deepEqual(await group.locator("button").evaluateAll(buttons => buttons.map(button => button.dataset.value)), values);
     assert.equal(await group.locator('[aria-pressed="true"]').count(), 1);
   }
-  for (const key of ["qa", "fna"]) {
-    const inherit = page.locator(`#setting-${key} [data-value="inherit"]`);
-    assert.equal(await inherit.locator("use").getAttribute("href"), "#align-body");
-    assert.equal(await inherit.getAttribute("aria-label"), "本文と同じ");
-    assert.equal(await inherit.getAttribute("title"), "本文と同じ");
+  for (const [key, icons] of Object.entries({
+    align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
+    qa: ["#align-justify", "#align-left"], fna: ["#align-justify", "#align-left"],
+    dp: ["#rule-left", "#rule-right"], pna: ["#number-left", "#number-center", "#number-right"],
+  })) {
+    assert.deepEqual(await page.locator(`#setting-${key} use`).evaluateAll(uses =>
+      uses.map(use => use.getAttribute("href"))), icons);
   }
-  for (const key of ["em", "quote"]) {
-    const regular = page.locator(`#setting-${key} [data-value="normal"]`);
-    assert.equal(await regular.textContent(), "普通");
-    assert.equal(await regular.getAttribute("aria-label"), "普通");
+  for (const [key, letters, names] of [["em", ["T", "B", "I"], ["普通", "太字", "斜体"]], ["quote", ["T", "I"], ["普通", "斜体"]]]) {
+    const buttons = page.locator(`#setting-${key} button`);
+    assert.deepEqual(await buttons.allTextContents(), letters);
+    assert.deepEqual(await buttons.evaluateAll(rows => rows.map(button => [button.title, button.getAttribute("aria-label")])),
+      names.map(name => [name, name]));
   }
-  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "800");
+  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "900");
   assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");

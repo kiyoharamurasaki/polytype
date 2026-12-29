@@ -289,12 +289,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .segmented { gap: 0; }
 .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
-/* 3つ並ぶとき、言葉と絵が混ざるなら、絵を細くして言葉を1行に収める */
+/* 3つ並ぶとき、言葉を1行に収める */
 .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
-.segmented:has(> :nth-child(3)):has(> :not(.alignment-icon)) .alignment-icon { flex: 0 0 34px; }
-/* 普通・太字・斜体は、言葉をその形で書く（作者、2026-12-29） */
-.segmented .btn[data-value="bold"] { font-weight: 800; }
-.segmented .btn[data-value="italic"] { font-style: italic; }
 .segmented .btn[aria-pressed="true"], .page-navigation [aria-current], .menu-item[aria-checked="true"], #print-form fieldset label:has(:checked) { color: var(--tx); box-shadow: inset 0 0 0 1px var(--accent); }
 .more-settings { margin-block-start: 12px; color: var(--tx-2); }
 /* 「詳細」は項目名と同じ大きさ・色。閉じているとき ›、開いているとき ⌄（作者、2026-12-22：点は薄くて小さく見にくかった） */
@@ -302,26 +298,15 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .more-settings[open] > summary { background: var(--chevron-down) right 1px center no-repeat; }
 .more-settings summary::-webkit-details-marker { display: none; }
 .typeface-select { font-family: var(--selected-font), var(--font-ui); }
-.alignment-icon::before {
-  content: "";
-  display: inline-block;
-  vertical-align: middle;
-  width: 14px;
-  height: 12px;
-  --line: linear-gradient(currentColor, currentColor) var(--side, left);
-  background:
-    var(--line) top 0 / var(--line-1, 100%) 1.5px,
-    var(--line) top 3.5px / var(--line-2, 100%) 1.5px,
-    var(--line) top 7px / var(--line-3, 100%) 1.5px,
-    var(--line) top 10.5px / var(--line-4, 100%) 1.5px;
-  background-repeat: no-repeat;
-}
-/* 並びは HTML の順：本文と同じ・両端・左・中央・右 */
-.alignment-icon:is([data-alignment="left"], [data-alignment="center"], [data-alignment="right"]) { --line-1: 93%; --line-2: 60%; --line-3: 80%; --line-4: 47%; }
-.alignment-icon[data-alignment="center"] { --side: center; }
-.alignment-icon[data-alignment="right"] { --side: right; }
-.alignment-icon[data-alignment="justified"] { --line-4: 60%; }  /* 最後の行は左寄せ（作者、2026-12-28） */
-.segmented svg { display: block; margin: auto; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* パネルのアイコン（作者、2026-12-29）：24px。揃えは線だけ、ほかは塗った紙に抜きの印。見本は docs/design/icons/panel.html */
+.segmented svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sheet { fill: currentColor; stroke: none; }
+.icon-mark { stroke: var(--bg-2); }
+.icon-mark.dot { stroke-width: 3; }
+/* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
+.segmented .btn.letter-icon[data-value] { font: 400 17px/1 var(--font-display); }
+.segmented .btn.letter-icon[data-value="bold"] { font-weight: 900; }
+.segmented .btn.letter-icon[data-value="italic"] { font: italic 400 18px/1 Georgia, serif; }
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);

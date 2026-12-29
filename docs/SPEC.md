@@ -74,14 +74,15 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
 | | `h4`〜`h6`、`h4t`〜`h6t` | H4〜H6 のサイズと上の空き | pt | 各 10.5, 24 |
 | 強調・引用 | `em` | 強調（`*…*`）の見た目 | `italic`\|`bold`\|`normal` | `bold` |
 | | `quote` | 引用ブロック | `italic`\|`normal` | `normal` |
-| | `qa` | 引用の揃え（`left` のとき `block-quote` に `text-alignment: left` を書く。`inherit` は書かない） | `inherit`\|`left` | `inherit` |
+| | `qa` | 引用の揃え。固定すると `block-quote` の `text-alignment` に出力する | `inherit`\|`justified`\|`left` | `inherit` |
+| 数式 | `mathGap` | 独立した数式の前後の空き。 `.ulss` の `@polytype-math-gap` に記録 | pt 0–40 | 10 |
 | 色 | `tc` | 本文の色（`defaults` の `font-color`） | `#rrggbb` | `#000000` |
 | | `hc1`〜`hc6` | 各階層の見出しの色（`heading-1`〜`heading-6` の `font-color`） | `#rrggbb` | すべて `#000000` |
 | | `ec` | 強調・引用元の色（`inline-emphasis` `inline-citation`） | `#rrggbb` | `#000000` |
 | | `qc` | 引用ブロックの色（`block-quote`） | `#rrggbb` | `#000000` |
 | | `blue` | リンク・コードの色（変数 `$cool-blue`） | `#rrggbb` | `#000000` |
 | 脚注 | `fn` `fnlh` | 文字サイズ・行送り | pt | 8, 12 |
-| | `fnt` | 本文と区切り線の間 | mm | 4 |
+| | `fnt` | 本文と区切り線の間。保存済みの mm 値は pt に換算 | pt | 12 |
 | | `dl` `dw` | 区切り線の長さ・太さ | mm, pt | 50, 0.5 |
 | | `dp` | 区切り線の位置 | `left`\|`right` | `left` |
 | | `ds` | 区切り線と注の間 | pt | 4 |

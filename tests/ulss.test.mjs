@@ -37,6 +37,23 @@ test("脚注の揃えを .ulss で往復する", () => {
   assert.equal(parseULSS(edited).settings.fna, "inherit");
 });
 
+test("引用の揃えと数式の空きを .ulss で往復する", () => {
+  assert.equal(restoreSettings().mathGap, 10);
+  for (const qa of ["inherit", "left", "justified"]) {
+    const exported = generateULSS({ qa, mathGap: 17.5 });
+    assert.match(exported, /^\/\/ @polytype-math-gap 17\.5$/mu);
+    assert.equal(parseULSS(exported).settings.mathGap, 17.5);
+    assert.equal(parseULSS(exported).settings.qa, qa);
+  }
+  const source = "// @polytype-math-gap 17\nblock-quote { text-alignment: auto }\n";
+  const baseline = parseULSS(source).settings;
+  assert.equal(baseline.qa, "inherit");
+  const edited = generateULSS({ ...baseline, qa: "justified", mathGap: 0 }, { imported: { source, baseline } });
+  assert.match(edited, /^\/\/ @polytype-math-gap 0$/mu);
+  assert.equal(parseULSS(edited).settings.mathGap, 0);
+  assert.equal(parseULSS(edited).settings.qa, "justified");
+});
+
 test("章名の表示とページ番号の揃えを .ulss で往復する", () => {
   const enabled = generateULSS({ hd: "chapter", pna: "right" });
   assert.match(enabled, /area-header \{\s+content: "%heading-1"\s+font-size: 8pt\s+vertical-alignment: bottom\s+bottom-spacing: 7mm\s+text-alignment: right/u);

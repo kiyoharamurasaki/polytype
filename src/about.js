@@ -90,7 +90,7 @@ async function show() {
     article.innerHTML = parser.render(text);
     const coffee = kind === "about" ? decorateAbout() : null;
     if (kind === "legal") decorateLegal();
-    if (kind === "changelog") document.title = translate(language, "changelog") + " · Polytype";
+    if (kind === "changelog" || kind === "layout") document.title = translate(language, kind) + " · Polytype";
     showPublicLinks();
     if (coffee && !coffee.hasAttribute("href")) replaceWithText(coffee, "coffee-word");
   } catch {

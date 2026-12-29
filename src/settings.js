@@ -28,6 +28,9 @@ const headingSpacing = [36, 18, 12, 24, 24, 24];
 const headingFields = levels => levels.flatMap(level => [
   num("h" + level, "headingLevel", ...headingSizes[level - 1], "pt"),
   num("h" + level + "t", "beforeHeading", headingSpacing[level - 1], 0, level === 1 ? 120 : 60, 2, "pt"),
+  // The title alone has its own space below and alignment.
+  ...(level === 1 ? [num("h1b", "afterHeading", 8, 0, 40, 1, "pt"),
+    choice("h1a", "alignment", "center", { left: "left", center: "center" })] : []),
   color("hc" + level, "colors"),
 ].map(field => ({ ...field, heading: level })));
 
@@ -59,8 +62,6 @@ export const groups = [
   ]],
   ["headings", headingFields(headingLevels.slice(0, 2)), [
     ...headingFields(headingLevels.slice(2)),
-    num("h1b", "titleAfterSpace", 8, 0, 40, 1, "pt"),
-    choice("h1a", "titleAlignment", "center", { left: "left", center: "center" }),
   ]],
   ["emphasis", [
     choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }),
@@ -68,10 +69,11 @@ export const groups = [
   ]],
   ["quoteGroup", [
     choice("quote", "quote", "normal", { normal: "plainShape", italic: "italic" }),
-    choice("qa", "alignment", "inherit", { inherit: "sameAsBody", left: "left" }),
+    choice("qa", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
     color("qc", "colors"),
   ]],
   ["linksCode", [color("blue", "colors")]],
+  ["maths", [num("mathGap", "aroundMaths", 10, 0, 40, 1, "pt")]],
   ["notes", [
     num("fn", "size", 8, 6, 12, .5, "pt"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
     choice("fna", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),

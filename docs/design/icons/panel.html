@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+<meta charset="utf-8"><title>右のパネルのアイコン（案B、全部アイコン）</title>
+<link rel="stylesheet" href="../../../src/styles/tokens.css"><link rel="stylesheet" href="../../../src/styles/app.css">
+<!-- 作者の決定（2026-12-29）：絵を大きく、塗った紙に。強調と引用の文字は T・B・I、揃えは両端と左の2つ、線の位置は紙の端から出る棒。
+     symbol は index.html にそのまま写せる。?lang=en・?lang=de・?theme=light -->
+<style>
+body { display: block; padding: 32px; background: var(--bg); overflow: auto; }
+section { width: 300px; }
+h1 { font: 600 14px var(--font-ui); margin: 0 0 20px; }
+h2 { font-size: 13px; margin: 24px 0 8px; padding-top: 12px; border-top: 1px solid var(--ui); }
+.row > label { white-space: nowrap; }
+</style>
+<svg hidden aria-hidden="true">
+  <!-- 揃え。どれも4本。紙はなし -->
+  <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h18M3 14.3h18M3 19h11"/></symbol>
+  <symbol id="align-left" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h11M3 14.3h15M3 19h8"/></symbol>
+  <symbol id="align-center" viewBox="0 0 24 24"><path d="M3 5h18M6.5 9.7h11M4.5 14.3h15M8 19h8"/></symbol>
+  <!-- 塗った紙 -->
+  <symbol id="paper-plain" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/></symbol>
+  <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark dot" d="M7.8 8v.01M7.8 16v.01"/></symbol>
+  <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M8 9h8M10 13h4"/></symbol>
+  <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7.5 7H12M16.5 7v.01M7.5 12H12M16.5 12v.01M7.5 17H12M16.5 17v.01"/></symbol>
+  <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M9 5.5h6"/></symbol>
+  <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
+  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M4 13h9"/></symbol>
+  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M20 13h-9"/></symbol>
+  <!-- ページ番号：紙の下に「1」 -->
+  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7 15.3l1.5-1v5"/></symbol>
+  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M11 15.3l1.5-1v5"/></symbol>
+  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M15 15.3l1.5-1v5"/></symbol>
+</svg>
+<section id="panel"></section>
+<script>
+const q = new URLSearchParams(location.search), lang = q.get("lang") || "ja";
+document.documentElement.lang = lang;
+if (q.get("theme") === "light") document.documentElement.dataset.theme = "light";
+const T = {
+  ja: { body: "本文", heads: "見出し", bold: "強調", shape: "文字", quote: "引用", notes: "注と区切り線", binding: "製本", page: "章名とページ番号", align: "揃え", title: "# 揃え", line: "線の位置", holes: "パンチ穴の目印", cover: "表紙", contents: "目次", chapter: "ページ上の章名" },
+  en: { body: "Body", heads: "Headings", bold: "Emphasis", shape: "Style", quote: "Quotes", notes: "Notes and rule", binding: "Binding", page: "Chapter and page number", align: "Alignment", title: "# Alignment", line: "Rule position", holes: "Punch-hole marks", cover: "Title page", contents: "Contents", chapter: "Chapter title" },
+  de: { body: "Text", heads: "Überschriften", bold: "Hervorhebung", shape: "Stil", quote: "Zitate", notes: "Fußnoten und Linie", binding: "Bindung", page: "Kapitel und Seitenzahl", align: "Ausrichtung", title: "# Ausrichtung", line: "Linienposition", holes: "Lochmarken", cover: "Titelseite", contents: "Inhalt", chapter: "Kapitelname" },
+}[lang];
+const row = (name, items, on = 0) => `<div class="row"><label>${name}</label><span class="in segmented">${items.map((x, k) => `<button class="btn" aria-pressed="${k === on}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${x}"/></svg></button>`).join("")}</span></div>`;
+const letters = (name, items) => `<div class="row"><label>${name}</label><span class="in segmented">${items.map((x, k) => `<button class="btn letter-icon" data-value="${x}" aria-pressed="${!k}">${{ normal: "T", bold: "B", italic: "I" }[x]}</button>`).join("")}</span></div>`;
+const group = (name, ...rows) => `<h2>${name}</h2>` + rows.join("");
+panel.innerHTML =
+  group(T.binding, row(T.holes, ["paper-holes", "paper-plain"], 1), row(T.cover, ["paper-cover", "paper-plain"]), row(T.contents, ["paper-contents", "paper-plain"])) +
+  group(T.body, row(T.align, ["align-justify", "align-left"])) +
+  group(T.heads, row(T.title, ["align-left", "align-center"], 1)) +
+  group(T.bold, letters(T.shape, ["normal", "bold", "italic"])) +
+  group(T.quote, letters(T.shape, ["normal", "italic"]), row(T.align, ["align-justify", "align-left"])) +
+  group(T.notes, row(T.align, ["align-justify", "align-left"]), row(T.line, ["rule-left", "rule-right"])) +
+  group(T.page, row(T.chapter, ["paper-chapter", "paper-plain"]), row(T.align, ["number-left", "number-center", "number-right"], 1));
+</script>
+</html>

@@ -100,6 +100,7 @@ export function parseULSS(source, current) {
   }
   const latinFont = /^\/\/[ \t]*@polytype-latin-font[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
   set("latinFont", latinFont);
+  set("mathGap", /^\/\/[ \t]*@polytype-math-gap[ \t]+([^\r\n]+)/mu.exec(source)?.[1].trim());
   const name = /^\/\/[ \t]*@name[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
   const author = /^\/\/[ \t]*@author[ \t]+([^\r\n]+)/mu.exec(source)?.[1]?.trim();
   const valid = found.size > 0 || /^[ \t]*[@\w][^{}\r\n]*\{[^{}]*\b[\w-]+[ \t]*:[ \t]*\S[^{}]*\}/mu.test(cleaned);

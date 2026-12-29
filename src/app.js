@@ -28,8 +28,11 @@ const swatches = {
   qc: textSwatches,
   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
 };
-const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"] };
+const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
+const letterChoices = { normal: "T", bold: "B", italic: "I" };
+// Quotes and notes start with the alignment of the text. The panel shows which one that is.
+const followsBody = new Set(["qa", "fna"]);
 const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
 const bookOptionField = key => ({ key, label: key, type: "bookOption", options: { yes: "includeOnPaper", no: "omitFromPaper" } });
 const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
@@ -374,14 +377,15 @@ function panelIcon(field, value) {
   let name;
   if (Object.hasOwn(paperChoices, field)) {
     name = "paper-" + (value === "none" || value === "no" ? "plain" : paperChoices[field]);
-  } else if (field === "qa" || field === "fna") {
-    name = value === "inherit" ? "align-body" : value === "justified" ? "align-justify" : "align-left";
+  } else if (alignmentChoices.has(field)) {
+    const kind = field === "dp" ? "rule-" : field === "pna" ? "number-" : "align-";
+    name = kind + (value === "justified" ? "justify" : value);
   }
   if (!name) return null;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("viewBox", "0 0 18 18");
+  svg.setAttribute("viewBox", "0 0 24 24");
   const use = document.createElementNS(ns, "use");
   use.setAttribute("href", "#" + name);
   svg.append(use);
@@ -425,23 +429,29 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
     line.setAttribute("role", "group");
     line.setAttribute("aria-label", label.textContent);
     label.removeAttribute("for");
+    const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
     for (const [key, text] of Object.entries(field.options)) {
+      if (followsBody.has(field.key) && key === "inherit") continue;
       const button = document.createElement("button");
       button.className = "btn";
       button.type = "button";
       button.dataset.value = key;
       button.title = t(text);
       button.setAttribute("aria-label", t(text));
-      button.setAttribute("aria-pressed", String(value === key));
+      button.setAttribute("aria-pressed", String(shown === key));
       const icon = panelIcon(field.key, key);
       if (icon) {
         button.append(icon);
-      } else if (alignmentChoices.has(field.key)) {
-        button.classList.add("alignment-icon");
-        button.dataset.alignment = key;
+      } else if (field.key === "em" || field.key === "quote") {
+        button.classList.add("letter-icon");
+        button.textContent = letterChoices[key];
       } else button.textContent = t(text);
       button.addEventListener("click", () => {
         onChange(key);
+        if (field.key === "align") for (const name of followsBody) {
+          if (state.settings[name] !== "inherit") continue;
+          for (const member of $("setting-" + name).children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
+        }
         const group = $(id);
         for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
         if (group !== line) group.querySelector('[aria-pressed="true"]').focus();
@@ -459,7 +469,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
 
   if (field.type === "number") {
     const inches = field.unit === "mm" && state.settings.unit === "in";
-    const toDisplay = n => inches ? Number((n / 25.4).toFixed(2)) : n;
+    const toDisplay = n => inches ? Number((n / 25.4).toFixed(2)) : Number(n.toFixed(field.step < .5 ? 2 : 1));
     control.min = toDisplay(field.min);
     control.max = toDisplay(field.max);
     control.step = inches ? .05 : field.step;
@@ -483,7 +493,13 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       step.setAttribute("aria-label", label.textContent + " · " + t(direction > 0 ? "increase" : "decrease"));
       step.addEventListener("click", () => {
         const delta = inches ? Number(control.step) * 25.4 : field.step;
-        onChange(Number((state.settings[field.key] + direction * delta).toFixed(3)));
+        const now = state.settings[field.key];
+        // A value converted from millimetres steps to the next whole number first.
+        let next = now + direction * delta;
+        if (!inches && field.step >= 1 && !Number.isInteger(now)) {
+          next = direction > 0 ? Math.ceil(now) : Math.floor(now);
+        }
+        onChange(Number(next.toFixed(3)));
         control.value = toDisplay(state.settings[field.key]);
       });
       buttons.append(step);
@@ -653,6 +669,7 @@ function drawTemplates() {
   $("presets").replaceChildren(...library.templates().map(style => {
     const item = document.createElement("div");
     item.className = "personal-preset";
+    item.dataset.styleId = style.id;
     const pin = document.createElement("button");
     pin.className = "btn style-pin";
     pin.type = "button";
@@ -661,8 +678,14 @@ function drawTemplates() {
     pin.setAttribute("aria-label", t("pinStyle") + " · " + style.name);
     pin.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>';
     pin.addEventListener("click", () => {
+      const tops = new Map([...$("presets").children].map(row => [row.dataset.styleId, row.getBoundingClientRect().top]));
       if (!library.togglePin(style.id)) return;
       drawTemplates();
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (const row of $("presets").children) {
+        const distance = tops.get(row.dataset.styleId) - row.getBoundingClientRect().top;
+        if (distance) row.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }],
+          { duration: 260, easing: "cubic-bezier(.2, .7, .2, 1)" });
+      }
       $("presets").querySelector('.style-pin[data-style-id="' + CSS.escape(style.id) + '"]')?.focus();
     });
     const remove = document.createElement("button");
