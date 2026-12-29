@@ -34,19 +34,18 @@
   <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h18M3 14.3h18M3 19h11"/></symbol>
   <symbol id="align-left" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h11M3 14.3h15M3 19h8"/></symbol>
   <symbol id="align-center" viewBox="0 0 24 24"><path d="M3 5h18M6.5 9.7h11M4.5 14.3h15M8 19h8"/></symbol>
-  <!-- 塗った紙 -->
-  <symbol id="paper-plain" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/></symbol>
-  <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark dot" d="M7.8 8v.01M7.8 16v.01"/></symbol>
-  <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M8 9h8M10 13h4"/></symbol>
-  <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7.5 7H12M16.5 7v.01M7.5 12H12M16.5 12v.01M7.5 17H12M16.5 17v.01"/></symbol>
-  <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M9 5.5h6"/></symbol>
+  <!-- 線画の紙 -->
+  <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-hole" d="M9 5.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8zM9 14.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8z"/></symbol>
+  <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8.5 8.5h7M10 12.5h4"/></symbol>
+  <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8 7.5h4.5M16 7.5v.01M8 12h4.5M16 12v.01M8 16.5h4.5M16 16.5v.01"/></symbol>
+  <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9 6h6"/><path class="icon-sheet" d="M8 12.5h8M8 15.5h8M8 18.5h5"/></symbol>
   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
-  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M4 13h9"/></symbol>
-  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M20 13h-9"/></symbol>
+  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 12.5h9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
+  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 12.5h-9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
   <!-- ページ番号：紙の下に「1」 -->
-  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7 15.3l1.5-1v5"/></symbol>
-  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M11 15.3l1.5-1v5"/></symbol>
-  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M15 15.3l1.5-1v5"/></symbol>
+  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
+  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
+  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M14.6 13.2l2-1.6v7.6"/></symbol>
 </svg>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
@@ -83,7 +82,7 @@
         <div class="document-menu">
           <button class="btn" id="print-button" type="button" aria-haspopup="dialog" data-text="print">印刷・PDF</button>
           <button class="btn" id="kindle-button" type="button" aria-haspopup="dialog" data-text="sendToKindle" hidden>Kindle に送る</button>
-          <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss を書き出す</button>
+          <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss をダウンロード</button>
         </div>
       </section>
       <div id="header-preferences" class="language-menu optional-header"></div>
@@ -120,7 +119,7 @@
           </div>
         </section>
         <div class="sample-links">
-          <span data-text="welcomeTryPlurality">原稿がなければ『Plurality』で試す</span>
+          <span data-text="welcomeTryPlurality">『Plurality』を組む</span>
           <button class="btn text-link" type="button" data-sample="ja">日本語版</button>
           <button class="btn text-link" type="button" data-sample="en">English</button>
           <button class="btn text-link" type="button" data-sample="de">Deutsch</button>
@@ -243,13 +242,13 @@
     </div>
   </dialog>
   <dialog id="outsec" aria-labelledby="export-title">
-    <h2 id="export-title" data-text="export">.ulss を書き出す</h2>
+    <h2 id="export-title" data-text="export">.ulss をダウンロード</h2>
     <form id="export-form">
       <label><span data-text="styleName">スタイル名</span><input id="style-name" maxlength="100"></label>
       <label><span data-text="author">作者（任意）</span><input id="style-author" maxlength="100" placeholder="任意" data-placeholder="optional"></label>
       <p><span data-text="fileName">ファイル名</span> <output id="export-filename"></output></p>
-      <p class="hint" data-text="exportHint">Ulysses でも Polytype でも開けます。Ulysses にない設定は、ファイルの最初に書いてあります。</p>
-      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="download">書き出す</button></div>
+      <p class="hint" data-text="exportHint">今の設定の控えです。Polytype で開くと元に戻ります。Ulysses でも使えます。Ulysses にない設定は、ファイルの最初に書いてあります。</p>
+      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="download">ダウンロード</button></div>
     </form>
   </dialog>
   <dialog id="print-dialog" aria-labelledby="print-title">
@@ -313,6 +312,7 @@
           </select>
         </label>
       </details>
+      <p class="hint" data-text="storeStyleHint">このブラウザの中だけに保存します。消えたときのために、.ulss もダウンロードしておくと安心です。</p>
       <p data-style-error role="alert" hidden></p>
       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="storeStyle">保存</button></div>
     </form>

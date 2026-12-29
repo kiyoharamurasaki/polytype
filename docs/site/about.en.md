@@ -10,7 +10,7 @@ I made Polytype because I love Ulysses.
 
 1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file, or paste with ⌘V. The file type is detected automatically. Make edits in your usual editor, then reload here.
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
-3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Export a .ulss to use those settings in Ulysses.
+3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Download the .ulss file to keep a copy of your settings. Open it in Polytype to bring them back, even if you don’t use Ulysses.
 
 For printing Japanese or saving it as a PDF, we recommend Chrome for its support for Japanese punctuation spacing.
 
@@ -22,7 +22,7 @@ For printing Japanese or saving it as a PDF, we recommend Chrome for its support
 
 ## Add a style to Ulysses
 
-1. Use Export .ulss in Polytype to save the style.
+1. Use Download .ulss in Polytype to save the style.
 2. Open the saved .ulss file in Finder on your Mac.
 3. Select PDF in the Ulysses export preview and choose your new style from the list.
 

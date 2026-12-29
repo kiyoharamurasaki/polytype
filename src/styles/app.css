@@ -298,11 +298,12 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .more-settings[open] > summary { background: var(--chevron-down) right 1px center no-repeat; }
 .more-settings summary::-webkit-details-marker { display: none; }
 .typeface-select { font-family: var(--selected-font), var(--font-ui); }
-/* パネルのアイコン（作者、2026-12-29）：24px。揃えは線だけ、ほかは塗った紙に抜きの印。見本は docs/design/icons/panel.html */
-.segmented svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.icon-sheet { fill: currentColor; stroke: none; }
-.icon-mark { stroke: var(--bg-2); }
-.icon-mark.dot { stroke-width: 3; }
+/* パネルのアイコン（作者、2026-12-30）：線画。紙は細く、伝えたい所だけ太い線。入れる・入れないは絵を1つにして、枠の有無で見せる */
+.segmented svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sheet { stroke-width: 1.1; }
+.icon-hole { stroke-width: 1.4; }
+.icon-digit { stroke-width: 1.7; }
+.segmented.single { width: 50%; flex: none; margin-inline-start: auto; }
 /* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
 .segmented .btn.letter-icon[data-value] { font: 400 17px/1 var(--font-display); }
 .segmented .btn.letter-icon[data-value="bold"] { font-weight: 900; }

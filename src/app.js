@@ -299,10 +299,7 @@ function saveBookOption(key, value) {
 
 function reflectBookOptions() {
   for (const [key, enabled] of Object.entries(bookLayout())) {
-    const value = enabled ? "yes" : "no";
-    for (const button of $("setting-" + key).children) {
-      button.setAttribute("aria-pressed", String(button.dataset.value === value));
-    }
+    $("setting-" + key).firstElementChild.setAttribute("aria-pressed", String(enabled));
   }
 }
 
@@ -380,7 +377,7 @@ function selectOptions(field) {
 function panelIcon(field, value) {
   let name;
   if (Object.hasOwn(paperChoices, field)) {
-    name = "paper-" + (value === "none" || value === "no" ? "plain" : paperChoices[field]);
+    name = "paper-" + paperChoices[field];
   } else if (alignmentChoices.has(field)) {
     const kind = field === "dp" ? "rule-" : field === "pna" ? "number-" : "align-";
     name = kind + (value === "justified" ? "justify" : value);
@@ -433,6 +430,29 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
     line.setAttribute("role", "group");
     line.setAttribute("aria-label", label.textContent);
     label.removeAttribute("for");
+    if (Object.hasOwn(paperChoices, field.key)) {
+      // One picture that is on or off. The first option is "on", the second "off".
+      const [on, off] = Object.keys(field.options);
+      const button = document.createElement("button");
+      button.className = "btn";
+      button.type = "button";
+      button.dataset.value = on;
+      button.title = name;
+      button.setAttribute("aria-label", name);
+      button.setAttribute("aria-pressed", String(value === on));
+      button.append(panelIcon(field.key));
+      button.addEventListener("click", () => {
+        const next = button.getAttribute("aria-pressed") !== "true";
+        onChange(next ? on : off);
+        const current = $(id).firstElementChild;
+        current.setAttribute("aria-pressed", String(next));
+        if (current !== button) current.focus();
+      });
+      line.classList.add("single");
+      line.append(button);
+      row.append(label, line);
+      return row;
+    }
     const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
     for (const [key, text] of Object.entries(field.options)) {
       if (followsBody.has(field.key) && key === "inherit") continue;

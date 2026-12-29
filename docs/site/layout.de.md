@@ -44,6 +44,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 
 - Eine Formel, die breiter als die Zeile ist, wird verkleinert.
 - Den Abstand um Formeln änderst du in den Einstellungen unter „Formeln“. Die Voreinstellung beträgt 10 pt. Oben auf der Seite erhält eine Formel denselben Abstand nach oben wie eine Zeile des Fließtexts.
+- Formeln in `equation`, `align` oder `gather` erhalten am rechten Rand eine Nummer: (1), (2). Ohne Nummer schreibst du ein `*` dazu, zum Beispiel `align*`.
 
 ## Wie wird japanischer Text gesetzt?
 

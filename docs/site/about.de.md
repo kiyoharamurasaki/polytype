@@ -10,7 +10,7 @@ Ich mag Ulysses, deshalb habe ich Polytype entwickelt.
 
 1. **Manuskript oder Stil öffnen.** Zieh eine .md- oder .ulss-Datei ins Fenster, wähle sie aus oder füge den Inhalt mit ⌘V ein. Das Format wird automatisch erkannt. Bearbeite den Text in deinem Editor und lade ihn hier neu.
 2. **Vorlage wählen.** Wähle eine Vorlage für den Druck im Ordner oder für ein PDF. Wenn du eine .ulss-Datei geöffnet hast, beginnst du mit diesem Stil.
-3. **Anpassen und drucken.** Stelle Papierformat, Ränder, Schrift und Farben ein und drucke den Text oder speichere ihn als PDF. Exportiere eine .ulss-Datei, um die Einstellungen in Ulysses zu verwenden.
+3. **Anpassen und drucken.** Stelle Papierformat, Ränder, Schrift und Farben ein und drucke den Text oder speichere ihn als PDF. Lade die .ulss-Datei herunter, um eine Kopie deiner Einstellungen zu behalten. Öffne sie in Polytype, um sie wiederherzustellen, auch wenn du Ulysses nicht nutzt.
 
 Für den Druck und PDF-Export japanischer Texte empfehlen wir Chrome, da der Browser die Abstände japanischer Satzzeichen unterstützt.
 
@@ -22,7 +22,7 @@ Für den Druck und PDF-Export japanischer Texte empfehlen wir Chrome, da der Bro
 
 ## Einen Stil zu Ulysses hinzufügen
 
-1. Speichere den Stil mit „.ulss exportieren“ in Polytype.
+1. Speichere den Stil mit „.ulss herunterladen“ in Polytype.
 2. Öffne die gespeicherte .ulss-Datei im Finder auf deinem Mac.
 3. Wähle in der Ulysses-Exportvorschau das Format PDF und anschließend den neuen Stil aus der Liste.
 

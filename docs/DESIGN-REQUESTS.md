@@ -1121,6 +1121,26 @@ Web3Forms 本体での受信と同じドメインへの戻りは、公開後に�
 
 - 対応：済（2026-12-30）
 
+### アイコンの線画、.ulss のダウンロード、最初の画面の言葉（2026-12-30、作者。Claude から Codex へ）
+
+対応：済（2026-12-30）。
+
+`docs/design/line-icons/line-icons.patch`（`index.html`・`src/app.js`・`src/strings.js`、`359c799` に対する差分）を当てる。CSS（`src/styles/app.css`）と `docs/site/` の文は、Claude がもう直した。**CSS だけ先に出さない**（アイコンの形と一緒に変わる）。見た目は `docs/design/line-icons/line-icons.png`。
+
+1. **線画に戻す。** 紙の形のアイコンを、塗りつぶしから線にした。
+2. **入れる・入れないは絵を1つに。** 「パンチ穴の目印・表紙・目次・ページ上の章名」。白紙の絵（`paper-plain`）はなくした。押すたびに変わり、入っているときだけ黄色い枠が付く（`aria-pressed`）。ボタンの名前は項目名。
+3. **最初の画面**：「『Plurality』を組む」「Typeset Plurality」「Plurality setzen」。
+4. **.ulss はだれにもすすめる。** 「.ulss を書き出す」を「.ulss をダウンロード」に変え、窓に「今の設定の控えです。」と書いた。「今の設定を保存…」の窓には、ブラウザから消えたときのために .ulss もダウンロードする案内を足した。
+
+確かめたこと（写し、Chrome）：単体テスト36件が通る。4つのボタンが押すたびに切り替わり、表紙と目次でページ数が変わる。ドイツ語の2つの窓に、横のはみ出しはない。
+
+ブラウザテストで直す所（Claude は動かしていない）：
+
+- 上の4つには `data-value="no"`・`"none"` のボタンがもうない。値を選ぶ助け（`#setting-… [data-value=…]` を押す所）は「今の `aria-pressed` と違うときだけ押す」に、`segmentedValue` は「`aria-pressed` が `false` なら入れないほうの値」にする。
+- 「.ulss を書き出す」「書き出す」の名前で探している所を、新しい言葉にする。
+
+Codex の確認（2026-12-30）。Chrome で、4つの線画ボタンが名前と絵を保ったままオン・オフになり、オンのときだけ枠が付くことを確かめた。最初の画面の文言は日英独、ダウンロードと保存の窓は幅390pxのドイツ語で確認した。実際に .ulss をダウンロードし、変えた余白がファイルに入ることも確かめた。CSS と HTML・JavaScript・文書を同じコミットに含めた。
+
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 
 パネルの CSS（2026-12-22）：数値の欄は、単位の上を押しても入力できるようにした（入力欄を単位の下まで広げた）。HTML の並び（input、`.u`、`.step-buttons`）は変えないでほしい。

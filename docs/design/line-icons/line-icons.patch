@@ -1,0 +1,155 @@
+diff -ru -x a da/index.html db/index.html
+--- da/index.html	2026-12-30 05:14:36
++++ db/index.html	2026-12-30 05:22:22
+@@ -35,18 +35,17 @@
+   <symbol id="align-left" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h11M3 14.3h15M3 19h8"/></symbol>
+   <symbol id="align-center" viewBox="0 0 24 24"><path d="M3 5h18M6.5 9.7h11M4.5 14.3h15M8 19h8"/></symbol>
+   <!-- 塗った紙 -->
+-  <symbol id="paper-plain" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/></symbol>
+-  <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark dot" d="M7.8 8v.01M7.8 16v.01"/></symbol>
+-  <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M8 9h8M10 13h4"/></symbol>
+-  <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7.5 7H12M16.5 7v.01M7.5 12H12M16.5 12v.01M7.5 17H12M16.5 17v.01"/></symbol>
+-  <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M9 5.5h6"/></symbol>
++  <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-hole" d="M9 5.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8zM9 14.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8z"/></symbol>
++  <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8.5 8.5h7M10 12.5h4"/></symbol>
++  <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8 7.5h4.5M16 7.5v.01M8 12h4.5M16 12v.01M8 16.5h4.5M16 16.5v.01"/></symbol>
++  <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9 6h6"/><path class="icon-sheet" d="M8 12.5h8M8 15.5h8M8 18.5h5"/></symbol>
+   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
+-  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M4 13h9"/></symbol>
+-  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" stroke-linecap="butt" d="M20 13h-9"/></symbol>
++  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 12.5h9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
++  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 12.5h-9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
+   <!-- ページ番号：紙の下に「1」 -->
+-  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M7 15.3l1.5-1v5"/></symbol>
+-  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M11 15.3l1.5-1v5"/></symbol>
+-  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4 1.5h16v21H4z"/><path class="icon-mark" d="M15 15.3l1.5-1v5"/></symbol>
++  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
++  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
++  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M14.6 13.2l2-1.6v7.6"/></symbol>
+ </svg>
+   <header class="site-header">
+     <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
+@@ -83,7 +82,7 @@
+         <div class="document-menu">
+           <button class="btn" id="print-button" type="button" aria-haspopup="dialog" data-text="print">印刷・PDF</button>
+           <button class="btn" id="kindle-button" type="button" aria-haspopup="dialog" data-text="sendToKindle" hidden>Kindle に送る</button>
+-          <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss を書き出す</button>
++          <button class="btn" id="export-style" type="button" aria-haspopup="dialog" data-text="export">.ulss をダウンロード</button>
+         </div>
+       </section>
+       <div id="header-preferences" class="language-menu optional-header"></div>
+@@ -120,7 +119,7 @@
+           </div>
+         </section>
+         <div class="sample-links">
+-          <span data-text="welcomeTryPlurality">原稿がなければ『Plurality』で試す</span>
++          <span data-text="welcomeTryPlurality">『Plurality』を組む</span>
+           <button class="btn text-link" type="button" data-sample="ja">日本語版</button>
+           <button class="btn text-link" type="button" data-sample="en">English</button>
+           <button class="btn text-link" type="button" data-sample="de">Deutsch</button>
+@@ -243,13 +242,13 @@
+     </div>
+   </dialog>
+   <dialog id="outsec" aria-labelledby="export-title">
+-    <h2 id="export-title" data-text="export">.ulss を書き出す</h2>
++    <h2 id="export-title" data-text="export">.ulss をダウンロード</h2>
+     <form id="export-form">
+       <label><span data-text="styleName">スタイル名</span><input id="style-name" maxlength="100"></label>
+       <label><span data-text="author">作者（任意）</span><input id="style-author" maxlength="100" placeholder="任意" data-placeholder="optional"></label>
+       <p><span data-text="fileName">ファイル名</span> <output id="export-filename"></output></p>
+       <p class="hint" data-text="exportHint">Ulysses でも Polytype でも開けます。Ulysses にない設定は、ファイルの最初に書いてあります。</p>
+-      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="download">書き出す</button></div>
++      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="download">ダウンロード</button></div>
+     </form>
+   </dialog>
+   <dialog id="print-dialog" aria-labelledby="print-title">
+@@ -313,6 +312,7 @@
+           </select>
+         </label>
+       </details>
++      <p class="hint" data-text="storeStyleHint"></p>
+       <p data-style-error role="alert" hidden></p>
+       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="storeStyle">保存</button></div>
+     </form>
+diff -ru -x a da/src/app.js db/src/app.js
+--- da/src/app.js	2026-12-30 05:14:36
++++ db/src/app.js	2026-12-30 05:22:22
+@@ -380,7 +380,7 @@
+ function panelIcon(field, value) {
+   let name;
+   if (Object.hasOwn(paperChoices, field)) {
+-    name = "paper-" + (value === "none" || value === "no" ? "plain" : paperChoices[field]);
++    name = "paper-" + paperChoices[field];
+   } else if (alignmentChoices.has(field)) {
+     const kind = field === "dp" ? "rule-" : field === "pna" ? "number-" : "align-";
+     name = kind + (value === "justified" ? "justify" : value);
+@@ -433,6 +433,29 @@
+     line.setAttribute("role", "group");
+     line.setAttribute("aria-label", label.textContent);
+     label.removeAttribute("for");
++    if (Object.hasOwn(paperChoices, field.key)) {
++      // One picture that is on or off. The first option is "on", the second "off".
++      const [on, off] = Object.keys(field.options);
++      const button = document.createElement("button");
++      button.className = "btn";
++      button.type = "button";
++      button.dataset.value = on;
++      button.title = name;
++      button.setAttribute("aria-label", name);
++      button.setAttribute("aria-pressed", String(value === on));
++      button.append(panelIcon(field.key));
++      button.addEventListener("click", () => {
++        const next = button.getAttribute("aria-pressed") !== "true";
++        onChange(next ? on : off);
++        const current = $(id).firstElementChild;
++        current.setAttribute("aria-pressed", String(next));
++        if (current !== button) current.focus();
++      });
++      line.classList.add("single");
++      line.append(button);
++      row.append(label, line);
++      return row;
++    }
+     const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
+     for (const [key, text] of Object.entries(field.options)) {
+       if (followsBody.has(field.key) && key === "inherit") continue;
+diff -ru -x a da/src/strings.js db/src/strings.js
+--- da/src/strings.js	2026-12-30 05:14:36
++++ db/src/strings.js	2026-12-30 05:22:22
+@@ -14,7 +14,7 @@
+   viewSource: ["ページの原文", "Original text", "Originaltext"],
+   noPageSource: ["このページに対応する原稿はありません。", "There is no original text for this page.", "Für diese Seite gibt es keinen Originaltext."],
+   finish: ["終了", "Finish", "Beenden"],
+-  export: [".ulss を書き出す", "Export .ulss", ".ulss exportieren"],
++  export: [".ulss をダウンロード", "Download .ulss", ".ulss herunterladen"],
+   print: ["印刷・PDF", "Print / PDF", "Drucken / PDF"],
+   exportMenu: ["書き出し", "Export", "Exportieren"],
+   previewBrowser: ["現在は Preview 版のため、Chrome を推奨します", "Preview version. Chrome recommended.", "Preview-Version. Chrome empfohlen."],
+@@ -25,7 +25,7 @@
+   mobile: ["スマホの画面には合わせていません。使えますが、パソコンか iPad のほうが快適です。", "Polytype works on phones and is easier to use on a computer or iPad.", "Polytype funktioniert auf Smartphones. Am Computer oder iPad ist es komfortabler."],
+   close: ["閉じる", "Close", "Schließen"],
+   welcomeLead: ["書いた文章を|本のように組んで|紙に刷る、|無料のツールです。\nブラウザで|開くだけで|使えます。","A free tool that lays out your writing like a book, ready to print. It runs in your browser.","Ein kostenloses Werkzeug, das deine Texte wie ein Buch setzt und druckfertig macht. Es läuft im Browser."],
+-  welcomeTryPlurality: ["原稿がなければ『Plurality』で試す","No manuscript? Try Plurality","Kein Manuskript? Probier es mit Plurality"],
++  welcomeTryPlurality: ["『Plurality』を組む", "Typeset Plurality", "Plurality setzen"],
+   welcomeWhat: ["Markdown（.md）の原稿をレイアウトして、印刷や PDF にできます。Ulysses のスタイル（.ulss）を、刷り上がりを見ながら編集することもできます。","Lay out Markdown (.md) for print or PDF, or edit Ulysses styles (.ulss) with a live preview of the printed page.","Du kannst Markdown (.md) für Druck und PDF gestalten oder Ulysses-Stile (.ulss) mit einer Druckvorschau bearbeiten."],
+   latinFont: ["欧文の書体", "Latin typeface", "Lateinische Schrift"],
+   plainShape: ["普通", "Regular", "Normal"],
+@@ -72,6 +72,7 @@
+   replaceStylePrompt: ["『{name}』を置き換えますか？", "Replace “{name}”?", "„{name}“ ersetzen?"],
+   saveStyleError: ["ブラウザにスタイルを保存できませんでした。", "The browser could not save your styles.", "Der Browser konnte deine Stile nicht speichern."],
+   storeStyle: ["保存", "Save", "Speichern"],
++  storeStyleHint: ["このブラウザの中だけに保存します。消えたときのために、.ulss もダウンロードしておくと安心です。", "Saved only in this browser. Download the .ulss file too, in case the browser clears it.", "Wird nur in diesem Browser gespeichert. Lade auch die .ulss-Datei herunter, falls der Browser sie löscht."],
+   useStyle: ["このスタイルを使う", "Use style", "Stil anwenden"],
+   renameStyle: ["スタイル名を変更", "Rename style", "Stil umbenennen"],
+   pinStyle: ["ピン留め", "Pin", "Anheften"],
+@@ -98,8 +99,8 @@
+   coverBack: ["裏の白紙", "Blank reverse", "Leere Rückseite"],
+   coverWithBlank: ["表紙・裏の白紙", "Title page and blank reverse", "Titelseite und leere Rückseite"],
+   includeCover: ["表紙を含める", "Include title page", "Titelseite einschließen"],
+-  exportHint: ["Ulysses でも Polytype でも開けます。Ulysses にない設定は、ファイルの最初に書いてあります。", "Opens in Ulysses and Polytype. Settings that Ulysses doesn’t have are listed at the top of the file.", "Lässt sich in Ulysses und Polytype öffnen. Einstellungen, die Ulysses nicht hat, stehen am Anfang der Datei."],
+-  download: ["書き出す", "Export", "Exportieren"],
++  exportHint: ["今の設定の控えです。Polytype で開くと元に戻ります。Ulysses でも使えます。Ulysses にない設定は、ファイルの最初に書いてあります。", "A copy of your current settings. Open it in Polytype to bring them back, or use it in Ulysses. Settings that Ulysses doesn’t have are listed at the top of the file.", "Eine Kopie deiner Einstellungen. Öffne sie in Polytype, um sie wiederherzustellen, oder nutze sie in Ulysses. Einstellungen, die Ulysses nicht hat, stehen am Anfang der Datei."],
++  download: ["ダウンロード", "Download", "Herunterladen"],
+   range: ["範囲", "Range", "Bereich"],
+   allPages: ["すべて", "All pages", "Alle Seiten"],
+   pageRange: ["ページ指定", "Selected pages", "Seitenauswahl"],

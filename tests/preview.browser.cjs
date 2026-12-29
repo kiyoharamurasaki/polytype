@@ -64,13 +64,80 @@ async function chooseExport(page, id) {
   await page.locator("#export-menu #" + id).click();
 }
 
-function chooseSetting(page, key, value) {
-  return page.locator(`#setting-${key} [data-value="${value}"]`).click();
+const paperToggleOff = { binding: "none", cover: "no", toc: "no", hd: "none" };
+
+async function chooseSetting(page, key, value) {
+  const setting = page.locator(`#setting-${key}`);
+  if (Object.hasOwn(paperToggleOff, key)) {
+    const toggle = setting.getByRole("button");
+    const on = await toggle.getAttribute("data-value");
+    assert.ok(value === on || value === paperToggleOff[key]);
+    if (await segmentedValue(page, key) !== value) await toggle.click();
+    return;
+  }
+  await setting.locator(`[data-value="${value}"]`).click();
 }
 
-function segmentedValue(page, key) {
+async function segmentedValue(page, key) {
+  if (Object.hasOwn(paperToggleOff, key)) {
+    const toggle = page.locator(`#setting-${key}`).getByRole("button");
+    return await toggle.getAttribute("aria-pressed") === "true" ? toggle.getAttribute("data-value") : paperToggleOff[key];
+  }
   return page.locator(`#setting-${key} [aria-pressed="true"]`).getAttribute("data-value");
 }
+
+test("紙の線画は項目ごとの一つのボタンで切り替わり、設定を控える案内が出る", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.locator("#file-input").setInputFiles({
+    name: "線画.md", mimeType: "text/markdown", buffer: Buffer.from("# 線画\n\n## 見出し\n\n少しの本文を組みます。"),
+  });
+  await page.locator("#pages h1").waitFor();
+  assert.equal(await page.locator("#paper-plain").count(), 0);
+
+  for (const [key, label, icon, pressed] of [
+    ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
+    ["toc", "目次", "contents", false], ["hd", "ページ上の章名", "chapter", true],
+  ]) {
+    const group = page.locator(`#setting-${key}`);
+    assert.equal(await group.getByRole("button").count(), 1);
+    const button = group.getByRole("button", { name: label, exact: true });
+    assert.equal(await button.getAttribute("title"), label);
+    const svg = button.locator("svg");
+    const reference = "#paper-" + icon;
+    const state = () => button.evaluate(node => [node.getAttribute("aria-pressed"), getComputedStyle(node).boxShadow !== "none"]);
+    assert.equal(await svg.evaluate(node => getComputedStyle(node).fill), "none");
+    assert.equal(await svg.locator("use").getAttribute("href"), reference);
+    assert.deepEqual(await state(), [String(pressed), pressed]);
+    await button.press("Space");
+    assert.deepEqual(await state(), [String(!pressed), !pressed]);
+    assert.equal(await svg.locator("use").getAttribute("href"), reference);
+    await button.click();
+    assert.deepEqual(await state(), [String(pressed), pressed]);
+  }
+
+  await page.locator("#language").click();
+  await page.getByRole("menuitemradio", { name: "Deutsch", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await chooseExport(page, "export-style");
+  const download = page.getByRole("dialog", { name: ".ulss herunterladen", exact: true });
+  const fits = dialog => dialog.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
+  assert.ok(await fits(download));
+  assert.match(await download.locator(".hint").textContent(), /Eine Kopie deiner Einstellungen/u);
+  assert.equal(await download.getByRole("button", { name: "Herunterladen", exact: true }).isVisible(), true);
+  await download.locator("[data-dismiss]").click();
+  await page.locator("#mobile-adjust").click();
+  await page.locator("#template-name").click();
+  await page.locator('#templates :is([data-save-style="new"], [data-save-style="copy"]):visible').click();
+  const save = page.locator("#saved-style-dialog");
+  assert.ok(await fits(save));
+  assert.match(await save.locator('[data-text="storeStyleHint"]').textContent(), /Lade auch die \.ulss-Datei herunter/u);
+});
 
 test("ページ先頭の新しい段落は字下げし、段落の続きは字下げしない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
@@ -439,14 +506,16 @@ test("貼り付けた原稿は再開でき、組版チェックの見本は自�
   assert.equal(await page.locator(".welcome-about h2 > span").evaluate(mark =>
     getComputedStyle(mark).color === getComputedStyle(mark.parentElement).color), true);
   const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
-  for (const [language, code, alt] of [
-    ["English", "en", "Example of a finished page"], ["Deutsch", "de", "Beispiel einer fertigen Seite"],
-    ["日本語", "ja", "組み上がったページの例"],
+  for (const [language, code, alt, sampleLabel] of [
+    ["English", "en", "Example of a finished page", "Typeset Plurality"],
+    ["Deutsch", "de", "Beispiel einer fertigen Seite", "Plurality setzen"],
+    ["日本語", "ja", "組み上がったページの例", "『Plurality』を組む"],
   ]) {
     await page.locator("#language").click();
     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
     assert.equal(await tagline.textContent(), "Markdown + .ulss → print");
     assert.equal(await page.locator(".welcome-about ol > li").count(), 3);
+    assert.equal(await page.locator('[data-text="welcomeTryPlurality"]').textContent(), sampleLabel);
     const picture = page.locator(".welcome-picture img");
     assert.match(await picture.getAttribute("src"), new RegExp("/page-" + code + "\\.png$"));
     assert.equal(await picture.getAttribute("alt"), alt);
@@ -1193,7 +1262,7 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   assert.equal(await page.locator('#controls input[type="checkbox"]').count(), 0);
   for (const key of ["binding", "cover", "toc", "hd", "qa", "fna"]) {
     const buttons = page.locator("#setting-" + key + " button");
-    assert.ok(await buttons.count() >= 2, key);
+    assert.equal(await buttons.count(), Object.hasOwn(paperToggleOff, key) ? 1 : 2, key);
     assert.ok(await buttons.evaluateAll(nodes => nodes.every(button => button.title && button.getAttribute("aria-label") && button.querySelector("svg use"))), key);
   }
   await page.locator("#template-name").click();
@@ -1618,7 +1687,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
   await notesDetails.locator("summary").click();
   const choices = {
-    ts: ["yes", "no"], binding: ["file", "none"], hyph: ["yes", "no"],
+    ts: ["yes", "no"], hyph: ["yes", "no"],
     h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
     qa: ["justified", "left"], dp: ["left", "right"], pna: ["left", "center", "right"],
     align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
@@ -1768,7 +1837,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.equal(await page.locator("#print-dialog [data-kindle-hint]:visible").count(), 0);
   await page.locator("#print-dialog [data-dismiss]").click();
   await page.locator("#export-button").click();
-  assert.deepEqual(await page.locator("#export-menu button:visible").allTextContents(), ["印刷・PDF", ".ulss を書き出す"]);
+  assert.deepEqual(await page.locator("#export-menu button:visible").allTextContents(), ["印刷・PDF", ".ulss をダウンロード"]);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#export-menu").isVisible(), false);
   // The deferred entry point still works when invoked programmatically.
@@ -2277,9 +2346,11 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await page.locator("#template-name").textContent(), "改名したスタイル");
 
   await chooseExport(page, "export-style");
+  assert.equal(await page.locator("#export-title").textContent(), ".ulss をダウンロード");
+  assert.match(await page.locator('#export-form [data-text="exportHint"]').textContent(), /^今の設定の控えです。/u);
   await page.locator("#style-name").fill("確認スタイル");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "書き出す", exact: true }).click();
+  await page.getByRole("button", { name: "ダウンロード", exact: true }).click();
   const download = await downloadPromise;
   assert.equal(download.suggestedFilename(), "確認スタイル.ulss");
   const exported = await readFile(await download.path(), "utf8");
@@ -2350,7 +2421,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#setting-mt").blur();
   await chooseExport(page, "export-style");
   const reexport = page.waitForEvent("download");
-  await page.getByRole("button", { name: "書き出す", exact: true }).click();
+  await page.getByRole("button", { name: "ダウンロード", exact: true }).click();
   const updatedStyle = await readFile(await (await reexport).path(), "utf8");
   assert.ok(updatedStyle.includes(extraRules));
   assert.match(updatedStyle, /page-inset-top: 31mm\s*\}\s*$/u);

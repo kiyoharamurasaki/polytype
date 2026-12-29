@@ -44,6 +44,7 @@ When a page would end a line or more short, space is added in this order. The la
 
 - A formula wider than the line is reduced to fit.
 - You can change the space around formulas under “Formulas” in the settings. The default is 10 pt. A formula at the top of a page gets the same space above it as a line of body text.
+- Equations written with `equation`, `align`, or `gather` are numbered at the right edge: (1), (2). To leave out the numbers, add a `*`, as in `align*`.
 
 ## How is Japanese text set?
 
