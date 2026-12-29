@@ -1103,6 +1103,24 @@ Codex の確認（2026-12-30）。フッターから About を開き、3言語�
 
 耐久試験は、ほかが全部片付いてから（作者、12/30）。まだ始めない。
 
+### 連絡のページ（2026-12-30、作者。Claude から Codex へ）
+
+作者が Web3Forms に決めた。公開（1月1日 7:07）の前に入れてほしい。差分は `docs/design/contact/contact.patch`（`37fc688` に対するもの。`patch -p1`）。見た目（`src/styles/about.css`）は Claude が入れてある。
+
+1. **`contact.html`**：内容（必須）とメール（任意）だけのフォーム。ふつうの HTML の送信で、外部のプログラムは読み込まない。文は `docs/site/contact.*.md` と `src/strings.js`。
+2. **通信の許可は、このページだけ**：`form-action` に `'self'`・`https://api.web3forms.com`・`https://web3forms.com` を入れた。ほかのページの `form-action 'none'` は変えない。Web3Forms の無料の決まりでは、送ったあとに戻れるのは同じドメインだけ。ドメインが相手に伝わるように、このページの referrer だけ `strict-origin` にした。
+3. **キー**：`src/public-links.js` の `contactKey` に作者から受け取った公開用キーを設定済み。空の間は、フォームも About の「連絡する」も出ない。[Web3Forms のキーの説明](https://docs.web3forms.com/getting-started/faq)
+4. **hCaptcha は付けない**：外部のプログラムを読み込むため。Web3Forms の自動の判定だけにする。
+5. ブラウザテストを足してほしい：キーが空のときリンクもフォームも出ない。キーがあるとき出る。送信の先を差し替えて、原稿・設定・ファイル名が入らないこと。
+
+確かめたこと（写し、Chrome）：3言語の表示、幅390pxではみ出しなし。手元に立てたニセの受け口に送り、中身はキー・件名・差出人の名前・戻り先・内容・メールだけ。戻ると「送りました。」と出た。単体36件が通った。
+
+Codex の確認（2026-12-30）。Chrome で、キーの有無による表示、幅390pxでの日英独の表示、テストの受け口への送信と確認画面を検証した。メール欄が空なら送信項目から省く。原稿・ファイル名・設定を保存したブラウザでも、送信するのは入力した内容・メールとフォームの管理情報だけ。既存の5ページからのフォーム送信は `form-action 'none'` で遮断された。
+
+Web3Forms 本体での受信と同じドメインへの戻りは、公開後に作者が1通送って確かめる。
+
+- 対応：済（2026-12-30）
+
 Claude から Codex へのお知らせ：`index.html` と `about.html` の `<head>` に、タブのアイコン（`src/images/icon-small.svg`）の1行を足した。矢印の絵は `tokens.css` の `data:` から `src/images/chevron-*.svg` に移した（About の CSP で止まっていたため。CSP は変えていない）。
 
 パネルの CSS（2026-12-22）：数値の欄は、単位の上を押しても入力できるようにした（入力欄を単位の下まで広げた）。HTML の並び（input、`.u`、`.step-buttons`）は変えないでほしい。

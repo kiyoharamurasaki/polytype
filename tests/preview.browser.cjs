@@ -45,7 +45,7 @@ function pageServer({ localEditions = false } = {}) {
     }
     const contentType = contentTypes[path.extname(pathname)];
     if (!contentType || (!localEditions && pathname.startsWith("/library/plurality/")) ||
-        (!["/index.html", "/about.html", "/legal.html", "/changelog.html", "/layout.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
+        (!["/index.html", "/about.html", "/legal.html", "/changelog.html", "/layout.html", "/contact.html"].includes(pathname) && !/^\/(?:src|vendor|samples|styles|library|docs\/site)\/[a-z0-9_./-]+$/iu.test(pathname))) {
       response.writeHead(404).end();
       return;
     }
@@ -1291,6 +1291,7 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const origin = "http://127.0.0.1:" + server.address().port;
   const released = (await readFile(path.join(root, "src/about.js"), "utf8")).includes("const released = true;");
+  const { contactKey } = await import("../src/public-links.js");
   const roadmapURLs = {
     ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
     en: "https://app.notion.com/p/4459dc1d3d0c8181bfbfd168f933ccdf",
@@ -1322,8 +1323,10 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
     const links = heading.locator("xpath=following-sibling::*[1][self::ul]");
     assert.equal(await links.locator('[data-public-link="roadmap"]').getAttribute("href"), roadmapURLs[lang]);
     assert.equal(await links.locator('[data-public-link="repository"]').getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
-    assert.equal(await links.locator("li:visible").count(), released ? 4 : 3);
-    assert.equal(await links.locator('[data-public-link="contact"], a[href="#contact"]').count(), 0);
+    assert.equal(await links.locator("li:visible").count(), 3 + Number(released) + Number(Boolean(contactKey)));
+    const contact = links.locator('[data-public-link="contact"]');
+    assert.equal(await contact.count(), contactKey ? 1 : 0);
+    if (contactKey) assert.equal(await contact.getAttribute("href"), "./contact.html");
     const changelog = links.locator('[data-public-link="changelog"]');
     assert.equal(await changelog.count(), released ? 1 : 0);
     if (released) assert.match(await changelog.getAttribute("href"), /^https:\/\/[^/]+\.notion\.site\//u);
@@ -1351,6 +1354,113 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
     await footerAbout.click();
     await page.waitForURL(origin + "/about.html");
   }
+});
+
+test("連絡フォームだけが送信でき、開いている原稿や設定を送信しない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const endpoint = "https://api.web3forms.com/submit";
+  const target = origin + "/contact.html?sent";
+  const externalRequests = [];
+  const submissions = [];
+  await page.route(/^https:\/\//u, async route => {
+    const request = route.request();
+    externalRequests.push(request.url());
+    if (request.url() !== endpoint || request.method() !== "POST") {
+      await route.abort();
+      return;
+    }
+    submissions.push({ fields: [...new URLSearchParams(request.postData() ?? "")], referrer: request.headers().referer });
+    await route.fulfill({ status: 303, headers: { location: target } });
+  });
+  const moduleURL = origin + "/src/public-links.js";
+  const moduleSource = await readFile(path.join(root, "src/public-links.js"), "utf8");
+  const keyLine = /^export const contactKey = "[^"]*";$/mu;
+  assert.match(moduleSource, keyLine);
+  let testKey = "";
+  await page.route(moduleURL, route => route.fulfill({
+    contentType: "text/javascript",
+    body: moduleSource.replace(keyLine, `export const contactKey = ${JSON.stringify(testKey)};`),
+  }));
+
+  for (const file of ["index", "about", "layout", "legal", "changelog"]) {
+    await page.goto(`${origin}/${file}.html`);
+    await page.evaluate(action => {
+      document.addEventListener("securitypolicyviolation", event => {
+        if (event.effectiveDirective === "form-action") window.formActionBlocked = true;
+      }, { once: true });
+      const form = document.createElement("form");
+      form.action = action;
+      form.method = "post";
+      document.body.append(form);
+      form.requestSubmit();
+    }, endpoint);
+    await page.waitForFunction(() => window.formActionBlocked === true);
+  }
+  assert.deepEqual(externalRequests, []);
+
+  await page.goto(origin + "/about.html");
+  await page.getByRole("heading", { name: "もっと知る", exact: true }).waitFor();
+  const contact = page.locator('[data-public-link="contact"]');
+  assert.equal(await contact.count(), 0);
+  await page.goto(origin + "/contact.html");
+  await page.getByRole("heading", { name: "連絡する", exact: true }).waitFor();
+  const form = page.locator("#contact-form");
+  assert.equal(await form.isHidden(), true);
+
+  await page.evaluate(() => localStorage.setItem("polytype.session.v1", JSON.stringify({
+    manuscript: { name: "Private draft.md", source: "Private manuscript content" },
+    settings: { font: "Private custom font" },
+  })));
+  testKey = "fixture-contact-key";
+  await page.goto(origin + "/about.html");
+  assert.equal(await contact.getAttribute("href"), "./contact.html");
+  await contact.click();
+  await form.waitFor();
+  assert.equal(await form.getAttribute("action"), endpoint);
+  assert.equal(await page.locator('meta[name="referrer"]').getAttribute("content"), "strict-origin");
+  const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  assert.ok(policy.split(";").map(item => item.trim()).includes("form-action 'self' https://api.web3forms.com https://web3forms.com"));
+  assert.deepEqual(externalRequests, []);
+
+  for (const [language, option, title, messageLabel, sendLabel, sent, email] of [
+    ["ja", "日本語", "連絡する", "内容", "送る", "送りました。ありがとうございます。", ""],
+    ["en", "English", "Contact", "Message", "Send", "Sent. Thank you.", "reader@example.invalid"],
+    ["de", "Deutsch", "Kontakt", "Nachricht", "Senden", "Gesendet. Vielen Dank.", ""],
+  ]) {
+    if (language !== "ja") {
+      await page.goto(origin + "/contact.html");
+      await page.locator("#language").click();
+      await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+    }
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    assert.ok(await form.evaluate(element => element.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth));
+    const message = form.getByRole("textbox", { name: messageLabel, exact: true });
+    const emailInput = form.locator('input[name="email"]');
+    assert.equal(await message.inputValue(), "");
+    assert.equal(await emailInput.inputValue(), "");
+    const send = form.getByRole("button", { name: sendLabel, exact: true });
+    await send.click();
+    assert.equal(await message.evaluate(input => input.validity.valueMissing), true);
+    await message.fill("フォームの確認です。 + &");
+    if (email) await emailInput.fill(email);
+    await Promise.all([page.waitForURL(target), send.click()]);
+    await page.getByText(sent, { exact: true }).waitFor();
+    assert.equal(await form.isHidden(), true);
+    assert.deepEqual(submissions.at(-1), {
+      fields: [
+        ["access_key", testKey], ["subject", `Polytype (${language})`], ["from_name", "Polytype"],
+        ["redirect", target], ["message", "フォームの確認です。 + &"], ...(email ? [["email", email]] : []),
+      ],
+      referrer: origin + "/",
+    });
+  }
+  assert.deepEqual(externalRequests, [endpoint, endpoint, endpoint]);
 });
 
 test("不具合の報告を3言語で開き、原稿の情報を含めずに編集してコピーできる", async t => {

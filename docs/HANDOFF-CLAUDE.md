@@ -11,7 +11,7 @@
 
 ## 今の状態
 
-公開中の版は `10c4eec`。12/30 に、公開サイトのファイルが手元と同じこと、不具合の報告の窓が動くことを確かめた。下の表は1つ前の `29414b4` を Chrome で測ったもの（12/29、原稿の記号が字で出る所は0）：
+最新のコミットは `37fc688`（12/30。About へのまとめ、スマホの案内、.ulss の説明）。その前の `10c4eec` で、公開サイトのファイルが手元と同じこと、不具合の報告の窓が動くことを確かめた。下の表は1つ前の `29414b4` を Chrome で測ったもの（12/29、原稿の記号が字で出る所は0）：
 
 | | 日 | 英 | 独 |
 |---|---|---|---|
@@ -26,10 +26,10 @@
 
 Codex：
 
-1. `docs/DESIGN-REQUESTS.md` の「About にまとめる、スマホの案内、.ulss の説明」。公開の前。「オフライン、自分で動かす、スタイルの控え」は公開のあと。
+1. `docs/DESIGN-REQUESTS.md` の「連絡のページ」。公開の前。Web3Forms のキーは作者からもらう。「オフライン、自分で動かす、スタイルの控え」は公開のあと。
 2. 組み直しを速くする（今は約2.8秒）。公開のあと。
 
-まだコミットされていない Claude の変更：`docs/site/about.*.md`、`docs/design/about-hub/`、`docs/DESIGN-REQUESTS.md`、このファイル。Git の操作は Codex がする。
+まだコミットされていない Claude の変更：`src/styles/about.css`、`docs/design/contact/`、`docs/DECISIONS.md`、`docs/DESIGN-REQUESTS.md`、このファイル。Git の操作は Codex がする。
 
 作者：『Plurality』の印刷（もう刷ってよい）、`.ulss` を Ulysses で開いて章名の見え方を確かめる。ほかは Notion の「ムラサキのタスク」。
 

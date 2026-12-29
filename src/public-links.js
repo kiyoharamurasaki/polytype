@@ -2,8 +2,9 @@ const repository = "https://github.com/kiyoharamurasaki/polytype";
 export const issueURL = repository + "/issues/new";
 const coffee = "https://ko-fi.com/kiyoharamurasaki";
 const submission = "";
-// The contact form, on an outside service. While this is empty, the link stays hidden.
-const contact = "";
+// The public key of the contact form on Web3Forms. While this is empty, the form and its link stay hidden.
+export const contactKey = "89856603-4284-43e8-bfcb-e06520f801f2";
+const contact = contactKey && "./contact.html";
 // The public changelog on Notion, with all three languages on one page.
 const changelog = "https://inky-handspring-9ed.notion.site/Polytype-Changelog-nderungen-4459dc1d3d0c814f98afc3bca3308c71";
 // The public Notion pages, one for each language.

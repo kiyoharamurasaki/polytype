@@ -4,7 +4,7 @@ import { loadSession, saveSession } from "./storage.js";
 import { languageFonts } from "./settings.js";
 import { languages, translate } from "./strings.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
-import { publicURL, showPublicLinks, supportContact } from "./public-links.js";
+import { contactKey, publicURL, showPublicLinks, supportContact } from "./public-links.js";
 
 // The release script turns this on, so the changelog link appears with v0.1.0.
 const released = false;
@@ -12,6 +12,10 @@ const released = false;
 const parser = new MarkdownIt({ html: false }).use(deflist);
 const article = document.querySelector("[data-info-page]");
 const kind = article.dataset.infoPage;
+const contactForm = document.getElementById("contact-form");
+contactForm?.addEventListener("formdata", ({ formData }) => {
+  if (!formData.get("email")) formData.delete("email");
+});
 const session = loadSession();
 let language = Object.hasOwn(languages, session.language) ? session.language : "ja";
 let theme = session.theme === "light" ? "light" : "dark";
@@ -102,6 +106,20 @@ function decorateLegal() {
   contact.textContent = address;
 }
 
+/** Fill in the hidden fields. After sending, Web3Forms returns here with "?sent". */
+function decorateContact() {
+  document.title = article.querySelector("h1").textContent + " · Polytype";
+  if (new URLSearchParams(location.search).has("sent")) {
+    article.querySelector("h1 + p").textContent = translate(language, "contactSent");
+    contactForm.hidden = true;
+    return;
+  }
+  contactForm.elements.access_key.value = contactKey;
+  contactForm.elements.subject.value = "Polytype (" + language + ")";
+  contactForm.elements.redirect.value = new URL("./contact.html?sent", location.href).href;
+  contactForm.hidden = !contactKey;
+}
+
 async function show() {
   const request = ++revision;
   showHeader(language, theme);
@@ -116,6 +134,7 @@ async function show() {
     article.innerHTML = parser.render(text);
     const coffee = kind === "about" ? decorateAbout() : null;
     if (kind === "legal") decorateLegal();
+    if (kind === "contact") decorateContact();
     if (kind === "layout") foldSections();
     if (kind === "changelog" || kind === "layout") document.title = translate(language, kind) + " · Polytype";
     showPublicLinks();
