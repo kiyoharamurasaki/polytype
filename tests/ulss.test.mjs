@@ -108,3 +108,20 @@ test("欧文書体と区切り線の上の空きが往復し、従来の mm を 
   assert.deepEqual(parseULSS(exported).settings, updated);
   assert.equal(parseULSS(generateULSS({ latinFont: "Hiragino Sans" })).settings.latinFont, "inherit");
 });
+
+test("Ulysses にない設定の説明は、書き出し直しても一度だけ書く", () => {
+  let source = generateULSS({}).replaceAll("\n", "\r\n");
+  for (const size of [13, 14, 15]) {
+    const { settings: baseline } = parseULSS(source);
+    source = generateULSS({ ...baseline, size, unit: "in" }, { imported: { source, baseline } });
+    assert.equal(source.match(/Ulysses にない設定です/gu).length, 1);
+    assert.equal(source.match(/@polytype-paper/gu).length, 1);
+    assert.match(source, /Ulysses にない設定です。[^\r\n]*\r\n\/\/ @polytype-paper /u);
+    assert.deepEqual(parseULSS(source).settings, restoreSettings({ ...baseline, size, unit: "in" }));
+  }
+  const plain = "// @polytype-paper-notes A4\ndefaults { font-size: 11pt }";
+  const { settings: baseline } = parseULSS(plain);
+  const unchanged = generateULSS(baseline, { imported: { source: plain, baseline } });
+  assert.doesNotMatch(unchanged, /Ulysses にない設定/u);
+  assert.ok(unchanged.endsWith(plain));
+});

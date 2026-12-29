@@ -558,6 +558,7 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("polytype.session.v1"));
     delete state.manuscript;
+    state.mobileNotice = false; // A dismissal stored by an earlier version.
     localStorage.setItem("polytype.session.v1", JSON.stringify(state));
   });
   await page.reload();
@@ -565,9 +566,10 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
   assert.equal(await mobileNotice.isVisible(), true);
   await page.locator("#mobile-dismiss").click();
+  assert.equal(await mobileNotice.isVisible(), false);
   await page.reload();
   await page.locator(".welcome-paper").waitFor();
-  assert.equal(await mobileNotice.isVisible(), false);
+  assert.equal(await mobileNotice.isVisible(), true);
 });
 
 test("章名は章の続きの紙に出て、表示と揃えを改ページせず変えられる", async t => {
@@ -1280,7 +1282,7 @@ test("本文に従う揃えを固定でき、換算した数値は表示だけ�
   assert.equal(await storedGap(), 11);
 });
 
-test("組み方の決まりを開閉でき、ロードマップのリンクが画面の言語に合う", async t => {
+test("フッターから About を開き、3言語の組み方の決まりとロードマップへ進める", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1288,37 +1290,47 @@ test("組み方の決まりを開閉でき、ロードマップのリンクが�
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const origin = "http://127.0.0.1:" + server.address().port;
+  const released = (await readFile(path.join(root, "src/about.js"), "utf8")).includes("const released = true;");
   const roadmapURLs = {
     ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
     en: "https://app.notion.com/p/4459dc1d3d0c8181bfbfd168f933ccdf",
     de: "https://app.notion.com/p/4459dc1d3d0c81ed9b09d53d83d7edb0",
   };
-  const roadmap = page.locator('footer a[data-public-link="roadmap"]');
-  for (const file of ["/index.html", "/about.html", "/legal.html", "/changelog.html"]) {
+  const about = page.locator('article[data-info-page="about"]');
+  const footerAbout = page.locator('footer a[data-text="about"]');
+  for (const file of ["/legal.html", "/changelog.html", "/layout.html", "/index.html"]) {
     await page.goto(origin + file);
-    const link = page.locator('footer a[data-text="layout"]');
-    assert.equal(await link.count(), 1);
-    assert.equal(await link.getAttribute("href"), "./layout.html");
-    assert.equal(await page.locator('footer a[data-text="layout"] + a[data-public-link="roadmap"]').count(), 1);
-    await roadmap.waitFor();
-    assert.equal(await roadmap.getAttribute("href"), roadmapURLs.ja);
+    assert.deepEqual(await page.locator("footer a").allTextContents(), ["Polytype について"]);
+    assert.equal(await footerAbout.getAttribute("href"), "./about.html");
   }
-  await page.locator('footer a[data-text="layout"]').click();
-  await page.waitForURL(origin + "/layout.html");
+  await footerAbout.click();
+  await page.waitForURL(origin + "/about.html");
+  assert.equal(await page.locator("footer a").count(), 0);
   const article = page.locator('article[data-info-page="layout"]');
   const locales = [
-    ["ja", "日本語", "組み方の決まり", "ページはどこで分かれる？"],
-    ["en", "English", "Layout rules", "Where do pages break?"],
-    ["de", "Deutsch", "Satzregeln", "Wo wird die Seite umbrochen?"],
+    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？"],
+    ["en", "English", "Find out more", "Layout rules", "Where do pages break?"],
+    ["de", "Deutsch", "Mehr erfahren", "Satzregeln", "Wo wird die Seite umbrochen?"],
   ];
-  for (const [lang, option, title, section] of locales) {
+  for (const [lang, option, more, title, section] of locales) {
     if (lang !== "ja") {
       await page.locator("#language").click();
       await page.getByRole("menuitemradio", { name: option, exact: true }).click();
     }
+    const heading = about.getByRole("heading", { name: more, exact: true });
+    await heading.waitFor();
+    const links = heading.locator("xpath=following-sibling::*[1][self::ul]");
+    assert.equal(await links.locator('[data-public-link="roadmap"]').getAttribute("href"), roadmapURLs[lang]);
+    assert.equal(await links.locator('[data-public-link="repository"]').getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
+    assert.equal(await links.locator("li:visible").count(), released ? 4 : 3);
+    assert.equal(await links.locator('[data-public-link="contact"], a[href="#contact"]').count(), 0);
+    const changelog = links.locator('[data-public-link="changelog"]');
+    assert.equal(await changelog.count(), released ? 1 : 0);
+    if (released) assert.match(await changelog.getAttribute("href"), /^https:\/\/[^/]+\.notion\.site\//u);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await links.getByRole("link", { name: title, exact: true }).click();
+    await page.waitForURL(origin + "/layout.html");
     await article.getByRole("heading", { name: title, exact: true }).waitFor();
-    await roadmap.waitFor();
-    assert.equal(await roadmap.getAttribute("href"), roadmapURLs[lang]);
     const questions = article.locator(":scope > details");
     assert.equal(await questions.count(), 12);
     assert.equal(await article.locator(":scope > details[open]").count(), 0);
@@ -1336,14 +1348,8 @@ test("組み方の決まりを開閉でき、ロードマップのリンクが�
       assert.equal(await question.getAttribute("open"), null);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  }
-  await page.goto(origin + "/index.html");
-  await roadmap.waitFor();
-  assert.equal(await roadmap.getAttribute("href"), roadmapURLs.de);
-  for (const [lang, option] of locales.slice(0, 2)) {
-    await page.locator("#language").click();
-    await page.getByRole("menuitemradio", { name: option, exact: true }).click();
-    assert.equal(await roadmap.getAttribute("href"), roadmapURLs[lang]);
+    await footerAbout.click();
+    await page.waitForURL(origin + "/about.html");
   }
 });
 
@@ -2241,11 +2247,11 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English" }).click();
   await page.locator("#pages").getByRole("heading", { name: "再書き出し", exact: true }).waitFor();
-  assert.equal(await page.locator("footer [data-public-link=repository]").getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
-  await page.getByRole("link", { name: "About Polytype & credits" }).click();
+  await page.getByRole("link", { name: "About Polytype", exact: true }).click();
   const importHeading = page.getByRole("heading", { name: "Bring in a style from Ulysses" });
   const installHeading = page.getByRole("heading", { name: "Add a style to Ulysses" });
   await importHeading.waitFor();
+  assert.equal(await page.getByRole("link", { name: "Source", exact: true }).getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
   for (const heading of [importHeading, installHeading]) assert.equal(await heading.evaluate(el => el.nextElementSibling.children.length), 3);
   const coffee = page.getByRole("link", { name: "buy the author a coffee" });
   assert.equal(await coffee.getAttribute("href"), "https://ko-fi.com/kiyoharamurasaki");

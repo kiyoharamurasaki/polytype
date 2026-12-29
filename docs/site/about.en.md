@@ -26,9 +26,19 @@ For printing Japanese or saving it as a PDF, we recommend Chrome for its support
 2. Open the saved .ulss file in Finder on your Mac.
 3. Select PDF in the Ulysses export preview and choose your new style from the list.
 
+Settings that Ulysses doesn’t have (paper name, units, punch-hole guides, body weight, Latin font and the space around equations) are listed at the top of the file. Polytype reads them when you open it.
+
 ## Your manuscript stays in this browser
 
 Manuscripts, images, PDFs and settings are handled in your browser. Polytype saves your manuscript and settings there so you can pick up where you left off.
+
+## Find out more
+
+- [Layout rules](./layout.html): what Polytype does on its own
+- [Roadmap](#roadmap): what works, what doesn't yet, and what comes next
+- [Changelog](#changelog): what has changed
+- [Source](#source): public on GitHub
+- [Contact](#contact): problems and ideas
 
 ## Credits
 

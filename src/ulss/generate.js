@@ -7,6 +7,8 @@ const block = (selector, properties) => selector + " {\n" +
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
 export const generator = "Polytype 0.1";
 const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font", mathGap: "math-gap" };
+// People who open the file can see which settings belong to Polytype alone.
+const polytypeNote = "// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.";
 const chapterHeader = s => s.hd === "chapter" ? {
   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
 } : { content: "none" };
@@ -62,12 +64,19 @@ function importedULSS(s, { source, baseline }, name, author) {
     }
   }
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
+  const stylesheet = source.replace(/^\uFEFF/u, "");
+  const metadataLine = /^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu;
+  const existing = new Set([...stylesheet.matchAll(metadataLine)].map(([, key]) => key));
   const metadata = new Map([["name", name], ["author", author], ["generator", generator],
-    ...Object.entries(metadataSettings).filter(([key]) => changed(key)).map(([key, tag]) => ["polytype-" + tag, s[key]])]);
+    // Gather these at the top, so the note above them appears once however often the file is exported.
+    ...Object.entries(metadataSettings).filter(([key, tag]) => changed(key) || existing.has("polytype-" + tag))
+      .map(([key, tag]) => ["polytype-" + tag, s[key]])]);
   const header = [...metadata].filter(([, value]) => value != null && value !== "")
     .map(([key, value]) => "// @" + key + " " + value);
-  const original = source.replace(/^\uFEFF/u, "").replace(/^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu,
-    (line, key) => metadata.has(key) ? "" : line);
+  const firstSetting = header.findIndex(line => line.startsWith("// @polytype-"));
+  if (firstSetting >= 0) header.splice(firstSetting, 0, polytypeNote);
+  const original = stylesheet.replace(metadataLine, (line, key) => metadata.has(key) ? "" : line)
+    .replace(/^\/\/[^\r\n]*(?:\r?\n|$)/gmu, line => line.trimEnd() === polytypeNote ? "" : line);
   // Ulysses applies later declarations last. Keep original rules, including variables and mixins,
   // and append overrides for the settings the author actually edited.
   const overrides = [...rules].map(([selector, properties]) => block(selector, properties).replaceAll("\n", newline));
@@ -82,6 +91,7 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     "// @name " + (metadataText(name) || "Polytype"),
     ...(metadataText(author) ? ["// @author " + metadataText(author)] : []),
     "// @generator " + generator,
+    polytypeNote,
     ...Object.entries(metadataSettings).map(([key, tag]) => "// @polytype-" + tag + " " + s[key]),
     block("document-settings", {
       ...(s.paper === "Kindle" && {

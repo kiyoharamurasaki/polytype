@@ -44,7 +44,7 @@ jobs:
           if ! git show-ref --verify --quiet "refs/tags/$tag"; then
             node tools/prepare-preview-release.mjs
             node --test tests/
-            git add index.html about.html legal.html sitemap.xml README.md src/ulss/generate.js styles/wabun-binder.ulss
+            git add index.html src/about.js sitemap.xml README.md src/ulss/generate.js styles/wabun-binder.ulss
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Release Polytype v0.1.0 Preview'
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$tag" -m 'Polytype v0.1.0 Preview'
             git push --atomic origin HEAD:main "refs/tags/$tag"

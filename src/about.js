@@ -4,7 +4,10 @@ import { loadSession, saveSession } from "./storage.js";
 import { languageFonts } from "./settings.js";
 import { languages, translate } from "./strings.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
-import { showPublicLinks, supportContact } from "./public-links.js";
+import { publicURL, showPublicLinks, supportContact } from "./public-links.js";
+
+// The release script turns this on, so the changelog link appears with v0.1.0.
+const released = false;
 
 const parser = new MarkdownIt({ html: false }).use(deflist);
 const article = document.querySelector("[data-info-page]");
@@ -54,6 +57,16 @@ function decorateAbout() {
     disclosure.replaceWith(small);
     small.append(disclosure);
   }
+  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
+    const link = article.querySelector(`a[href="${anchor}"]`);
+    if (!link) continue;
+    if (!publicURL(key) || (key === "changelog" && !released)) {
+      (link.closest("li") ?? link).remove();
+      continue;
+    }
+    link.dataset.publicLink = key;
+    link.removeAttribute("href");
+  }
   const coffee = article.querySelector('a[href="#coffee"]');
   if (!coffee) return null;
   coffee.closest("p")?.classList.add("about-coffee");
@@ -93,7 +106,6 @@ async function show() {
   const request = ++revision;
   showHeader(language, theme);
   document.getElementById("about-footer-privacy").textContent = translate(language, "privacy");
-  document.querySelector('[data-public-link="repository"]').textContent = translate(language, "repositoryLink");
   for (const label of document.querySelectorAll("[data-text]")) label.textContent = translate(language, label.dataset.text);
   article.setAttribute("aria-busy", "true");
   try {

@@ -55,7 +55,6 @@ const state = {
     ? savedManuscript : null,
   guides: previous.guides !== false,
   side: previous.side !== false,
-  mobileNotice: previous.mobileNotice !== false,
   welcomePlayed: previous.welcomePlayed === true,
   expandedDetails: Object.fromEntries(groups.filter(([, , extra]) => extra)
     .map(([key]) => [key, previous.expandedDetails?.[key] === true])),
@@ -78,6 +77,7 @@ let openPromise;
 let statusTimer;
 let sendingToKindle = false;
 let pendingOpen;
+let mobileNoticeDismissed = false;
 const undoStyles = [];
 const redoStyles = [];
 
@@ -177,7 +177,7 @@ function visibleScreen() {
   $("welcome").hidden = active || opening || !$("finished").hidden;
   welcome.setVisible(!$("welcome").hidden && !state.manuscript);
   document.querySelectorAll("[data-workspace]").forEach(e => { e.hidden = !active; });
-  $("mobile-notice").hidden = !state.mobileNotice || !$("finished").hidden;
+  $("mobile-notice").hidden = mobileNoticeDismissed || !$("finished").hidden;
   $("side").hidden = !mobile.matches && !state.side;
   $("view-source").hidden = !mobile.matches;
   $("panel-toggle").setAttribute("aria-expanded", String(state.side));
@@ -1177,9 +1177,8 @@ document.addEventListener("keydown", event => {
   updatePreview();
 });
 $("mobile-dismiss").addEventListener("click", () => {
-  state.mobileNotice = false;
+  mobileNoticeDismissed = true;
   $("mobile-notice").hidden = true;
-  remember();
 });
 $("toc-toggle").addEventListener("click", () => {
   $("toc").hidden = !$("toc").hidden;

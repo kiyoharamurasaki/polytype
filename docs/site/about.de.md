@@ -26,9 +26,19 @@ Für den Druck und PDF-Export japanischer Texte empfehlen wir Chrome, da der Bro
 2. Öffne die gespeicherte .ulss-Datei im Finder auf deinem Mac.
 3. Wähle in der Ulysses-Exportvorschau das Format PDF und anschließend den neuen Stil aus der Liste.
 
+Einstellungen, die Ulysses nicht hat (Name des Papierformats, Einheit, Lochmarken, Schriftstärke des Textes, lateinische Schrift und Abstand um Formeln), stehen am Anfang der Datei. Polytype übernimmt sie beim Öffnen.
+
 ## Dein Manuskript bleibt in diesem Browser
 
 Manuskripte, Bilder, PDFs und Einstellungen werden im Browser verarbeitet. Polytype speichert dein Manuskript und deine Einstellungen dort, damit du später weiterarbeiten kannst.
+
+## Mehr erfahren
+
+- [Satzregeln](./layout.html): was Polytype von selbst tut
+- [Roadmap](#roadmap): was geht, was noch fehlt und was als Nächstes kommt
+- [Änderungen](#changelog): was sich geändert hat
+- [Quellcode](#source): öffentlich auf GitHub
+- [Kontakt](#contact): Probleme und Wünsche
 
 ## Danksagung
 

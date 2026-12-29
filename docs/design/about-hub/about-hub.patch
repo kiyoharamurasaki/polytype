@@ -1,0 +1,278 @@
+diff -ru ra/.github/workflows/preview-release.yml rb/.github/workflows/preview-release.yml
+--- ra/.github/workflows/preview-release.yml	2026-12-29 23:35:16
++++ rb/.github/workflows/preview-release.yml	2026-12-30 04:18:13
+@@ -44,7 +44,7 @@
+           if ! git show-ref --verify --quiet "refs/tags/$tag"; then
+             node tools/prepare-preview-release.mjs
+             node --test tests/
+-            git add index.html about.html legal.html sitemap.xml README.md src/ulss/generate.js styles/wabun-binder.ulss
++            git add index.html src/about.js sitemap.xml README.md src/ulss/generate.js styles/wabun-binder.ulss
+             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Release Polytype v0.1.0 Preview'
+             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$tag" -m 'Polytype v0.1.0 Preview'
+             git push --atomic origin HEAD:main "refs/tags/$tag"
+diff -ru ra/about.html rb/about.html
+--- ra/about.html	2026-12-29 23:35:16
++++ rb/about.html	2026-12-30 04:18:03
+@@ -35,8 +35,8 @@
+     <article data-info-page="about" aria-live="polite"></article>
+   </main>
+   <footer class="site-footer">
+-    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
++    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span></span>
++    <span><span>MIT License · Kiyohara Murasaki</span></span>
+   </footer>
+ </body>
+ </html>
+diff -ru ra/changelog.html rb/changelog.html
+--- ra/changelog.html	2026-12-29 23:35:16
++++ rb/changelog.html	2026-12-30 04:18:03
+@@ -35,8 +35,8 @@
+     <article data-info-page="changelog" aria-live="polite"></article>
+   </main>
+   <footer class="site-footer">
+-    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
++    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span></span>
++    <a class="text-link" href="./about.html" data-text="about">Polytype について</a>
+   </footer>
+ </body>
+ </html>
+diff -ru ra/index.html rb/index.html
+--- ra/index.html	2026-12-29 23:35:16
++++ rb/index.html	2026-12-30 04:18:03
+@@ -212,8 +212,8 @@
+   </main>
+ 
+   <footer class="site-footer">
+-    <span><span data-text="privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" data-text="repositoryLink" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a></span>
++    <span><span data-text="privacy">原稿・画像・設定はサーバーに送りません</span></span>
++    <span><a class="text-link" href="./about.html" data-text="about">Polytype について</a></span>
+   </footer>
+   <div id="status" role="status" aria-live="polite" hidden></div>
+   <div id="problem" role="alert" hidden>
+diff -ru ra/layout.html rb/layout.html
+--- ra/layout.html	2026-12-29 23:35:16
++++ rb/layout.html	2026-12-30 04:18:03
+@@ -35,8 +35,8 @@
+     <article data-info-page="layout" aria-live="polite"></article>
+   </main>
+   <footer class="site-footer">
+-    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
++    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span></span>
++    <a class="text-link" href="./about.html" data-text="about">Polytype について</a>
+   </footer>
+ </body>
+ </html>
+diff -ru ra/legal.html rb/legal.html
+--- ra/legal.html	2026-12-29 23:35:16
++++ rb/legal.html	2026-12-30 04:18:03
+@@ -22,8 +22,8 @@
+     <article data-info-page="legal" aria-live="polite"></article>
+   </main>
+   <footer class="site-footer">
+-    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
++    <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span></span>
++    <span><a class="text-link" href="./about.html" data-text="about">Polytype について</a> <span>MIT License · Kiyohara Murasaki</span></span>
+   </footer>
+ </body>
+ </html>
+diff -ru ra/src/about.js rb/src/about.js
+--- ra/src/about.js	2026-12-29 23:35:16
++++ rb/src/about.js	2026-12-30 04:18:31
+@@ -4,8 +4,11 @@
+ import { languageFonts } from "./settings.js";
+ import { languages, translate } from "./strings.js";
+ import { mountHeaderPreferences } from "./header-preferences.js";
+-import { showPublicLinks, supportContact } from "./public-links.js";
++import { publicURL, showPublicLinks, supportContact } from "./public-links.js";
+ 
++// The release script turns this on, so the changelog link appears with v0.1.0.
++const released = false;
++
+ const parser = new MarkdownIt({ html: false }).use(deflist);
+ const article = document.querySelector("[data-info-page]");
+ const kind = article.dataset.infoPage;
+@@ -54,6 +57,13 @@
+     disclosure.replaceWith(small);
+     small.append(disclosure);
+   }
++  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
++    const link = article.querySelector(`a[href="${anchor}"]`);
++    if (!link) continue;
++    link.dataset.publicLink = key;
++    link.removeAttribute("href");
++    link.closest("li").hidden = !publicURL(key) || (key === "changelog" && !released);
++  }
+   const coffee = article.querySelector('a[href="#coffee"]');
+   if (!coffee) return null;
+   coffee.closest("p")?.classList.add("about-coffee");
+@@ -93,7 +103,6 @@
+   const request = ++revision;
+   showHeader(language, theme);
+   document.getElementById("about-footer-privacy").textContent = translate(language, "privacy");
+-  document.querySelector('[data-public-link="repository"]').textContent = translate(language, "repositoryLink");
+   for (const label of document.querySelectorAll("[data-text]")) label.textContent = translate(language, label.dataset.text);
+   article.setAttribute("aria-busy", "true");
+   try {
+diff -ru ra/src/app.js rb/src/app.js
+--- ra/src/app.js	2026-12-29 23:35:16
++++ rb/src/app.js	2026-12-30 04:18:03
+@@ -55,7 +55,8 @@
+     ? savedManuscript : null,
+   guides: previous.guides !== false,
+   side: previous.side !== false,
+-  mobileNotice: previous.mobileNotice !== false,
++  // Closing the notice hides it until the page is opened again.
++  mobileNotice: true,
+   welcomePlayed: previous.welcomePlayed === true,
+   expandedDetails: Object.fromEntries(groups.filter(([, , extra]) => extra)
+     .map(([key]) => [key, previous.expandedDetails?.[key] === true])),
+diff -ru ra/src/public-links.js rb/src/public-links.js
+--- ra/src/public-links.js	2026-12-29 23:35:16
++++ rb/src/public-links.js	2026-12-30 04:30:13
+@@ -2,6 +2,10 @@
+ export const issueURL = repository + "/issues/new";
+ const coffee = "https://ko-fi.com/kiyoharamurasaki";
+ const submission = "";
++// The contact form, on an outside service. While this is empty, the link stays hidden.
++const contact = "";
++// The public changelog on Notion, with all three languages on one page.
++const changelog = "https://inky-handspring-9ed.notion.site/Polytype-Changelog-nderungen-4459dc1d3d0c814f98afc3bca3308c71";
+ // The public Notion pages, one for each language.
+ const roadmap = {
+   ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
+@@ -16,15 +20,21 @@
+   return supportMailbox && supportDomain ? supportMailbox + "@" + supportDomain : "";
+ }
+ 
+-export function showPublicLinks() {
+-  const urls = {
++/** The address behind a link name, in the language of the page. Empty when there is none yet. */
++export function publicURL(name) {
++  return {
+     repository,
+     roadmap: roadmap[document.documentElement.lang] ?? roadmap.en,
++    changelog,
++    contact,
+     coffee: supportContact() && coffee,
+     submission: submission || issueURL,
+-  };
++  }[name];
++}
++
++export function showPublicLinks() {
+   for (const link of document.querySelectorAll("[data-public-link]")) {
+-    const href = urls[link.dataset.publicLink];
++    const href = publicURL(link.dataset.publicLink);
+     if (!href) continue;
+     link.href = href;
+     link.hidden = false;
+diff -ru ra/src/strings.js rb/src/strings.js
+--- ra/src/strings.js	2026-12-29 23:35:16
++++ rb/src/strings.js	2026-12-30 04:18:03
+@@ -82,7 +82,7 @@
+   keptStyle: ["原稿も画像も全て消しました。", "Your manuscript and images are all cleared.", "Manuskript und Bilder sind vollständig gelöscht."],
+   startAgain: ["新しく始める", "Start again", "Neu beginnen"],
+   privacy: ["原稿・画像・設定はサーバーに送りません", "Your manuscript, images and settings are never sent to a server", "Manuskript, Bilder und Einstellungen werden nie an einen Server gesendet"],
+-  about: ["Polytype について・謝辞", "About Polytype & credits", "Über Polytype & Danksagung"],
++  about: ["Polytype について", "About Polytype", "Über Polytype"],
+   layout: ["組み方の決まり", "Layout rules", "Satzregeln"],
+   roadmap: ["ロードマップ", "Roadmap", "Roadmap"],
+   changelog: ["更新履歴", "Changelog", "Änderungen"],
+@@ -100,7 +100,7 @@
+   coverBack: ["裏の白紙", "Blank reverse", "Leere Rückseite"],
+   coverWithBlank: ["表紙・裏の白紙", "Title page and blank reverse", "Titelseite und leere Rückseite"],
+   includeCover: ["表紙を含める", "Include title page", "Titelseite einschließen"],
+-  exportHint: ["書き出したファイルを Ulysses で開いて使います。", "Open the exported file in Ulysses to use it.", "Öffne die exportierte Datei in Ulysses."],
++  exportHint: ["Ulysses でも Polytype でも開けます。Ulysses にない設定は、ファイルの最初に書いてあります。", "Opens in Ulysses and Polytype. Settings that Ulysses doesn’t have are listed at the top of the file.", "Lässt sich in Ulysses und Polytype öffnen. Einstellungen, die Ulysses nicht hat, stehen am Anfang der Datei."],
+   download: ["書き出す", "Export", "Exportieren"],
+   range: ["範囲", "Range", "Bereich"],
+   allPages: ["すべて", "All pages", "Alle Seiten"],
+diff -ru ra/src/ulss/generate.js rb/src/ulss/generate.js
+--- ra/src/ulss/generate.js	2026-12-29 23:35:16
++++ rb/src/ulss/generate.js	2026-12-30 04:19:27
+@@ -7,6 +7,8 @@
+ const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
+ export const generator = "Polytype 0.1";
+ const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font", mathGap: "math-gap" };
++// People who open the file can see which settings belong to Polytype alone.
++const polytypeNote = "// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.";
+ const chapterHeader = s => s.hd === "chapter" ? {
+   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
+ } : { content: "none" };
+@@ -63,11 +65,15 @@
+   }
+   const newline = source.includes("\r\n") ? "\r\n" : "\n";
+   const metadata = new Map([["name", name], ["author", author], ["generator", generator],
+-    ...Object.entries(metadataSettings).filter(([key]) => changed(key)).map(([key, tag]) => ["polytype-" + tag, s[key]])]);
++    // Gather these at the top, so the note above them appears once however often the file is exported.
++    ...Object.entries(metadataSettings).filter(([key, tag]) => changed(key) || source.includes("@polytype-" + tag)).map(([key, tag]) => ["polytype-" + tag, s[key]])]);
+   const header = [...metadata].filter(([, value]) => value != null && value !== "")
+     .map(([key, value]) => "// @" + key + " " + value);
++  const firstSetting = header.findIndex(line => line.startsWith("// @polytype-"));
++  if (firstSetting >= 0) header.splice(firstSetting, 0, polytypeNote);
+   const original = source.replace(/^\uFEFF/u, "").replace(/^\/\/[ \t]*@([\w-]+)(?:[ \t][^\r\n]*)?(?:\r?\n|$)/gmu,
+-    (line, key) => metadata.has(key) ? "" : line);
++    (line, key) => metadata.has(key) ? "" : line)
++    .replaceAll(polytypeNote, "");
+   // Ulysses applies later declarations last. Keep original rules, including variables and mixins,
+   // and append overrides for the settings the author actually edited.
+   const overrides = [...rules].map(([selector, properties]) => block(selector, properties).replaceAll("\n", newline));
+@@ -82,6 +88,7 @@
+     "// @name " + (metadataText(name) || "Polytype"),
+     ...(metadataText(author) ? ["// @author " + metadataText(author)] : []),
+     "// @generator " + generator,
++    polytypeNote,
+     ...Object.entries(metadataSettings).map(([key, tag]) => "// @polytype-" + tag + " " + s[key]),
+     block("document-settings", {
+       ...(s.paper === "Kindle" && {
+diff -ru ra/tests/ulss.test.mjs rb/tests/ulss.test.mjs
+--- ra/tests/ulss.test.mjs	2026-12-29 23:35:16
++++ rb/tests/ulss.test.mjs	2026-12-30 04:19:27
+@@ -108,3 +108,17 @@
+   assert.deepEqual(parseULSS(exported).settings, updated);
+   assert.equal(parseULSS(generateULSS({ latinFont: "Hiragino Sans" })).settings.latinFont, "inherit");
+ });
++
++test("Ulysses にない設定の説明は、書き出し直しても一度だけ書く", () => {
++  let source = generateULSS({});
++  for (const size of [13, 14, 15]) {
++    const { settings: baseline } = parseULSS(source);
++    source = generateULSS({ ...baseline, size, unit: "in" }, { imported: { source, baseline } });
++    assert.equal(source.match(/Ulysses にない設定です/gu).length, 1);
++    assert.equal(source.match(/@polytype-paper/gu).length, 1);
++    assert.deepEqual(parseULSS(source).settings, restoreSettings({ ...baseline, size, unit: "in" }));
++  }
++  const plain = "defaults { font-size: 11pt }";
++  const { settings: baseline } = parseULSS(plain);
++  assert.doesNotMatch(generateULSS(baseline, { imported: { source: plain, baseline } }), /Ulysses にない設定/u);
++});
+diff -ru ra/tools/prepare-preview-release.mjs rb/tools/prepare-preview-release.mjs
+--- ra/tools/prepare-preview-release.mjs	2026-12-29 23:35:16
++++ rb/tools/prepare-preview-release.mjs	2026-12-30 04:18:03
+@@ -2,20 +2,14 @@
+ 
+ const title = "Polytype — Typeset Markdown for print";
+ const previewTitle = "Polytype Preview — Typeset Markdown for print";
+-const changelogLink = [
+-  'data-preview-link="./changelog.html" data-text="changelog" hidden',
+-  'href="./changelog.html" data-text="changelog"',
+-];
+ const updates = {
+   "index.html": [
+     [title, previewTitle],
+     ['class="preview-label" hidden', 'class="preview-label"'],
+     ['class="browser-note" hidden', 'class="browser-note"'],
+     ['aria-label="Polytype">Polytype', 'aria-label="Polytype Preview">Polytype'],
+-    changelogLink,
+   ],
+-  "about.html": [changelogLink],
+-  "legal.html": [changelogLink],
++  "src/about.js": [["const released = false;", "const released = true;"]],
+   "sitemap.xml": [[
+     '  <url><loc>https://polytype.ink/legal.html</loc></url>\n</urlset>',
+     '  <url><loc>https://polytype.ink/legal.html</loc></url>\n  <url><loc>https://polytype.ink/changelog.html</loc></url>\n</urlset>',
