@@ -2,7 +2,7 @@
 
 About Polytype
 
-Polytype is a typesetting tool that runs in your browser. Lay out Markdown (.md) for print or PDF, or edit Ulysses styles (.ulss) with a live preview of the printed page.
+Polytype is a typesetting tool that runs in your browser. Lay out Markdown (.md) for print or PDF. Polytype uses .ulss, the Ulysses style format, as its stylesheet, so you can also open your Ulysses styles and edit them with a live preview of the printed page.
 
 I made Polytype because I love Ulysses.
 

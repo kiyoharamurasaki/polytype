@@ -99,15 +99,18 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設�
   });
   await page.locator("#pages h1").waitFor();
   assert.equal(await page.locator("#paper-plain").count(), 0);
+  const buttonWidth = node => node.getBoundingClientRect().width;
+  const thirdWidth = await page.locator("#setting-pna button").first().evaluate(buttonWidth);
 
   for (const [key, label, icon, pressed] of [
     ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
-    ["toc", "目次", "contents", false], ["hd", "ページ上の章名", "chapter", true],
+    ["toc", "目次", "contents", false], ["hd", "ヘッダー", "chapter", true],
   ]) {
     const group = page.locator(`#setting-${key}`);
     assert.equal(await group.getByRole("button").count(), 1);
     const button = group.getByRole("button", { name: label, exact: true });
     assert.equal(await button.getAttribute("title"), label);
+    assert.ok(Math.abs(await button.evaluate(buttonWidth) - thirdWidth) < 1, label);
     const svg = button.locator("svg");
     const reference = "#paper-" + icon;
     const state = () => button.evaluate(node => [node.getAttribute("aria-pressed"), getComputedStyle(node).boxShadow !== "none"]);
@@ -123,10 +126,15 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設�
 
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "Deutsch", exact: true }).click();
+  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Kopfzeile", exact: true }).count(), 1);
   await page.setViewportSize({ width: 390, height: 844 });
-  await chooseExport(page, "export-style");
+  const fits = element => element.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
+  await page.locator("#export-button").click();
+  const exportMenu = page.locator("#export-menu");
+  assert.ok(await fits(exportMenu));
+  assert.equal(await exportMenu.locator("#export-style + .menu-note").textContent(), "Enthält auch Einstellungen, die es nur in Polytype gibt.");
+  await exportMenu.getByRole("button", { name: ".ulss herunterladen", exact: true }).click();
   const download = page.getByRole("dialog", { name: ".ulss herunterladen", exact: true });
-  const fits = dialog => dialog.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
   assert.ok(await fits(download));
   assert.match(await download.locator(".hint").textContent(), /Eine Kopie deiner Einstellungen/u);
   assert.equal(await download.getByRole("button", { name: "Herunterladen", exact: true }).isVisible(), true);
@@ -503,19 +511,21 @@ test("貼り付けた原稿は再開でき、組版チェックの見本は自�
   await page.goto(origin + "/index.html");
   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
   assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
+  assert.equal(await page.locator(".welcome-about time").count(), 0);
   assert.equal(await page.locator(".welcome-about h2 > span").evaluate(mark =>
     getComputedStyle(mark).color === getComputedStyle(mark.parentElement).color), true);
   const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
-  for (const [language, code, alt, sampleLabel] of [
-    ["English", "en", "Example of a finished page", "Typeset Plurality"],
-    ["Deutsch", "de", "Beispiel einer fertigen Seite", "Plurality setzen"],
-    ["日本語", "ja", "組み上がったページの例", "『Plurality』を組む"],
+  for (const [language, code, alt, sampleLabel, stylesheetText] of [
+    ["English", "en", "Example of a finished page", "Typeset Plurality", "Polytype uses .ulss, the Ulysses style format"],
+    ["Deutsch", "de", "Beispiel einer fertigen Seite", "Plurality setzen", "Als Stylesheet nutzt Polytype .ulss, das Stilformat von Ulysses."],
+    ["日本語", "ja", "組み上がったページの例", "『Plurality』を組む", "スタイルシートは、Ulysses と同じ .ulss です。"],
   ]) {
     await page.locator("#language").click();
     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
     assert.equal(await tagline.textContent(), "Markdown + .ulss → print");
     assert.equal(await page.locator(".welcome-about ol > li").count(), 3);
     assert.equal(await page.locator('[data-text="welcomeTryPlurality"]').textContent(), sampleLabel);
+    assert.ok((await page.locator('[data-text="welcomeWhat"]').textContent()).includes(stylesheetText));
     const picture = page.locator(".welcome-picture img");
     assert.match(await picture.getAttribute("src"), new RegExp("/page-" + code + "\\.png$"));
     assert.equal(await picture.getAttribute("alt"), alt);
@@ -1658,7 +1668,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "章名とページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダーとページ番号"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
   assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
@@ -1848,6 +1858,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   await page.locator("#print-dialog [data-dismiss]").click();
   await page.locator("#export-button").click();
   assert.deepEqual(await page.locator("#export-menu button:visible").allTextContents(), ["印刷・PDF", ".ulss をダウンロード"]);
+  assert.equal(await page.locator("#export-style + .menu-note").textContent(), "Polytype だけの設定も入ります。");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#export-menu").isVisible(), false);
   // The deferred entry point still works when invoked programmatically.

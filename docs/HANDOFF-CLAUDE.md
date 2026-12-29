@@ -11,7 +11,7 @@
 
 ## 今の状態
 
-最新のコミットは `359c799`（12/30。連絡のページ）。公開サイトのファイルが手元と同じことを確かめた。連絡フォームのメールが届くことは、作者が確かめた。下の表は `29414b4` を Chrome で測ったもの（12/29、原稿の記号が字で出る所は0）：
+最新のコミットは `c5ed51f`（12/30。Gemini のリンク、線画のアイコン）。公開サイトのファイルが手元と同じことを確かめた。連絡フォームのメールが届くことは、作者が確かめた。下の表は `29414b4` を Chrome で測ったもの（12/29、原稿の記号が字で出る所は0）：
 
 | | 日 | 英 | 独 |
 |---|---|---|---|
@@ -26,10 +26,10 @@
 
 Codex：
 
-1. `docs/DESIGN-REQUESTS.md` の「アイコンの線画、.ulss のダウンロード、最初の画面の言葉」。公開の前。「オフライン、自分で動かす、スタイルの控え」は公開のあと。
+1. `docs/DESIGN-REQUESTS.md` の「ヘッダーという呼び名、.ulss の説明、最初の画面の署名」。公開の前。「オフライン、自分で動かす、スタイルの控え」は公開のあと。
 2. 組み直しを速くする（今は約2.8秒）。公開のあと。
 
-まだコミットされていない Claude の変更：`src/styles/app.css`、`docs/site/about.*.md`、`docs/site/layout.*.md`、`docs/design/line-icons/`、`docs/DECISIONS.md`、`docs/DESIGN-REQUESTS.md`、このファイル。Git の操作は Codex がする。
+まだコミットされていない Claude の変更：`src/styles/app.css`、`docs/site/about.*.md`、`docs/site/layout.*.md`、`docs/design/header-words/`、`docs/DESIGN.md`、`docs/DESIGN-REQUESTS.md`、このファイル。Git の操作は Codex がする。
 
 作者：『Plurality』の印刷（もう刷ってよい）、`.ulss` を Ulysses で開いて章名の見え方を確かめる。ほかは Notion の「ムラサキのタスク」。
 

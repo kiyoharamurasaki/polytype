@@ -61,15 +61,15 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 - Auch eine Liste, die nur aus Links zu Überschriften im Manuskript besteht, gilt als Inhaltsverzeichnis.
 - Mit „Inhalt“ unter „Bindung“ entsteht es aus den Überschriften mit `#` und `##`, aber nur, wenn das Manuskript keines hat.
 
-## Was steht auf der Titelseite und oben auf der Seite?
+## Was steht auf der Titelseite und in der Kopfzeile?
 
 - `title` und `author` zwischen `---`-Zeilen am Anfang des Manuskripts gelten für die Titelseite. Sonst kommt der Titel aus dem ersten `#`, der Name aus dem ersten `######` danach. Ohne `#` gilt der Dateiname. Ein langer Titel wird auf eine Zeile verkleinert oder umbrochen, wenn er sonst zu klein würde.
 - Bei beidseitigem Druck folgt auf die Titelseite eine leere Seite.
-- Der Kapitelname oben auf der Seite ist der Text der Überschrift mit `#`. Auf der ersten Seite eines Kapitels fehlt er. Ist er zu lang, endet er mit „…“.
+- Der Kapitelname in der Kopfzeile ist der Text der Überschrift mit `#`. Auf der ersten Seite eines Kapitels fehlt er. Ist er zu lang, endet er mit „…“.
 
 ## Was ändert das Kindle-Format?
 
-- Das Kindle-Format setzt alle Ränder auf 6 mm, einseitig und ohne Lochmarken. Kapitelname und Seitenzahl entfallen. Mit einem anderen Format kommen die vorherigen Einstellungen zurück.
+- Das Kindle-Format setzt alle Ränder auf 6 mm, einseitig und ohne Lochmarken. Kopfzeile und Seitenzahl entfallen. Mit einem anderen Format kommen die vorherigen Einstellungen zurück.
 
 ## Wie wird das Manuskript gelesen?
 

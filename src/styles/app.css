@@ -303,7 +303,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .icon-sheet { stroke-width: 1.1; }
 .icon-hole { stroke-width: 1.4; }
 .icon-digit { stroke-width: 1.7; }
-.segmented.single { width: 50%; flex: none; margin-inline-start: auto; }
+.segmented.single { width: calc(100% / 3); flex: none; margin-inline-start: auto; }  /* 3つ並ぶときの1つ分と同じ幅（作者、2026-12-30） */
 /* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
 .segmented .btn.letter-icon[data-value] { font: 400 17px/1 var(--font-display); }
 .segmented .btn.letter-icon[data-value="bold"] { font-weight: 900; }
@@ -420,6 +420,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #export-menu.document-popover { width: 220px; padding: 6px; }
 #export-menu .document-menu { color: var(--tx); }
 #export-menu .document-menu .btn { min-height: 38px; padding-inline: 12px; font-size: 14px; }
+#export-menu .menu-note { margin: -4px 12px 8px; font-size: 12px; line-height: 1.5; color: var(--tx-2); }
 
 #finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
 #finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }

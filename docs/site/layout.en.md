@@ -61,15 +61,15 @@ When a page would end a line or more short, space is added in this order. The la
 - A list made up only of links to headings in the manuscript is read as contents too.
 - If you include contents under “Binding” in the settings, they are made from the `#` and `##` headings, but only when the manuscript has none.
 
-## What goes on the title page and at the top of pages?
+## What goes on the title page and in the header?
 
 - `title` and `author` between `---` lines at the start of the manuscript are used for the title page. Otherwise the title comes from the first `#`, the author from the first `######` after it. Without a `#`, the file name is used. A long title is reduced to fit one line, or wrapped if it would become too small.
 - With two-sided printing, a blank page follows the title page.
-- The chapter name at the top of a page is the text of the `#` heading. It is left out on the first page of a chapter and cut off with “…” if it is too long.
+- The header at the top of a page is the text of the `#` heading. It is left out on the first page of a chapter and cut off with “…” if it is too long.
 
 ## What does Kindle paper change?
 
-- Choosing Kindle paper sets all margins to 6 mm, one-sided, without punch hole guides. Chapter names and page numbers are left out. Choosing another paper brings your earlier settings back.
+- Choosing Kindle paper sets all margins to 6 mm, one-sided, without punch hole guides. Headers and page numbers are left out. Choosing another paper brings your earlier settings back.
 
 ## How is the manuscript read?
 

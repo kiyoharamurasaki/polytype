@@ -2,7 +2,7 @@
 
 Über Polytype
 
-Polytype ist ein Satzwerkzeug für den Browser. Du kannst Markdown (.md) für Druck und PDF gestalten oder Ulysses-Stile (.ulss) mit einer Druckvorschau bearbeiten.
+Polytype ist ein Satzwerkzeug für den Browser. Du kannst Markdown (.md) für Druck und PDF gestalten. Als Stylesheet nutzt Polytype .ulss, das Stilformat von Ulysses. Deshalb kannst du auch deine Ulysses-Stile öffnen und mit einer Druckvorschau bearbeiten.
 
 Ich mag Ulysses, deshalb habe ich Polytype entwickelt.
 
