@@ -14,6 +14,7 @@ import { mountHeaderPreferences } from "./header-preferences.js";
 import { createStyleLibrary } from "./style-library.js";
 import { showPublicLinks } from "./public-links.js";
 import { createWelcome } from "./welcome.js";
+import { createProblemReport } from "./problem-report.js";
 
 const $ = id => document.getElementById(id);
 const mobile = matchMedia("(max-width: 767px)");
@@ -130,6 +131,8 @@ const library = createStyleLibrary({
   report: message,
 });
 
+const reportProblem = createProblemReport({ t });
+
 function message(key, error = false) {
   const box = $("status");
   clearTimeout(statusTimer);
@@ -150,6 +153,7 @@ function withCover(label, frontCount) {
 
 function translateUI() {
   showHeader(state.language, state.theme);
+  showPublicLinks();
   welcome.localize(state.language);
   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
@@ -248,10 +252,10 @@ function updatePreview(reset = false) {
         showImageAttention(workbench.hasMissingImages);
         if ($("source-dialog").open) showPageSource();
       }
-    } catch {
+    } catch (error) {
       if (version === showRevision && active) {
         workbench.cancel();
-        message("renderError", true);
+        reportProblem(error, "renderError");
       }
     } finally {
       if (version === showRevision) finishPreview();
@@ -1344,7 +1348,6 @@ document.querySelectorAll("[data-save-style]").forEach(button => {
 });
 document.querySelectorAll("[data-dismiss]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
 
-showPublicLinks();
 translateUI();
 visibleScreen();
 if (state.manuscript) {

@@ -5,7 +5,7 @@ const metadataText = value => String(value ?? "").replace(/[\r\n\u2028\u2029]/gu
 const block = (selector, properties) => selector + " {\n" +
   Object.entries(properties).map(([name, value]) => "  " + name + ": " + value).join("\n") + "\n}";
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
-const generator = "Polytype 0.1";
+export const generator = "Polytype 0.1";
 const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font", mathGap: "math-gap" };
 const chapterHeader = s => s.hd === "chapter" ? {
   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,

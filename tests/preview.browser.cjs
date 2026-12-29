@@ -436,6 +436,8 @@ test("貼り付けた原稿は再開でき、組版チェックの見本は自�
   await page.goto(origin + "/index.html");
   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
   assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
+  assert.equal(await page.locator(".welcome-about h2 > span").evaluate(mark =>
+    getComputedStyle(mark).color === getComputedStyle(mark.parentElement).color), true);
   const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
   for (const [language, code, alt] of [
     ["English", "en", "Example of a finished page"], ["Deutsch", "de", "Beispiel einer fertigen Seite"],
@@ -1278,7 +1280,7 @@ test("本文に従う揃えを固定でき、換算した数値は表示だけ�
   assert.equal(await storedGap(), 11);
 });
 
-test("組み方の決まりがフッターから開き、3言語で問いを開閉できる", async t => {
+test("組み方の決まりを開閉でき、ロードマップのリンクが画面の言語に合う", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1286,23 +1288,24 @@ test("組み方の決まりがフッターから開き、3言語で問いを開�
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const origin = "http://127.0.0.1:" + server.address().port;
+  const roadmapURLs = {
+    ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
+    en: "https://app.notion.com/p/4459dc1d3d0c8181bfbfd168f933ccdf",
+    de: "https://app.notion.com/p/4459dc1d3d0c81ed9b09d53d83d7edb0",
+  };
+  const roadmap = page.locator('footer a[data-public-link="roadmap"]');
   for (const file of ["/index.html", "/about.html", "/legal.html", "/changelog.html"]) {
     await page.goto(origin + file);
     const link = page.locator('footer a[data-text="layout"]');
     assert.equal(await link.count(), 1);
     assert.equal(await link.getAttribute("href"), "./layout.html");
-    const roadmap = page.locator('footer a[data-text="layout"] + a[data-public-link="roadmap"]');
-    assert.equal(await roadmap.count(), 1);
-    assert.equal(await roadmap.isHidden(), true);
-    assert.equal(await roadmap.getAttribute("href"), null);
+    assert.equal(await page.locator('footer a[data-text="layout"] + a[data-public-link="roadmap"]').count(), 1);
+    await roadmap.waitFor();
+    assert.equal(await roadmap.getAttribute("href"), roadmapURLs.ja);
   }
   await page.locator('footer a[data-text="layout"]').click();
   await page.waitForURL(origin + "/layout.html");
   const article = page.locator('article[data-info-page="layout"]');
-  const roadmap = page.locator('footer a[data-public-link="roadmap"]');
-  assert.equal(await roadmap.count(), 1);
-  assert.equal(await roadmap.isHidden(), true);
-  assert.equal(await roadmap.getAttribute("href"), null);
   const locales = [
     ["ja", "日本語", "組み方の決まり", "ページはどこで分かれる？"],
     ["en", "English", "Layout rules", "Where do pages break?"],
@@ -1314,6 +1317,8 @@ test("組み方の決まりがフッターから開き、3言語で問いを開�
       await page.getByRole("menuitemradio", { name: option, exact: true }).click();
     }
     await article.getByRole("heading", { name: title, exact: true }).waitFor();
+    await roadmap.waitFor();
+    assert.equal(await roadmap.getAttribute("href"), roadmapURLs[lang]);
     const questions = article.locator(":scope > details");
     assert.equal(await questions.count(), 12);
     assert.equal(await article.locator(":scope > details[open]").count(), 0);
@@ -1331,6 +1336,114 @@ test("組み方の決まりがフッターから開き、3言語で問いを開�
       assert.equal(await question.getAttribute("open"), null);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.goto(origin + "/index.html");
+  await roadmap.waitFor();
+  assert.equal(await roadmap.getAttribute("href"), roadmapURLs.de);
+  for (const [lang, option] of locales.slice(0, 2)) {
+    await page.locator("#language").click();
+    await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+    assert.equal(await roadmap.getAttribute("href"), roadmapURLs[lang]);
+  }
+});
+
+test("不具合の報告を3言語で開き、原稿の情報を含めずに編集してコピーできる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const app = await readFile(path.join(root, "src/app.js"), "utf8");
+  const brokenApp = app.replace("      await workbench.render(",
+    '      if (source.name === "秘密の名前.md") throw new TypeError(source.source + source.name + state.settings.font);\n      await workbench.render(');
+  assert.notEqual(brokenApp, app);
+
+  for (const [language, option, label, prompt] of [
+    ["ja", "日本語", "報告の文を見る", "何をしたときに起きましたか？"],
+    ["en", "English", "View report", "What were you doing when it happened?"],
+    ["de", "Deutsch", "Bericht ansehen", "Was hast du gerade gemacht?"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+    const external = [];
+    page.on("request", request => {
+      if (new URL(request.url()).origin !== origin) external.push(request.url());
+    });
+    await page.route("**/src/app.js", route => route.fulfill({ contentType: "text/javascript", body: brokenApp }));
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async value => { window.copiedReport = value; } },
+      });
+    });
+    await page.goto(origin + "/index.html");
+    if (language !== "ja") {
+      await page.locator("#language").click();
+      await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+    }
+    const notice = page.locator("#problem");
+    const open = notice.getByRole("button", { name: label, exact: true });
+    const dialog = page.locator("#problem-dialog");
+    const text = dialog.locator("#problem-text");
+    const fits = element => element.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth && node.scrollWidth <= node.clientWidth + 1;
+    });
+    await page.evaluate(() => {
+      dispatchEvent(new ErrorEvent("error", { message: "ResizeObserver loop limit exceeded" }));
+      dispatchEvent(new PromiseRejectionEvent("unhandledrejection", {
+        promise: Promise.resolve(), reason: new DOMException("Cancelled", "AbortError"),
+      }));
+    });
+    assert.equal(await notice.isHidden(), true);
+
+    const failLayout = () => page.locator("#file-input").setInputFiles({
+      name: "秘密の名前.md", mimeType: "text/markdown", buffer: Buffer.from("ここは報告に入れない本文。"),
+    });
+    await failLayout();
+    await open.waitFor();
+    assert.ok(await fits(notice), language);
+    assert.equal(await dialog.isHidden(), true);
+    await open.click();
+    assert.ok(await fits(dialog), language);
+    const report = await text.inputValue();
+    assert.ok(report.startsWith(prompt), language);
+    assert.match(report, new RegExp(`\\nPolytype 0\\.1[^\\n]*\\nChrome\\n${language}\\nTypeError: `));
+    assert.match(report, /src\/app\.js:\d+:\d+/u);
+    assert.doesNotMatch(report, /秘密の名前|ここは報告に入れない|Hiragino|Baskerville|Palatino/u);
+
+    const edited = report + "\n追記 & + ?";
+    await text.fill(edited);
+    await dialog.locator("#problem-copy").click();
+    await dialog.locator("#problem-copied").waitFor();
+    assert.equal(await page.evaluate(() => window.copiedReport), edited);
+    const github = new URL(await dialog.locator("#problem-issue").getAttribute("href"));
+    const mail = new URL(await dialog.locator("#problem-mail").getAttribute("href"));
+    assert.equal(github.origin + github.pathname, "https://github.com/kiyoharamurasaki/polytype/issues/new");
+    assert.equal(mail.protocol + mail.pathname, "mailto:info@polytype.ink");
+    assert.equal(github.searchParams.get("body"), edited);
+    assert.equal(mail.searchParams.get("body"), edited);
+    await dialog.locator("[data-dismiss]").click();
+    await failLayout();
+    await open.waitFor();
+    await notice.locator("#problem-close").click();
+
+    const reject = () => page.evaluate(() => {
+      const reason = new Error("Failed to fetch");
+      reason.stack += `\n    at load (${location.origin}/src/app.js?private=sample.md:17:4)`;
+      reason.stack += "\n    at userFile (file:///Users/example/private.md:14:3)";
+      dispatchEvent(new PromiseRejectionEvent("unhandledrejection", { promise: Promise.resolve(), reason }));
+    });
+    await reject();
+    await open.click();
+    assert.match(await text.inputValue(), /Failed to fetch\nsrc\/app\.js:17:4/u);
+    assert.doesNotMatch(await text.inputValue(), /private\.md|sample\.md|\/Users\//u);
+    await dialog.locator("[data-dismiss]").click();
+    await reject();
+    assert.equal(await notice.isHidden(), true);
+    await page.evaluate(() => dispatchEvent(new ErrorEvent("error", { error: new ReferenceError("Unknown value") })));
+    await open.waitFor();
+    assert.deepEqual(external, []);
+    await page.close();
   }
 });
 

@@ -82,3 +82,4 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 ## Wie wird .ulss gelesen?
 
 - Einstellungen, die Polytype nicht kennt, werden nicht angezeigt. Beim Export bleiben sie erhalten, nur deine Änderungen kommen hinzu.
+- Einstellungen, für die es in .ulss keinen Platz gibt, stehen am Anfang der Datei als Kommentare, die mit `// @polytype-` beginnen. Es sind sechs: Papiername, Einheit, Lochmarken, Schriftstärke, lateinische Schrift und der Abstand um Formeln. Polytype stellt sie beim Öffnen wieder her.

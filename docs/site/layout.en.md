@@ -82,3 +82,4 @@ When a page would end a line or more short, space is added in this order. The la
 ## How is .ulss read?
 
 - Settings that Polytype doesn't have are not shown. They are kept when you export, and only what you changed is added.
+- Settings with no place in .ulss are written at the top of the file, as comments that begin with `// @polytype-`. There are six: paper name, unit, punch-hole marks, body weight, Latin font, and the space around formulas. Polytype restores them when you open the file.

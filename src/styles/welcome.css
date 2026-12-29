@@ -59,7 +59,6 @@
 /* ---- 2画面目：どんなツールか ---- */
 .welcome-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 56px 48px; width: min(1004px, 100% - 64px); margin: 0 auto; padding: 40px 0 96px; border-top: 1px solid var(--ui); }
 .welcome-about h2 { margin: 0; font: 600 24px/1.4 var(--font-display); }
-.welcome-about h2 span { color: var(--accent); }
 .welcome-about :is(p, li) { margin: 0; max-width: 38em; font-size: 15px; line-height: 1.9; text-wrap: pretty; word-break: auto-phrase; }
 .welcome-about p + p { margin-top: 14px; }
 .welcome-about ol { margin: 0; padding-inline-start: 1.5em; }
