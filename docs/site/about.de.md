@@ -35,6 +35,7 @@ Manuskripte, Bilder, PDFs und Einstellungen werden im Browser verarbeitet. Polyt
 ## Mehr erfahren
 
 - [Satzregeln](./layout.html): was Polytype von selbst tut
+- [Gemini fragen](#notebook): Fragen zu den Satzregeln. Die Quelle ist auf Japanisch; ein Google-Konto ist nötig
 - [Roadmap](#roadmap): was geht, was noch fehlt und was als Nächstes kommt
 - [Änderungen](#changelog): was sich geändert hat
 - [Quellcode](#source): öffentlich auf GitHub

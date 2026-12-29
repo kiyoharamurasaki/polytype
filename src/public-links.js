@@ -7,6 +7,8 @@ export const contactKey = "89856603-4284-43e8-bfcb-e06520f801f2";
 const contact = contactKey && "./contact.html";
 // The public changelog on Notion, with all three languages on one page.
 const changelog = "https://inky-handspring-9ed.notion.site/Polytype-Changelog-nderungen-4459dc1d3d0c814f98afc3bca3308c71";
+// The layout rules as a Gemini notebook, for asking questions. Google asks readers to sign in.
+const notebook = "https://notebook.google.com/notebook/f115ab05-688f-455a-a7d3-5678c2ee5862";
 // The public Notion pages, one for each language.
 const roadmap = {
   ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
@@ -27,6 +29,7 @@ export function publicURL(name) {
     repository,
     roadmap: roadmap[document.documentElement.lang] ?? roadmap.en,
     changelog,
+    notebook,
     contact,
     coffee: supportContact() && coffee,
     submission: submission || issueURL,

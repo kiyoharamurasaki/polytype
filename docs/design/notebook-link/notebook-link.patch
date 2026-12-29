@@ -1,0 +1,91 @@
+diff -ru da/docs/site/about.de.md db/docs/site/about.de.md
+--- da/docs/site/about.de.md	2026-12-30 05:35:12
++++ db/docs/site/about.de.md	2026-12-30 05:36:44
+@@ -35,6 +35,7 @@
+ ## Mehr erfahren
+ 
+ - [Satzregeln](./layout.html): was Polytype von selbst tut
++- [Gemini fragen](#notebook): Fragen zu den Satzregeln. Die Quelle ist auf Japanisch; ein Google-Konto ist nötig
+ - [Roadmap](#roadmap): was geht, was noch fehlt und was als Nächstes kommt
+ - [Änderungen](#changelog): was sich geändert hat
+ - [Quellcode](#source): öffentlich auf GitHub
+diff -ru da/docs/site/about.en.md db/docs/site/about.en.md
+--- da/docs/site/about.en.md	2026-12-30 05:35:12
++++ db/docs/site/about.en.md	2026-12-30 05:36:44
+@@ -35,6 +35,7 @@
+ ## Find out more
+ 
+ - [Layout rules](./layout.html): what Polytype does on its own
++- [Ask Gemini](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
+ - [Roadmap](#roadmap): what works, what doesn't yet, and what comes next
+ - [Changelog](#changelog): what has changed
+ - [Source](#source): public on GitHub
+diff -ru da/docs/site/about.ja.md db/docs/site/about.ja.md
+--- da/docs/site/about.ja.md	2026-12-30 05:35:12
++++ db/docs/site/about.ja.md	2026-12-30 05:36:44
+@@ -35,6 +35,7 @@
+ ## もっと知る
+ 
+ - [組み方の決まり](./layout.html)：Polytype が自動でしていること
++- [Gemini に聞く](#notebook)：組み方の決まりを質問できます。Google のアカウントが要ります
+ - [ロードマップ](#roadmap)：いまできること、まだできないこと、次に作るもの
+ - [更新履歴](#changelog)：変わったこと
+ - [ソース](#source)：GitHub で公開しています
+diff -ru da/index.html db/index.html
+--- da/index.html	2026-12-30 05:35:12
++++ db/index.html	2026-12-30 05:41:07
+@@ -40,8 +40,8 @@
+   <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8 7.5h4.5M16 7.5v.01M8 12h4.5M16 12v.01M8 16.5h4.5M16 16.5v.01"/></symbol>
+   <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9 6h6"/><path class="icon-sheet" d="M8 12.5h8M8 15.5h8M8 18.5h5"/></symbol>
+   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
+-  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 12.5h9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
+-  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 12.5h-9"/><path class="icon-sheet" d="M8 16h8M8 19h5"/></symbol>
++  <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 14h9"/></symbol>
++  <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 14h-9"/></symbol>
+   <!-- ページ番号：紙の下に「1」 -->
+   <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
+   <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
+diff -ru da/src/about.js db/src/about.js
+--- da/src/about.js	2026-12-30 05:35:12
++++ db/src/about.js	2026-12-30 05:36:44
+@@ -61,7 +61,7 @@
+     disclosure.replaceWith(small);
+     small.append(disclosure);
+   }
+-  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
++  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#notebook", "notebook"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
+     const link = article.querySelector(`a[href="${anchor}"]`);
+     if (!link) continue;
+     if (!publicURL(key) || (key === "changelog" && !released)) {
+diff -ru da/src/preview/paginate.js db/src/preview/paginate.js
+--- da/src/preview/paginate.js	2026-12-30 05:35:12
++++ db/src/preview/paginate.js	2026-12-30 05:36:44
+@@ -55,7 +55,7 @@
+   const message = doc.createElement("p");
+   message.textContent = "画像を読み込めません：" + imagePath;
+   figure.prepend(message);
+-  if (!externalImagePath.test(imagePath)) figure.dataset.missingLocalImage = "";
++  figure.dataset.missingLocalImage = "";
+ }
+ 
+ function makePage(root, index, options) {
+diff -ru da/src/public-links.js db/src/public-links.js
+--- da/src/public-links.js	2026-12-30 05:35:12
++++ db/src/public-links.js	2026-12-30 05:36:44
+@@ -7,6 +7,8 @@
+ const contact = contactKey && "./contact.html";
+ // The public changelog on Notion, with all three languages on one page.
+ const changelog = "https://inky-handspring-9ed.notion.site/Polytype-Changelog-nderungen-4459dc1d3d0c814f98afc3bca3308c71";
++// The layout rules as a Gemini notebook, for asking questions. Google asks readers to sign in.
++const notebook = "https://notebook.google.com/notebook/f115ab05-688f-455a-a7d3-5678c2ee5862";
+ // The public Notion pages, one for each language.
+ const roadmap = {
+   ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
+@@ -27,6 +29,7 @@
+     repository,
+     roadmap: roadmap[document.documentElement.lang] ?? roadmap.en,
+     changelog,
++    notebook,
+     contact,
+     coffee: supportContact() && coffee,
+     submission: submission || issueURL,

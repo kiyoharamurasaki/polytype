@@ -55,7 +55,7 @@ async function loadFigure(figure, images, urls, bundledImages, language) {
   const message = doc.createElement("p");
   message.textContent = "画像を読み込めません：" + imagePath;
   figure.prepend(message);
-  if (!externalImagePath.test(imagePath)) figure.dataset.missingLocalImage = "";
+  figure.dataset.missingLocalImage = "";
 }
 
 function makePage(root, index, options) {

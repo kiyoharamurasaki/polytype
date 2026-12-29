@@ -61,7 +61,7 @@ function decorateAbout() {
     disclosure.replaceWith(small);
     small.append(disclosure);
   }
-  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
+  for (const [anchor, key] of [["#roadmap", "roadmap"], ["#notebook", "notebook"], ["#changelog", "changelog"], ["#source", "repository"], ["#contact", "contact"]]) {
     const link = article.querySelector(`a[href="${anchor}"]`);
     if (!link) continue;
     if (!publicURL(key) || (key === "changelog" && !released)) {

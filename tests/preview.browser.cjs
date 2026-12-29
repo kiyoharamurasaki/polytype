@@ -1351,7 +1351,7 @@ test("本文に従う揃えを固定でき、換算した数値は表示だけ�
   assert.equal(await storedGap(), 11);
 });
 
-test("フッターから About を開き、3言語の組み方の決まりとロードマップへ進める", async t => {
+test("フッターから About を開き、3言語で組み方の決まり・Gemini・ロードマップへ進める", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1359,6 +1359,12 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const origin = "http://127.0.0.1:" + server.address().port;
+  const notebookURL = "https://notebook.google.com/notebook/f115ab05-688f-455a-a7d3-5678c2ee5862";
+  const notebookRequests = [];
+  await page.route("https://notebook.google.com/**", route => {
+    notebookRequests.push(route.request().url());
+    return route.abort();
+  });
   const released = (await readFile(path.join(root, "src/about.js"), "utf8")).includes("const released = true;");
   const { contactKey } = await import("../src/public-links.js");
   const roadmapURLs = {
@@ -1378,11 +1384,11 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
   assert.equal(await page.locator("footer a").count(), 0);
   const article = page.locator('article[data-info-page="layout"]');
   const locales = [
-    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？"],
-    ["en", "English", "Find out more", "Layout rules", "Where do pages break?"],
-    ["de", "Deutsch", "Mehr erfahren", "Satzregeln", "Wo wird die Seite umbrochen?"],
+    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini に聞く"],
+    ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Ask Gemini"],
+    ["de", "Deutsch", "Mehr erfahren", "Satzregeln", "Wo wird die Seite umbrochen?", "Gemini fragen"],
   ];
-  for (const [lang, option, more, title, section] of locales) {
+  for (const [lang, option, more, title, section, notebookLabel] of locales) {
     if (lang !== "ja") {
       await page.locator("#language").click();
       await page.getByRole("menuitemradio", { name: option, exact: true }).click();
@@ -1392,7 +1398,8 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
     const links = heading.locator("xpath=following-sibling::*[1][self::ul]");
     assert.equal(await links.locator('[data-public-link="roadmap"]').getAttribute("href"), roadmapURLs[lang]);
     assert.equal(await links.locator('[data-public-link="repository"]').getAttribute("href"), "https://github.com/kiyoharamurasaki/polytype");
-    assert.equal(await links.locator("li:visible").count(), 3 + Number(released) + Number(Boolean(contactKey)));
+    assert.equal(await links.getByRole("link", { name: notebookLabel, exact: true }).getAttribute("href"), notebookURL);
+    assert.equal(await links.locator("li:visible").count(), 4 + Number(released) + Number(Boolean(contactKey)));
     const contact = links.locator('[data-public-link="contact"]');
     assert.equal(await contact.count(), contactKey ? 1 : 0);
     if (contactKey) assert.equal(await contact.getAttribute("href"), "./contact.html");
@@ -1423,6 +1430,7 @@ test("フッターから About を開き、3言語の組み方の決まりとロ
     await footerAbout.click();
     await page.waitForURL(origin + "/about.html");
   }
+  assert.deepEqual(notebookRequests, []);
 });
 
 test("連絡フォームだけが送信でき、開いている原稿や設定を送信しない", async t => {
@@ -1706,6 +1714,8 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     assert.deepEqual(await page.locator(`#setting-${key} use`).evaluateAll(uses =>
       uses.map(use => use.getAttribute("href"))), icons);
   }
+  for (const side of ["left", "right"]) assert.equal(await page.locator(`#rule-${side} path`).count(), 2);
+  for (const align of ["left", "center", "right"]) assert.equal(await page.locator(`#number-${align} .icon-digit`).count(), 1);
   for (const [key, letters, names] of [["em", ["T", "B", "I"], ["普通", "太字", "斜体"]], ["quote", ["T", "I"], ["普通", "斜体"]]]) {
     const buttons = page.locator(`#setting-${key} button`);
     assert.deepEqual(await buttons.allTextContents(), letters);
@@ -2228,6 +2238,44 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
   const printNotePage = printPages.find(page => page.text.includes("〔34〕見出しは、文章の地図である"));
   assert.ok(printNotePage.refs.length && printNotePage.notes.trim());
   t.diagnostic(JSON.stringify({ check: check.map(page => page.start), print: printPages.map(page => page.start) }));
+});
+
+test("ウェブの画像は取得せず、同名の手元の画像を入れるよう案内する", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const imageURL = "https://example.invalid/figures/drawing.svg?size=80";
+  const requests = [];
+  await page.route("https://example.invalid/**", route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto(origin + "/index.html");
+  await page.locator("#file-input").setInputFiles({
+    name: "画像の案内.md", mimeType: "text/markdown", buffer: Buffer.from(`# 図の見本\n\n![図の例](${imageURL})`),
+  });
+  const figure = page.locator("#pages figure");
+  await figure.getByText("画像を読み込めません：" + imageURL, { exact: true }).waitFor();
+  assert.equal(await figure.locator("img").count(), 0);
+  await page.locator("#document-name").click();
+  const imageButton = page.getByRole("button", { name: "原稿の画像を読み込む", exact: true });
+  assert.equal(await imageButton.locator("strong").isVisible(), true);
+
+  await page.locator("#image-input").setInputFiles({
+    name: "drawing.svg", mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50"/></svg>'),
+  });
+  const image = figure.getByRole("img", { name: "図の例", exact: true });
+  await image.waitFor();
+  assert.match(await image.getAttribute("src"), /^blob:/u);
+  assert.equal(await image.evaluate(node => node.naturalWidth), 80);
+  await imageButton.locator("span").waitFor();
+  assert.equal(await imageButton.locator("strong").isHidden(), true);
+  assert.deepEqual(requests, []);
 });
 
 test("公開画面から原稿を開き、調整・印刷・書き出し・終了まで操作できる", async t => {
