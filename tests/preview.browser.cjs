@@ -72,6 +72,34 @@ function segmentedValue(page, key) {
   return page.locator(`#setting-${key} [aria-pressed="true"]`).getAttribute("data-value");
 }
 
+test("ページ先頭の新しい段落は字下げし、段落の続きは字下げしない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const paragraph = "新しい段落の先頭を確認するために、この文章を何度も繰り返します。";
+  const source = paragraph.repeat(110) + "\n\n## 見出し\n\n見出しの直後の段落です。\n";
+  await page.locator("#file-input").setInputFiles({
+    name: "字下げ.md", mimeType: "text/markdown", buffer: Buffer.from(source),
+  });
+  const newParagraph = page.locator("#pages .tb > p:first-child:not(.paragraph-continuation)").first();
+  const carriedParagraph = page.locator("#pages .tb > p.paragraph-continuation:first-child").first();
+  const afterHeading = page.locator("#pages .tb > h2 + p");
+  await newParagraph.waitFor();
+  await carriedParagraph.waitFor({ state: "attached" });
+  assert.equal(await newParagraph.getAttribute("data-source-block"), await carriedParagraph.getAttribute("data-source-block"));
+  for (const media of ["screen", "print"]) {
+    await page.emulateMedia({ media });
+    assert.ok(await newParagraph.evaluate(p => parseFloat(getComputedStyle(p).textIndent) === parseFloat(getComputedStyle(p).fontSize)));
+    for (const unindented of [carriedParagraph, afterHeading]) {
+      assert.equal(await unindented.evaluate(p => getComputedStyle(p).textIndent), "0px");
+    }
+  }
+});
+
 test("表示倍率を変えて組み直しても日本語版全文の改ページと印刷が一致する", fullLibraryOnly, async t => {
   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -1250,7 +1278,7 @@ test("本文に従う揃えを固定でき、換算した数値は表示だけ�
   assert.equal(await storedGap(), 11);
 });
 
-test("組み方の決まりがフッターから開き、3言語で表示される", async t => {
+test("組み方の決まりがフッターから開き、3言語で問いを開閉できる", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1263,14 +1291,22 @@ test("組み方の決まりがフッターから開き、3言語で表示され�
     const link = page.locator('footer a[data-text="layout"]');
     assert.equal(await link.count(), 1);
     assert.equal(await link.getAttribute("href"), "./layout.html");
+    const roadmap = page.locator('footer a[data-text="layout"] + a[data-public-link="roadmap"]');
+    assert.equal(await roadmap.count(), 1);
+    assert.equal(await roadmap.isHidden(), true);
+    assert.equal(await roadmap.getAttribute("href"), null);
   }
   await page.locator('footer a[data-text="layout"]').click();
   await page.waitForURL(origin + "/layout.html");
   const article = page.locator('article[data-info-page="layout"]');
+  const roadmap = page.locator('footer a[data-public-link="roadmap"]');
+  assert.equal(await roadmap.count(), 1);
+  assert.equal(await roadmap.isHidden(), true);
+  assert.equal(await roadmap.getAttribute("href"), null);
   const locales = [
-    ["ja", "日本語", "組み方の決まり", "ページの分かれ目"],
-    ["en", "English", "Layout rules", "Where pages break"],
-    ["de", "Deutsch", "Satzregeln", "Seitenumbruch"],
+    ["ja", "日本語", "組み方の決まり", "ページはどこで分かれる？"],
+    ["en", "English", "Layout rules", "Where do pages break?"],
+    ["de", "Deutsch", "Satzregeln", "Wo wird die Seite umbrochen?"],
   ];
   for (const [lang, option, title, section] of locales) {
     if (lang !== "ja") {
@@ -1278,9 +1314,22 @@ test("組み方の決まりがフッターから開き、3言語で表示され�
       await page.getByRole("menuitemradio", { name: option, exact: true }).click();
     }
     await article.getByRole("heading", { name: title, exact: true }).waitFor();
-    assert.equal(await article.getByRole("heading", { name: section, exact: true }).count(), 1);
+    const questions = article.locator(":scope > details");
+    assert.equal(await questions.count(), 12);
+    assert.equal(await article.locator(":scope > details[open]").count(), 0);
+    assert.equal(await questions.first().locator("summary").textContent(), section);
     assert.equal(await page.locator("html").getAttribute("lang"), lang);
     assert.equal(await page.title(), title + " · Polytype");
+    for (const question of await questions.all()) {
+      const summary = question.locator("summary");
+      const answer = question.locator("summary + *");
+      assert.equal(await answer.isHidden(), true);
+      await summary.click();
+      assert.equal(await question.getAttribute("open"), "");
+      assert.equal(await answer.isVisible(), true);
+      await summary.press("Space");
+      assert.equal(await question.getAttribute("open"), null);
+    }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
 });

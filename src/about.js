@@ -62,6 +62,20 @@ function decorateAbout() {
   return coffee;
 }
 
+/** Fold each question and its answer, so the list of questions stays short. */
+function foldSections() {
+  for (const heading of article.querySelectorAll(":scope > h2")) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    heading.before(details);
+    summary.append(heading);
+    details.append(summary);
+    while (details.nextElementSibling && !details.nextElementSibling.matches("h2")) {
+      details.append(details.nextElementSibling);
+    }
+  }
+}
+
 function decorateLegal() {
   document.title = article.querySelector("h1")?.textContent ?? "Polytype";
   const contact = article.querySelector('a[href="#contact"]');
@@ -90,6 +104,7 @@ async function show() {
     article.innerHTML = parser.render(text);
     const coffee = kind === "about" ? decorateAbout() : null;
     if (kind === "legal") decorateLegal();
+    if (kind === "layout") foldSections();
     if (kind === "changelog" || kind === "layout") document.title = translate(language, kind) + " · Polytype";
     showPublicLinks();
     if (coffee && !coffee.hasAttribute("href")) replaceWithText(coffee, "coffee-word");

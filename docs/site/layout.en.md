@@ -1,15 +1,17 @@
 # Layout rules
 
-Everything Polytype does on its own. You can't turn these off or change them yet. Where a setting exists, it is named here.
+Everything Polytype does on its own, in the same way for every manuscript. Where a setting exists, it is named here. The rest can't be changed yet.
 
-## Where pages break
+## Where do pages break?
 
-- A `#` heading starts a new page.
+- A `#` heading starts a new page, and note numbers start again at 1.
 - A heading left alone at the foot of a page moves to the next page with its paragraph whenever possible.
 - When a paragraph runs over the page, it is cut so that no single line is left on the next page. In Japanese, one line may stay if it is longer than a third of the measure. A short line may also stay when moving it would leave a large gap.
 - When only the last few lines of a chapter would run over, the line spacing of that page is reduced by up to 4% to fit them. The same 4% may be used to keep a heading with the start of its paragraph.
+- Tables break between rows and lists between items. A continued table repeats its header row.
+- A heading at the top of a page loses the space above it, except `#`.
 
-## Space at the foot of a page
+## What if a page ends short?
 
 When a page would end a line or more short, space is added in this order. The last page of a chapter is left as it is.
 
@@ -17,34 +19,66 @@ When a page would end a line or more short, space is added in this order. The la
 2. Around headings, figures, tables, quotes and lists, up to 1.5 lines.
 3. Between paragraphs and between list items, up to half a line.
 
-## Figures and sources
+## What are the indents and fixed sizes?
+
+- A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
+- The space below `##` and `###` equals their own text size. `####` and below have no space after them.
+- Tables and code blocks are 1 pt smaller than the body, with a minimum of 7 pt for tables and 8 pt for code blocks.
+- Captions and sources are 86% of the text size, formulas 110%.
+- Quotes are indented 3 em on both sides, lists 2.5 em on the left.
+- `---` prints no rule. It leaves one empty line.
+
+## How are figures and sources set?
 
 - Figures are at most 120 mm wide.
-- A figure that doesn't fit the page is first reduced to 90%. If that isn't enough, the text after it is placed first. If a large gap remains, the figure is reduced to 70%.
-- A paragraph that starts with “Source:”, “出典：” or “Quelle:” is set small and centred as the source of a figure. Straight after a figure, it stays on the same page. Only these three words work, and the colon is required.
+- When a figure is too tall for the remaining space and there is room for text, Polytype tries shrinking it by up to 10%. If it still doesn't fit, Polytype tries placing the following text first. If space remains, it tries shrinking the figure by up to 30%.
+- A paragraph that starts with “Source:”, “出典：” or “Quelle:” is set small and centered as the source of a figure. Straight after a figure, it stays on the same page. Only these three words work, and the colon is required.
 
-## Notes
+## How are notes set?
 
 - Notes go at the foot of the page that refers to them. A long note continues at the foot of the next page.
 - A single note that can't be divided and doesn't fit the page is made smaller.
 - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
 
-## Formulas
+## How are formulas set?
 
 - A formula wider than the line is reduced to fit.
 - You can change the space around formulas under “Formulas” in the settings. The default is 10 pt. A formula at the top of a page gets the same space above it as a line of body text.
 
-## Japanese text
+## How is Japanese text set?
 
 - Space between adjoining brackets and punctuation marks is closed up.
+- A little space is added between Japanese and Latin letters or digits.
+- Lines don't start with punctuation or small kana. A last line of a single character is avoided where possible.
 - “――” and “……” are never split between lines.
 - When a long English word or URL leaves wide gaps in a line, the line breaks are changed if that helps.
 - In a manuscript with ruby, line spacing is never less than 1.55 times the text size.
 
-## Contents
+## How are the contents made?
 
-- If the manuscript has its own contents, page numbers are added to it. Otherwise it is made from the headings. Choose whether to include it under “Binding” in the settings.
+- A list or short lines under a heading named “Contents”, “Table of Contents”, “目次”, “もくじ”, “Inhalt” or “Inhaltsverzeichnis” are read as the contents. Lines that match a heading get its page number, replacing any old number.
+- A list made up only of links to headings in the manuscript is read as contents too.
+- If you include contents under “Binding” in the settings, they are made from the `#` and `##` headings, but only when the manuscript has none.
 
-## Reading the manuscript
+## What goes on the title page and at the top of pages?
 
-- Polytype tells Markdown and Ulysses manuscripts apart by their markup and by the blank lines between paragraphs.
+- `title` and `author` between `---` lines at the start of the manuscript are used for the title page. Otherwise the title comes from the first `#`, the author from the first `######` after it. Without a `#`, the file name is used. A long title is reduced to fit one line, or wrapped if it would become too small.
+- With two-sided printing, a blank page follows the title page.
+- The chapter name at the top of a page is the text of the `#` heading. It is left out on the first page of a chapter and cut off with “…” if it is too long.
+
+## What does Kindle paper change?
+
+- Choosing Kindle paper sets all margins to 6 mm, one-sided, without punch hole guides. Chapter names and page numbers are left out. Choosing another paper brings your earlier settings back.
+
+## How is the manuscript read?
+
+- Line breaks can be read in two ways: each line is a paragraph (Ulysses), or blank lines separate paragraphs (Markdown). Polytype decides from the markup and the blank lines. If it is wrong, change “Line breaks” for the manuscript.
+- In the Ulysses way, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+- Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
+- HTML comments `<!-- -->` are omitted from the printed page. In Ulysses mode, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
+- Of HTML, only line breaks, superscript, subscript, ruby and figures are read. Other tags are printed as written.
+- A missing image is replaced by a line naming its path. Images on other sites are never fetched.
+
+## How is .ulss read?
+
+- Settings that Polytype doesn't have are not shown. They are kept when you export, and only what you changed is added.

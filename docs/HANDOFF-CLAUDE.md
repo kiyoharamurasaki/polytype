@@ -11,7 +11,7 @@
 
 ## 今の状態
 
-公開中の版は `608a29b`。Claude が Chrome で確かめたこと（12/29、原稿の記号が字で出る所は0）：
+公開中の版は `6e7849a`。Claude が Chrome で確かめたこと（12/29、原稿の記号が字で出る所は0）：
 
 | | 日 | 英 | 独 |
 |---|---|---|---|
@@ -26,12 +26,12 @@
 
 Codex：
 
-1. `docs/DESIGN-REQUESTS.md` の「右のパネルの仕上げと『組み方の決まり』のページ」。31日まで。`/?test` の「もう一度動かす」ボタンは、1月1日の前に消す。
+1. `docs/DESIGN-REQUESTS.md` の「ページの一番上の字下げ、『組み方の決まり』を開け閉めに、ロードマップのリンク」。31日まで。字下げは紙に出るので、『Plurality』を刷る前に要る。
 2. 組み直しを速くする（今は約2.8秒）。公開のあと。
 
-まだコミットされていない Claude の変更：`src/styles/app.css`（パネルのアイコン）、`docs/site/layout.{ja,en,de}.md`（組み方の決まり）、`docs/DESIGN.md`、`docs/DESIGN-REQUESTS.md`、`docs/design/icons/panel.html`・`panel.patch`、このファイル。Git の操作は Codex がする。
+まだコミットされていない Claude の変更：`src/styles/about.css`、`docs/site/layout.*.md`、`docs/design/layout-rules/`、`docs/DESIGN.md`、`docs/DESIGN-REQUESTS.md`、このファイル。Git の操作は Codex がする。
 
-作者：『Plurality』の印刷（もう刷ってよい）、`.ulss` を Ulysses で開いて章名の見え方を確かめる。ほかは Notion の「ムラサキのタスク」。
+作者：『Plurality』の印刷（ページの一番上の字下げが公開されてから）、`.ulss` を Ulysses で開いて章名の見え方を確かめる。ほかは Notion の「ムラサキのタスク」。
 
 まだ確かめていないこと：
 

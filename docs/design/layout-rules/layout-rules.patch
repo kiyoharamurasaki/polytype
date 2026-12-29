@@ -1,0 +1,142 @@
+diff --git a/about.html b/about.html
+index ce26952..0db0556 100644
+--- a/about.html
++++ b/about.html
+@@ -36,7 +36,7 @@
+   </main>
+   <footer class="site-footer">
+     <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
++    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
+   </footer>
+ </body>
+ </html>
+diff --git a/changelog.html b/changelog.html
+index bca9b9d..27a37f3 100644
+--- a/changelog.html
++++ b/changelog.html
+@@ -36,7 +36,7 @@
+   </main>
+   <footer class="site-footer">
+     <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
++    <a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
+   </footer>
+ </body>
+ </html>
+diff --git a/index.html b/index.html
+index 5e93fdd..cd8b5de 100644
+--- a/index.html
++++ b/index.html
+@@ -213,7 +213,7 @@
+ 
+   <footer class="site-footer">
+     <span><span data-text="privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" data-text="repositoryLink" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a></span>
++    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a></span>
+   </footer>
+   <div id="status" role="status" aria-live="polite" hidden></div>
+ 
+diff --git a/layout.html b/layout.html
+index 16aad09..ba2195e 100644
+--- a/layout.html
++++ b/layout.html
+@@ -36,7 +36,7 @@
+   </main>
+   <footer class="site-footer">
+     <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
++    <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" href="./about.html" data-text="about">Polytype について・謝辞</a>
+   </footer>
+ </body>
+ </html>
+diff --git a/legal.html b/legal.html
+index f20356a..c5fb7a6 100644
+--- a/legal.html
++++ b/legal.html
+@@ -23,7 +23,7 @@
+   </main>
+   <footer class="site-footer">
+     <span><span id="about-footer-privacy">原稿・画像・設定はサーバーに送りません</span> <a class="text-link" data-public-link="repository" hidden>ソースを見る（GitHub）</a></span>
+-    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
++    <span><a class="text-link" href="./layout.html" data-text="layout">組み方の決まり</a> <a class="text-link" data-public-link="roadmap" data-text="roadmap" hidden>ロードマップ</a> <a class="text-link" data-preview-link="./changelog.html" data-text="changelog" hidden>更新履歴</a> <span>MIT License · Kiyohara Murasaki</span></span>
+   </footer>
+ </body>
+ </html>
+diff --git a/src/about.js b/src/about.js
+index 9a0d2b2..acbeef5 100644
+--- a/src/about.js
++++ b/src/about.js
+@@ -62,6 +62,18 @@ function decorateAbout() {
+   return coffee;
+ }
+ 
++/** Fold each question and its answer, so the list of questions stays short. */
++function foldSections() {
++  for (const heading of article.querySelectorAll("h2")) {
++    const details = document.createElement("details");
++    const summary = document.createElement("summary");
++    heading.before(details);
++    summary.append(heading);
++    details.append(summary);
++    while (details.nextElementSibling && !details.nextElementSibling.matches("h2")) details.append(details.nextElementSibling);
++  }
++}
++
+ function decorateLegal() {
+   document.title = article.querySelector("h1")?.textContent ?? "Polytype";
+   const contact = article.querySelector('a[href="#contact"]');
+@@ -90,6 +102,7 @@ async function show() {
+     article.innerHTML = parser.render(text);
+     const coffee = kind === "about" ? decorateAbout() : null;
+     if (kind === "legal") decorateLegal();
++    if (kind === "layout") foldSections();
+     if (kind === "changelog" || kind === "layout") document.title = translate(language, kind) + " · Polytype";
+     showPublicLinks();
+     if (coffee && !coffee.hasAttribute("href")) replaceWithText(coffee, "coffee-word");
+diff --git a/src/public-links.js b/src/public-links.js
+index 82e3d9e..6020252 100644
+--- a/src/public-links.js
++++ b/src/public-links.js
+@@ -1,6 +1,8 @@
+ const repository = "https://github.com/kiyoharamurasaki/polytype";
+ const coffee = "https://ko-fi.com/kiyoharamurasaki";
+ const submission = "";
++// The public Notion page. While this is empty, the footer link stays hidden.
++const roadmap = "";
+ // The owner has confirmed receipt at this support address.
+ const supportMailbox = "info";
+ const supportDomain = "polytype.ink";
+@@ -10,7 +12,7 @@ export function supportContact() {
+ }
+ 
+ export function showPublicLinks() {
+-  const urls = { repository, coffee: supportContact() && coffee, submission: submission || (repository && repository + "/issues/new") };
++  const urls = { repository, roadmap, coffee: supportContact() && coffee, submission: submission || (repository && repository + "/issues/new") };
+   for (const link of document.querySelectorAll("[data-public-link]")) {
+     const href = urls[link.dataset.publicLink];
+     if (!href) continue;
+diff --git a/src/strings.js b/src/strings.js
+index 9807170..a6d32b3 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -84,6 +84,7 @@ const strings = {
+   privacy: ["原稿・画像・設定はサーバーに送りません", "Your manuscript, images and settings are never sent to a server", "Manuskript, Bilder und Einstellungen werden nie an einen Server gesendet"],
+   about: ["Polytype について・謝辞", "About Polytype & credits", "Über Polytype & Danksagung"],
+   layout: ["組み方の決まり", "Layout rules", "Satzregeln"],
++  roadmap: ["ロードマップ", "Roadmap", "Roadmap"],
+   changelog: ["更新履歴", "Changelog", "Änderungen"],
+   repositoryLink: ["ソースを見る（GitHub）", "View source on GitHub", "Quellcode auf GitHub ansehen"],
+   needsEnglishStyles: ["英語用のスタイルはまだありません。作った方は送ってください。", "There are no English styles yet. If you’ve made one, please share it.", "Es gibt noch keine Stile für Englisch. Wenn du einen erstellt hast, reiche ihn gern ein."],
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index b99a9dd..bd11dbf 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -90,7 +90,6 @@
+   text-indent: var(--body-indent, 1em);
+ }
+ 
+-.markdown-page .tb > :first-child,
+ .markdown-page .tb > :is(h1, h2, h3, h4, h5, h6) + p,
+ .markdown-page .tb > .paragraph-continuation {
+   text-indent: 0;

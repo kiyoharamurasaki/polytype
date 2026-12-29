@@ -84,6 +84,7 @@ const strings = {
   privacy: ["原稿・画像・設定はサーバーに送りません", "Your manuscript, images and settings are never sent to a server", "Manuskript, Bilder und Einstellungen werden nie an einen Server gesendet"],
   about: ["Polytype について・謝辞", "About Polytype & credits", "Über Polytype & Danksagung"],
   layout: ["組み方の決まり", "Layout rules", "Satzregeln"],
+  roadmap: ["ロードマップ", "Roadmap", "Roadmap"],
   changelog: ["更新履歴", "Changelog", "Änderungen"],
   repositoryLink: ["ソースを見る（GitHub）", "View source on GitHub", "Quellcode auf GitHub ansehen"],
   needsEnglishStyles: ["英語用のスタイルはまだありません。作った方は送ってください。", "There are no English styles yet. If you’ve made one, please share it.", "Es gibt noch keine Stile für Englisch. Wenn du einen erstellt hast, reiche ihn gern ein."],

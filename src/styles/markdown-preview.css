@@ -90,7 +90,6 @@
   text-indent: var(--body-indent, 1em);
 }
 
-.markdown-page .tb > :first-child,
 .markdown-page .tb > :is(h1, h2, h3, h4, h5, h6) + p,
 .markdown-page .tb > .paragraph-continuation {
   text-indent: 0;
