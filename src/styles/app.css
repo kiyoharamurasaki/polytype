@@ -113,6 +113,7 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 .drop-area { text-align: center; border: 1.5px dashed var(--ui-3); padding: 28px 24px; border-radius: var(--radius-l); margin-top: 24px; }
 .drop-area > svg { color: var(--tx-2); display: block; margin: 0 auto 14px; }
 #drop-label { font-size: 14px; font-weight: 600; font-feature-settings: "palt"; margin: 0; }
+.drop-folder { margin: 4px 0 0; font-size: 12px; font-feature-settings: "palt"; color: var(--tx-2); }
 .drop-area .hint { font-size: 12px; margin: 3px 0 14px; text-wrap: balance; }
 .drop-area .primary { min-height: 30px; padding-inline: 18px; }
 /* 題とボタンがくっついて見えたので空ける（作者、2026-12-24） */
@@ -526,9 +527,9 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 }
 
 /* 不具合の報告（作者、2026-12-29）。知らせは右下、送る文は窓の中で全部読める */
-#problem { position: fixed; inset: auto 12px 36px auto; z-index: 1; display: flex; align-items: center; gap: 4px 12px; max-width: min(calc(100vw - 24px), 32rem); padding: 6px 6px 6px 12px; border-radius: var(--radius-s); background: var(--bg); box-shadow: 0 0 0 1px var(--ui-3), 0 8px 24px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
-#problem[hidden] { display: none; }
-#problem .btn { flex: none; background: var(--bg-2); }
+#problem, #image-notice { position: fixed; inset: auto 12px 36px auto; z-index: 1; display: flex; align-items: center; gap: 4px 12px; max-width: min(calc(100vw - 24px), 32rem); padding: 6px 6px 6px 12px; border-radius: var(--radius-s); background: var(--bg); box-shadow: 0 0 0 1px var(--ui-3), 0 8px 24px color-mix(in srgb, var(--flexoki-black) 35%, transparent); }
+#problem[hidden], #image-notice[hidden], #image-notice:has(~ #problem:not([hidden])) { display: none; }
+#problem .btn, #image-notice .btn { flex: none; background: var(--bg-2); }
 #problem-dialog { width: 520px; }
 #problem-text { min-height: 220px; font: 12px/1.7 var(--font-mono); }
 #problem-dialog .quiet { margin: 10px 0 0; color: var(--tx-2); }

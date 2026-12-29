@@ -1,0 +1,348 @@
+diff -ruN -x app.css db/index.html dc/index.html
+--- db/index.html	2026-12-30 06:32:45
++++ dc/index.html	2026-12-30 06:32:46
+@@ -117,6 +117,7 @@
+         <section id="drop-area" class="drop-area" aria-labelledby="drop-label">
+           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 11v6m-3-3 3 3 3-3"/></svg>
+           <p id="drop-label" data-text="drop">.md か .ulss をここにドロップ</p>
++          <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
+           <div class="welcome-actions">
+             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
+             <button type="button" class="btn icon-button" id="welcome-paste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg> <span data-text="paste">貼り付け</span></button>
+@@ -219,6 +220,11 @@
+     <span><a class="text-link" href="./about.html" data-text="about">Polytype について</a></span>
+   </footer>
+   <div id="status" role="status" aria-live="polite" hidden></div>
++  <div id="image-notice" class="notice" role="status" hidden>
++    <span id="image-notice-text" data-count="0"></span>
++    <button class="btn" type="button" id="image-notice-choose" data-text="loadImages">画像を読み込む</button>
++    <button class="btn icon-button" type="button" id="image-notice-close" data-label="close">×</button>
++  </div>
+   <div id="problem" role="alert" hidden>
+     <span id="problem-message"></span>
+     <button class="btn" type="button" id="problem-open" data-text="problemOpen" aria-haspopup="dialog">報告の文を見る</button>
+diff -ruN -x app.css db/src/app.js dc/src/app.js
+--- db/src/app.js	2026-12-30 06:32:45
++++ dc/src/app.js	2026-12-30 06:34:09
+@@ -12,6 +12,7 @@
+ import { loadPlurality } from "./plurality.js";
+ import { mountHeaderPreferences } from "./header-preferences.js";
+ import { createStyleLibrary } from "./style-library.js";
++import { imagesFor, manuscriptsIn, readDirectory, readEntry } from "./manuscript-folder.js";
+ import { showPublicLinks } from "./public-links.js";
+ import { createWelcome } from "./welcome.js";
+ import { createProblemReport } from "./problem-report.js";
+@@ -65,6 +66,7 @@
+ let refreshingFile = false;
+ let manuscriptBook;
+ let images = new Map();
++let dismissedImages;
+ let parsed;
+ let active = false;
+ let frame = 0;
+@@ -156,6 +158,7 @@
+   showPublicLinks();
+   welcome.localize(state.language);
+   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
++  drawImageNotice();
+   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
+   document.querySelectorAll("[data-label]").forEach(e => {
+     const label = t(e.dataset.label);
+@@ -249,7 +252,7 @@
+       if (version === showRevision && active) {
+         for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = false;
+         if ($("print-dialog").open) syncPrintDialog();
+-        showImageAttention(workbench.hasMissingImages);
++        showImageAttention(workbench.missingImages);
+         if ($("source-dialog").open) showPageSource();
+       }
+     } catch (error) {
+@@ -272,10 +275,17 @@
+ }
+ 
+ function showImageAttention(missing) {
+-  $("image-button").firstElementChild.hidden = missing;
++  $("image-button").firstElementChild.hidden = missing > 0;
+   $("image-button").lastElementChild.hidden = !missing;
++  $("image-notice").hidden = !missing || dismissedImages === state.manuscript?.id;
++  $("image-notice-text").dataset.count = missing;
++  drawImageNotice();
+ }
+ 
++function drawImageNotice() {
++  $("image-notice-text").textContent = t(window.showDirectoryPicker ? "missingImages" : "missingImagesFiles").replace("{n}", $("image-notice-text").dataset.count);
++}
++
+ function styleSnapshot() {
+   const { settings, template, styleId, styleName, styleBaseline, importedStyle, kindlePrevious } = state;
+   return { settings, template, styleId, styleName, styleBaseline, importedStyle, kindlePrevious,
+@@ -777,7 +787,7 @@
+   state.manuscript = source;
+   const layout = state.styleId && library.get(state.styleId)?.layout;
+   if (layout) for (const key of bookOptions) source[key] ??= layout[key];
+-  showImageAttention(false);
++  showImageAttention(0);
+   reflectBookOptions();
+   drawTemplateName();
+   parsed = null;
+@@ -916,12 +926,39 @@
+   const id = state.manuscript?.id;
+   if (!id) return;
+   const updated = new Map(images);
+-  for (const file of files) updated.set(file.webkitRelativePath || file.name, file);
++  for (const { path, file } of files) updated.set(path.normalize("NFC"), file);
+   images = updated;
+   if (!await writeImages(id, updated)) message("saveError", true);
+   if (id === state.manuscript?.id) updatePreview();
+ }
+ 
++/** Open the manuscript in a folder together with its images, or add the images to the open manuscript. */
++async function acceptFolder(files) {
++  const found = manuscriptsIn(files);
++  const manuscript = found.length === 1 ? found[0] : null;
++  if (!manuscript && !(active && state.manuscript)) { message(found.length ? "manyManuscripts" : "noManuscript", true); return; }
++  if (manuscript) {
++    await acceptFile(manuscript.file, "manuscript");
++    if (state.manuscript?.name !== manuscript.file.name) return;
++  }
++  const wanted = imagesFor(files, state.manuscript.original ?? state.manuscript.source, manuscript?.path);
++  if (wanted.length) await addImages(wanted);
++  else if (!manuscript) message(found.length ? "manyManuscripts" : "noImages", true);
++}
++
++async function chooseImages() {
++  $("srcpane").hidePopover();
++  if (!window.showDirectoryPicker) { $("image-input").click(); return; }
++  try {
++    const folder = await window.showDirectoryPicker(manuscriptHandle ? { startIn: manuscriptHandle } : {});
++    const wanted = imagesFor(await readDirectory(folder), state.manuscript.original ?? state.manuscript.source);
++    if (wanted.length) await addImages(wanted);
++    else message("noImages", true);
++  } catch (error) {
++    if (error.name !== "AbortError") message("folderError", true);
++  }
++}
++
+ async function refreshLocalFile() {
+   const handle = manuscriptHandle;
+   const source = state.manuscript;
+@@ -1009,9 +1046,14 @@
+ });
+ window.addEventListener("focus", refreshLocalFile);
+ document.addEventListener("visibilitychange", refreshLocalFile);
+-$("image-button").addEventListener("click", () => $("image-input").click());
++$("image-button").addEventListener("click", chooseImages);
++$("image-notice-choose").addEventListener("click", chooseImages);
++$("image-notice-close").addEventListener("click", () => {
++  dismissedImages = state.manuscript?.id;
++  $("image-notice").hidden = true;
++});
+ $("image-input").addEventListener("change", event => {
+-  void addImages([...event.target.files]);
++  void addImages([...event.target.files].map(file => ({ path: file.name, file })));
+   event.target.value = "";
+ });
+ $("controls").addEventListener("submit", event => event.preventDefault());
+@@ -1029,10 +1071,21 @@
+   event.preventDefault();
+   delete document.body.dataset.dragging;
+   const files = [...event.dataTransfer.files];
++  const entries = [...event.dataTransfer.items].map(item => item.webkitGetAsEntry?.()).filter(Boolean);
++  if (entries.some(entry => entry.isDirectory)) {
++    try {
++      const inside = [];
++      for (const entry of entries) await readEntry(entry, inside);
++      await acceptFolder(inside);
++    } catch {
++      message("folderError", true);
++    }
++    return;
++  }
+   const documentFile = files.find(file => /\.(?:md|markdown|txt|ulss|ulstyle)$/iu.test(file.name));
+   if (documentFile) await acceptFile(documentFile, "any");
+   const photos = files.filter(file => file.type.startsWith("image/"));
+-  if (photos.length) await addImages(photos);
++  if (photos.length) await addImages(photos.map(file => ({ path: file.name, file })));
+ });
+ document.addEventListener("paste", event => {
+   if (event.target.closest?.("input, textarea, [contenteditable]")) return;
+diff -ruN -x app.css db/src/manuscript-folder.js dc/src/manuscript-folder.js
+--- db/src/manuscript-folder.js	1970-01-01 09:00:00
++++ dc/src/manuscript-folder.js	2026-12-30 06:32:46
+@@ -0,0 +1,88 @@
++const imageFile = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic)$/iu;
++const markdownFile = /\.(?:md|markdown)$/iu;
++const textFile = /\.txt$/iu;
++const wanted = name => imageFile.test(name) || markdownFile.test(name) || textFile.test(name);
++const skipped = name => name.startsWith(".") || name === "node_modules";
++const fileLimit = 5000;
++
++const folderOf = path => path.split("/").slice(0, -1);
++const nameOf = path => path.split("/").at(-1);
++
++function add(files, path, file) {
++  if (files.length >= fileLimit) throw new Error("Too many files");
++  files.push({ path, file });
++}
++
++/** Read a dropped file or folder. The browser hands over the entries of a folder in batches. */
++export async function readEntry(entry, files = [], parent = "") {
++  const path = parent + entry.name;
++  if (entry.isFile) {
++    if (wanted(entry.name)) add(files, path, await new Promise((resolve, reject) => entry.file(resolve, reject)));
++    return files;
++  }
++  const reader = entry.createReader();
++  for (;;) {
++    const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
++    if (!batch.length) return files;
++    for (const child of batch) if (!skipped(child.name)) await readEntry(child, files, path + "/");
++  }
++}
++
++/** Read a folder that was chosen with the folder dialog. */
++export async function readDirectory(handle, files = [], parent = "") {
++  for await (const child of handle.values()) {
++    if (skipped(child.name)) continue;
++    if (child.kind === "directory") await readDirectory(child, files, parent + child.name + "/");
++    else if (wanted(child.name)) add(files, parent + child.name, await child.getFile());
++  }
++  return files;
++}
++
++/** The manuscripts to choose from: the ones nearest the top of the folder, and .txt only without any .md. */
++export function manuscriptsIn(files) {
++  const markdown = files.filter(({ path }) => markdownFile.test(path));
++  const found = markdown.length ? markdown : files.filter(({ path }) => textFile.test(path));
++  const depth = Math.min(...found.map(({ path }) => folderOf(path).length));
++  return found.filter(({ path }) => folderOf(path).length === depth);
++}
++
++/** The path as the manuscript would write it, so that images with the same name in other folders stay apart. */
++function relativePath(path, manuscriptPath) {
++  const from = folderOf(manuscriptPath);
++  const to = path.split("/");
++  while (from.length && to.length > 1 && from[0] === to[0]) { from.shift(); to.shift(); }
++  return [...from.map(() => ".."), ...to].join("/");
++}
++
++const decoded = text => text.replace(/(?:%[0-9a-f]{2})+/giu, code => {
++  try { return decodeURIComponent(code); } catch { return code; }
++});
++
++/** Only the images the manuscript mentions, so that a big folder isn't copied into the browser. */
++export function imagesFor(files, source, manuscriptPath = "") {
++  const text = decoded(source).normalize("NFC").toLowerCase();
++  return files.filter(({ path }) => imageFile.test(path) && text.includes(nameOf(path).normalize("NFC").toLowerCase()))
++    .map(({ path, file }) => ({ path: relativePath(path, manuscriptPath), file }));
++}
++
++/** Find an image by its path. When the folders differ, the one that shares the most of the path wins. */
++export function matchImage(reference, images) {
++  const parts = [];
++  for (const part of reference.normalize("NFC").split("/")) {
++    if (part === "..") {
++      if (parts.length && parts.at(-1) !== "..") parts.pop(); else parts.push(part);
++    } else if (part && part !== ".") parts.push(part);
++  }
++  const exact = images.get(parts.join("/"));
++  if (exact) return exact;
++  const target = parts.map(part => part.toLowerCase()).reverse();
++  let best = null;
++  let length = 0;
++  for (const [path, file] of images) {
++    const candidate = path.normalize("NFC").toLowerCase().split("/").reverse();
++    let shared = 0;
++    while (shared < target.length && candidate[shared] === target[shared]) shared++;
++    if (shared > length) [best, length] = [file, shared];
++  }
++  return best;
++}
+diff -ruN -x app.css db/src/preview/paginate.js dc/src/preview/paginate.js
+--- db/src/preview/paginate.js	2026-12-30 06:32:45
++++ dc/src/preview/paginate.js	2026-12-30 06:32:46
+@@ -1,3 +1,4 @@
++import { matchImage } from "../manuscript-folder.js";
+ import { splitInsideBlock, splitToFit } from "./split.js";
+ import { numberPrintedContents, preparePrintedContents } from "./contents.js";
+ import { protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
+@@ -20,8 +21,7 @@
+       if (!["https:", "http:"].includes(url.protocol)) return null;
+       relative = url.pathname.replace(/^\//u, "");
+     }
+-    relative = decodeURIComponent(relative).replace(/^\.\//u, "");
+-    const file = images.get(relative) ?? images.get(relative.split("/").at(-1));
++    const file = matchImage(decodeURIComponent(relative), images);
+     return file instanceof Blob ? file : null;
+   } catch {
+     return null;
+diff -ruN -x app.css db/src/preview/workbench.js dc/src/preview/workbench.js
+--- db/src/preview/workbench.js	2026-12-30 06:32:45
++++ dc/src/preview/workbench.js	2026-12-30 06:32:46
+@@ -312,7 +312,7 @@
+   return {
+     get pages() { return pages; },
+     get frontSheets() { return frontSheets; },
+-    get hasMissingImages() { return Boolean(root.querySelector("figure[data-missing-local-image]")); },
++    get missingImages() { return root.querySelectorAll("figure[data-missing-local-image]").length; },
+     currentSheet, showSheet,
+     sourceFor(sheet) {
+       if (sheet.dataset.front === "cover") return coverSource;
+diff -ruN -x app.css db/src/strings.js dc/src/strings.js
+--- db/src/strings.js	2026-12-30 06:32:45
++++ dc/src/strings.js	2026-12-30 06:34:09
+@@ -11,6 +11,14 @@
+   paste: ["貼り付け", "Paste", "Einfügen"],
+   checkManuscript: ["組版チェック用の原稿", "Typesetting check sample", "Satz-Prüfmuster"],
+   chooseImages: ["原稿の画像を読み込む", "Load manuscript images", "Manuskriptbilder laden"],
++  missingImages: ["画像が{n}枚、まだ入っていません。画像の入ったフォルダを選ぶか、ドロップしてください。", "Images not loaded yet: {n}. Choose the folder with the images, or drop it here.", "Noch nicht geladene Bilder: {n}. Wähle den Ordner mit den Bildern oder lege ihn hier ab."],
++  missingImagesFiles: ["画像が{n}枚、まだ入っていません。画像を選んでください。", "Images not loaded yet: {n}. Choose the image files.", "Noch nicht geladene Bilder: {n}. Wähle die Bilddateien aus."],
++  loadImages: ["画像を読み込む", "Load images", "Bilder laden"],
++  dropFolder: ["画像があるときは、フォルダごと", "With images? Drop the whole folder", "Mit Bildern? Lege den ganzen Ordner ab"],
++  noImages: ["このフォルダに、原稿の画像はありませんでした。", "This folder has none of the manuscript’s images.", "In diesem Ordner sind keine Bilder des Manuskripts."],
++  noManuscript: ["フォルダに .md の原稿がありません。", "There is no .md manuscript in this folder.", "In diesem Ordner ist kein .md-Manuskript."],
++  manyManuscripts: ["原稿が2つ以上あります。使う原稿を1つ開いてから、画像のフォルダを入れてください。", "This folder has more than one manuscript. Open the one you want, then add the image folder.", "Dieser Ordner enthält mehrere Manuskripte. Öffne zuerst das gewünschte und füge dann den Bilderordner hinzu."],
++  folderError: ["フォルダを読めませんでした。", "The folder could not be read.", "Der Ordner konnte nicht gelesen werden."],
+   viewSource: ["ページの原文", "Original text", "Originaltext"],
+   noPageSource: ["このページに対応する原稿はありません。", "There is no original text for this page.", "Für diese Seite gibt es keinen Originaltext."],
+   finish: ["終了", "Finish", "Beenden"],
+diff -ruN -x app.css db/tests/index.js dc/tests/index.js
+--- db/tests/index.js	2026-12-30 06:32:45
++++ dc/tests/index.js	2026-12-30 06:40:29
+@@ -1,3 +1,4 @@
+ // Allow node --test tests/ as well as Node's default *.test.* discovery.
+ import("./markdown.test.mjs");
+ import("./ulss.test.mjs");
++import("./manuscript-folder.test.mjs");
+diff -ruN -x app.css db/tests/manuscript-folder.test.mjs dc/tests/manuscript-folder.test.mjs
+--- db/tests/manuscript-folder.test.mjs	1970-01-01 09:00:00
++++ dc/tests/manuscript-folder.test.mjs	2026-12-30 06:33:08
+@@ -0,0 +1,28 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import { imagesFor, manuscriptsIn, matchImage } from "../src/manuscript-folder.js";
++
++const list = (...paths) => paths.map(path => ({ path, file: path }));
++const map = entries => new Map(entries.map(({ path, file }) => [path.normalize("NFC"), file]));
++
++test("フォルダの中の原稿は、いちばん上にある .md を選ぶ", () => {
++  assert.deepEqual(manuscriptsIn(list("本/本.md", "本/メモ/古い.md", "本/図/a.png")).map(f => f.path), ["本/本.md"]);
++  assert.deepEqual(manuscriptsIn(list("本/01.md", "本/02.md")).length, 2);
++  assert.deepEqual(manuscriptsIn(list("本/本.txt", "本/a.png")).map(f => f.path), ["本/本.txt"]);
++  assert.deepEqual(manuscriptsIn(list("図/a.png")), []);
++});
++
++test("原稿に書かれた画像だけを、原稿から見た場所で渡す", () => {
++  const files = list("本/本.md", "本/図/a b.png", "本/図/使わない.png", "共通/c.png");
++  assert.deepEqual(imagesFor(files, "![](図/a%20b.png) ![](../共通/c.png) 100%", "本/本.md").map(f => f.path), ["図/a b.png", "../共通/c.png"]);
++});
++
++test("同じ名前の画像は、書かれた場所に近いものを選ぶ", () => {
++  const images = map(list("1/fig.png", "2/fig.png", "図/が.png".normalize("NFD"), "Photo.JPG"));
++  assert.equal(matchImage("./2/fig.png", images), "2/fig.png");
++  assert.equal(matchImage("本/1/../2/fig.png", images), "2/fig.png");
++  assert.equal(matchImage("図/が.png", images), "図/が.png".normalize("NFD"));
++  assert.equal(matchImage("photo.jpg", images), "Photo.JPG");
++  assert.equal(matchImage("figs/japanese/Photo.JPG", images), "Photo.JPG");
++  assert.equal(matchImage("無い.png", images), null);
++});

@@ -54,15 +54,22 @@ test("引用の揃えと数式の空きを .ulss で往復する", () => {
   assert.equal(parseULSS(edited).settings.qa, "justified");
 });
 
-test("章名の表示とページ番号の揃えを .ulss で往復する", () => {
-  const enabled = generateULSS({ hd: "chapter", pna: "right" });
+test("章名の表示とヘッダー・ページ番号それぞれの揃えを .ulss で往復する", () => {
+  const enabled = generateULSS({ hd: "chapter", hda: "right", pna: "left" });
   assert.match(enabled, /area-header \{\s+content: "%heading-1"\s+font-size: 8pt\s+vertical-alignment: bottom\s+bottom-spacing: 7mm\s+text-alignment: right/u);
   assert.equal(parseULSS(enabled).settings.hd, "chapter");
-  assert.equal(parseULSS(enabled).settings.pna, "right");
+  assert.equal(parseULSS(enabled).settings.hda, "right");
+  assert.equal(parseULSS(enabled).settings.pna, "left");
+  assert.equal(parseULSS(generateULSS({ hd: "none", hda: "right" })).settings.hda, "right");
   assert.equal(parseULSS(generateULSS({ hd: "none" })).settings.hd, "none");
-  const source = 'area-header :right-page { content: "%heading-1" }';
+  const source = 'area-header :right-page { content: "%heading-1"; text-alignment: right }\narea-footer { text-alignment: left }';
   const baseline = parseULSS(source).settings;
   assert.equal(baseline.hd, "chapter");
+  assert.equal(baseline.hda, "right");
+  const footerOnly = generateULSS({ ...baseline, pna: "center" }, { imported: { source, baseline } });
+  assert.match(footerOnly, /area-header :right-page \{ content: "%heading-1"; text-alignment: right \}/u);
+  assert.equal(parseULSS(footerOnly).settings.hda, "right");
+  assert.equal(parseULSS(footerOnly).settings.pna, "center");
   const edited = generateULSS({ ...baseline, hd: "none" }, { imported: { source, baseline } });
   assert.equal(parseULSS(edited).settings.hd, "none");
 });

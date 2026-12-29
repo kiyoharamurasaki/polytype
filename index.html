@@ -42,6 +42,10 @@
   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
   <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 14h9"/></symbol>
   <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 14h-9"/></symbol>
+  <!-- ヘッダー：紙の上に横線 -->
+  <symbol id="header-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M7.5 6h5"/></symbol>
+  <symbol id="header-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9.5 6h5"/></symbol>
+  <symbol id="header-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M11.5 6h5"/></symbol>
   <!-- ページ番号：紙の下に「1」 -->
   <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
   <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
@@ -114,6 +118,7 @@
         <section id="drop-area" class="drop-area" aria-labelledby="drop-label">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 11v6m-3-3 3 3 3-3"/></svg>
           <p id="drop-label" data-text="drop">.md か .ulss をここにドロップ</p>
+          <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
           <div class="welcome-actions">
             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
             <button type="button" class="btn icon-button" id="welcome-paste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg> <span data-text="paste">貼り付け</span></button>
@@ -216,6 +221,11 @@
     <span><a class="text-link" href="./about.html" data-text="about">Polytype について</a></span>
   </footer>
   <div id="status" role="status" aria-live="polite" hidden></div>
+  <div id="image-notice" class="notice" role="status" hidden>
+    <span id="image-notice-text" data-count="0"></span>
+    <button class="btn" type="button" id="image-notice-choose" data-text="loadImages">画像を読み込む</button>
+    <button class="btn icon-button" type="button" id="image-notice-close" data-label="close">×</button>
+  </div>
   <div id="problem" role="alert" hidden>
     <span id="problem-message"></span>
     <button class="btn" type="button" id="problem-open" data-text="problemOpen" aria-haspopup="dialog">報告の文を見る</button>

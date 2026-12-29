@@ -1,3 +1,4 @@
+import { matchImage } from "../manuscript-folder.js";
 import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
 import { protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
@@ -20,8 +21,7 @@ function findImage(path, images, language) {
       if (!["https:", "http:"].includes(url.protocol)) return null;
       relative = url.pathname.replace(/^\//u, "");
     }
-    relative = decodeURIComponent(relative).replace(/^\.\//u, "");
-    const file = images.get(relative) ?? images.get(relative.split("/").at(-1));
+    const file = matchImage(decodeURIComponent(relative), images);
     return file instanceof Blob ? file : null;
   } catch {
     return null;

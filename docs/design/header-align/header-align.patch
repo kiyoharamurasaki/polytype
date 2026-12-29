@@ -1,0 +1,217 @@
+diff -ruN da/index.html db/index.html
+--- da/index.html	2026-12-30 06:25:02
++++ db/index.html	2026-12-30 06:32:45
+@@ -43,6 +43,9 @@
+   <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 14h9"/></symbol>
+   <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 14h-9"/></symbol>
+   <!-- ページ番号：紙の下に「1」 -->
++  <symbol id="header-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M7.5 6h5"/></symbol>
++  <symbol id="header-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9.5 6h5"/></symbol>
++  <symbol id="header-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M11.5 6h5"/></symbol>
+   <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
+   <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
+   <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M14.6 13.2l2-1.6v7.6"/></symbol>
+diff -ruN da/src/app.js db/src/app.js
+--- da/src/app.js	2026-12-30 06:25:02
++++ db/src/app.js	2026-12-30 06:32:45
+@@ -30,7 +30,7 @@
+   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
+ };
+ const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
+-const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
++const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
+ const letterChoices = { normal: "T", bold: "B", italic: "I" };
+ // Quotes and notes start with the alignment of the text. The panel shows which one that is.
+ const followsBody = new Set(["qa", "fna"]);
+@@ -379,7 +379,7 @@
+   if (Object.hasOwn(paperChoices, field)) {
+     name = "paper-" + paperChoices[field];
+   } else if (alignmentChoices.has(field)) {
+-    const kind = field === "dp" ? "rule-" : field === "pna" ? "number-" : "align-";
++    const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "number-" : "align-";
+     name = kind + (value === "justified" ? "justify" : value);
+   }
+   if (!name) return null;
+@@ -638,7 +638,7 @@
+   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
+   list.replaceChildren(...changes.map(({ group, field, previous }) => {
+     const item = document.createElement("li");
+-    const label = group === "pageNumber" || (field.type === "color" && !field.heading)
++    const label = ["header", "pageNumber"].includes(group) || (field.type === "color" && !field.heading)
+       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
+     const bookOption = field.type === "bookOption";
+     const values = displaySetting(field, previous) + " → " +
+diff -ruN da/src/preview/workbench.js db/src/preview/workbench.js
+--- da/src/preview/workbench.js	2026-12-30 06:25:02
++++ db/src/preview/workbench.js	2026-12-30 06:32:45
+@@ -7,7 +7,7 @@
+ import { bindPaperNavigation } from "./pan.js";
+ import { headingColors, headingLevels, paperSizes } from "../settings.js";
+ 
+-const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "pna", "pnb"]);
++const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+ 
+ function typography(root, settings) {
+   const s = settings;
+@@ -66,7 +66,7 @@
+     const head = document.createElement("div");
+     head.className = "running-head";
+     head.setAttribute("aria-hidden", "true");
+-    head.style.textAlign = settings.pna;
++    head.style.textAlign = settings.hda;
+     head.textContent = chapter;
+     page.append(head);
+   }
+@@ -340,8 +340,9 @@
+           layout.language === language && layout.coverKey === coverKey && layout.contentsTitle === contentsTitle &&
+           Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
+         typography(root, newSettings);
+-        if (newSettings.pna !== layout.settings.pna) {
+-          for (const number of root.querySelectorAll(".pn, .running-head")) number.style.textAlign = newSettings.pna;
++        for (const [key, selector] of [["pna", ".pn"], ["hda", ".running-head"]]) {
++          if (newSettings[key] === layout.settings[key]) continue;
++          for (const element of root.querySelectorAll(selector)) element.style.textAlign = newSettings[key];
+         }
+         layout.settings = newSettings;
+         return;
+diff -ruN da/src/settings.js db/src/settings.js
+--- da/src/settings.js	2026-12-30 06:25:02
++++ db/src/settings.js	2026-12-30 06:32:45
+@@ -82,8 +82,11 @@
+     num("fnt", "aboveRule", 12, 0, 57, 1, "pt"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
+     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
+   ]],
+-  ["pageNumber", [
++  ["header", [
+     choice("hd", "chapterName", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
++    choice("hda", "alignment", "center", alignments),
++  ]],
++  ["pageNumber", [
+     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
+   ]],
+ ];
+diff -ruN da/src/strings.js db/src/strings.js
+--- da/src/strings.js	2026-12-30 06:25:02
++++ db/src/strings.js	2026-12-30 06:32:45
+@@ -159,8 +159,9 @@
+   linksCode: ["リンクとコード", "Links and code", "Links und Code"],
+   maths: ["数式", "Formulas", "Formeln"],
+   aroundMaths: ["前後の空き", "Space around", "Abstand"],
+-  pageNumber: ["ヘッダーとページ番号", "Header and page number", "Kopfzeile und Seitenzahl"],
+-  chapterName: ["ヘッダー", "Header", "Kopfzeile"],
++  header: ["ヘッダー", "Header", "Kopfzeile"],
++  pageNumber: ["ページ番号", "Page number", "Seitenzahl"],
++  chapterName: ["章名", "Chapter name", "Kapitelname"],
+   fromBottom: ["下端から", "From bottom", "Ab Unterkante"],
+   bookbinding: ["製本", "Binding", "Bindung"],
+   binding: ["パンチ穴の目印", "Punch hole guides", "Lochmarken"],
+diff -ruN da/src/ulss/generate.js db/src/ulss/generate.js
+--- da/src/ulss/generate.js	2026-12-30 06:25:02
++++ db/src/ulss/generate.js	2026-12-30 06:32:45
+@@ -10,8 +10,8 @@
+ // People who open the file can see which settings belong to Polytype alone.
+ const polytypeNote = "// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.";
+ const chapterHeader = s => s.hd === "chapter" ? {
+-  content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
+-} : { content: "none" };
++  content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.hda,
++} : { content: "none", "text-alignment": s.hda };
+ 
+ function importedULSS(s, { source, baseline }, name, author) {
+   const changed = key => s[key] !== baseline[key];
+@@ -39,8 +39,8 @@
+     set("document-settings", "page-width", width + "mm");
+     set("document-settings", "page-height", height + "mm");
+   }
+-  if (changed("hd") || (changed("pna") && s.hd === "chapter")) {
+-    const header = changed("hd") ? chapterHeader(s) : { "text-alignment": s.pna };
++  if (changed("hd") || changed("hda")) {
++    const header = changed("hd") ? chapterHeader(s) : { "text-alignment": s.hda };
+     const pageRules = new Set([...source.matchAll(/^[ \t]*area-header[ \t]*:[ \t]*((?:first|left|right)-page)\s*\{/gmu)]
+       .map(([, side]) => "area-header :" + side));
+     for (const selector of ["area-header", ...pageRules]) {
+diff -ruN da/src/ulss/parse.js db/src/ulss/parse.js
+--- da/src/ulss/parse.js	2026-12-30 06:25:02
++++ db/src/ulss/parse.js	2026-12-30 06:32:45
+@@ -25,6 +25,7 @@
+   "inline-emphasis": { ec: ["font-color"] },
+   "inline-link": { blue: ["font-color"] },
+   "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
++  "area-header": { hda: ["text-alignment"] },
+   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
+ };
+ 
+diff -ruN da/tests/preview.browser.cjs db/tests/preview.browser.cjs
+--- da/tests/preview.browser.cjs	2026-12-30 06:25:02
++++ db/tests/preview.browser.cjs	2026-12-30 06:40:29
+@@ -104,7 +104,7 @@
+ 
+   for (const [key, label, icon, pressed] of [
+     ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
+-    ["toc", "目次", "contents", false], ["hd", "ヘッダー", "chapter", true],
++    ["toc", "目次", "contents", false], ["hd", "章名", "chapter", true],
+   ]) {
+     const group = page.locator(`#setting-${key}`);
+     assert.equal(await group.getByRole("button").count(), 1);
+@@ -672,9 +672,14 @@
+   assert.equal(await sheets.filter({ has: page.locator(".tb > h1") }).locator(".running-head").count(), 0);
+   assert.equal(await heads.first().getAttribute("aria-hidden"), "true");
+   await page.evaluate(() => { window.originalHead = document.querySelector(".running-head"); });
+-  await chooseSetting(page, "pna", "right");
++  const alignments = () => page.evaluate(() => [".running-head", ".pn"].map(selector =>
++    [...new Set([...document.querySelectorAll("#pages " + selector)].map(node => getComputedStyle(node).textAlign))]));
++  await chooseSetting(page, "hda", "right");
+   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+-  assert.equal(await heads.first().evaluate(head => getComputedStyle(head).textAlign), "right");
++  assert.deepEqual(await alignments(), [["right"], ["center"]]);
++  await chooseSetting(page, "pna", "left");
++  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
++  assert.deepEqual(await alignments(), [["right"], ["left"]]);
+   await chooseSetting(page, "hd", "none");
+   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+   assert.equal(await heads.first().evaluate(head => getComputedStyle(head).display), "none");
+@@ -1668,7 +1673,7 @@
+   });
+   await page.locator("#pages h1").waitFor();
+   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
+-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダーとページ番号"]);
++  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "ページ番号"]);
+   assert.equal(await page.locator("#controls legend button").count(), 0);
+   const guides = page.locator("#guides-toggle");
+   assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
+@@ -1707,7 +1712,7 @@
+   const choices = {
+     ts: ["yes", "no"], hyph: ["yes", "no"],
+     h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
+-    qa: ["justified", "left"], dp: ["left", "right"], pna: ["left", "center", "right"],
++    qa: ["justified", "left"], dp: ["left", "right"], hda: ["left", "center", "right"], pna: ["left", "center", "right"],
+     align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
+   };
+   for (const [key, values] of Object.entries(choices)) {
+@@ -1719,7 +1724,7 @@
+   for (const [key, icons] of Object.entries({
+     align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
+     qa: ["#align-justify", "#align-left"], fna: ["#align-justify", "#align-left"],
+-    dp: ["#rule-left", "#rule-right"], pna: ["#number-left", "#number-center", "#number-right"],
++    dp: ["#rule-left", "#rule-right"], hda: ["#header-left", "#header-center", "#header-right"], pna: ["#number-left", "#number-center", "#number-right"],
+   })) {
+     assert.deepEqual(await page.locator(`#setting-${key} use`).evaluateAll(uses =>
+       uses.map(use => use.getAttribute("href"))), icons);
+diff -ruN da/tests/ulss.test.mjs db/tests/ulss.test.mjs
+--- da/tests/ulss.test.mjs	2026-12-30 06:25:02
++++ db/tests/ulss.test.mjs	2026-12-30 06:32:45
+@@ -55,10 +55,12 @@
+ });
+ 
+ test("章名の表示とページ番号の揃えを .ulss で往復する", () => {
+-  const enabled = generateULSS({ hd: "chapter", pna: "right" });
++  const enabled = generateULSS({ hd: "chapter", hda: "right", pna: "left" });
+   assert.match(enabled, /area-header \{\s+content: "%heading-1"\s+font-size: 8pt\s+vertical-alignment: bottom\s+bottom-spacing: 7mm\s+text-alignment: right/u);
+   assert.equal(parseULSS(enabled).settings.hd, "chapter");
+-  assert.equal(parseULSS(enabled).settings.pna, "right");
++  assert.equal(parseULSS(enabled).settings.hda, "right");
++  assert.equal(parseULSS(enabled).settings.pna, "left");
++  assert.equal(parseULSS(generateULSS({ hd: "none", hda: "right" })).settings.hda, "right");
+   assert.equal(parseULSS(generateULSS({ hd: "none" })).settings.hd, "none");
+   const source = 'area-header :right-page { content: "%heading-1" }';
+   const baseline = parseULSS(source).settings;

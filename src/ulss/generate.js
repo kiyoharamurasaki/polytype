@@ -10,8 +10,8 @@ const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", wei
 // People who open the file can see which settings belong to Polytype alone.
 const polytypeNote = "// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.";
 const chapterHeader = s => s.hd === "chapter" ? {
-  content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.pna,
-} : { content: "none" };
+  content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.hda,
+} : { content: "none", "text-alignment": s.hda };
 
 function importedULSS(s, { source, baseline }, name, author) {
   const changed = key => s[key] !== baseline[key];
@@ -39,8 +39,8 @@ function importedULSS(s, { source, baseline }, name, author) {
     set("document-settings", "page-width", width + "mm");
     set("document-settings", "page-height", height + "mm");
   }
-  if (changed("hd") || (changed("pna") && s.hd === "chapter")) {
-    const header = changed("hd") ? chapterHeader(s) : { "text-alignment": s.pna };
+  if (changed("hd") || changed("hda")) {
+    const header = changed("hd") ? chapterHeader(s) : { "text-alignment": s.hda };
     const pageRules = new Set([...source.matchAll(/^[ \t]*area-header[ \t]*:[ \t]*((?:first|left|right)-page)\s*\{/gmu)]
       .map(([, side]) => "area-header :" + side));
     for (const selector of ["area-header", ...pageRules]) {

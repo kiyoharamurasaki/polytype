@@ -104,7 +104,7 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設�
 
   for (const [key, label, icon, pressed] of [
     ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
-    ["toc", "目次", "contents", false], ["hd", "ヘッダー", "chapter", true],
+    ["toc", "目次", "contents", false], ["hd", "章名", "chapter", true],
   ]) {
     const group = page.locator(`#setting-${key}`);
     assert.equal(await group.getByRole("button").count(), 1);
@@ -672,9 +672,14 @@ test("章名は章の続きの紙に出て、表示と揃えを改ページせ�
   assert.equal(await sheets.filter({ has: page.locator(".tb > h1") }).locator(".running-head").count(), 0);
   assert.equal(await heads.first().getAttribute("aria-hidden"), "true");
   await page.evaluate(() => { window.originalHead = document.querySelector(".running-head"); });
-  await chooseSetting(page, "pna", "right");
+  const alignments = () => page.evaluate(() => [".running-head", ".pn"].map(selector =>
+    [...new Set([...document.querySelectorAll("#pages " + selector)].map(node => getComputedStyle(node).textAlign))]));
+  await chooseSetting(page, "hda", "right");
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
-  assert.equal(await heads.first().evaluate(head => getComputedStyle(head).textAlign), "right");
+  assert.deepEqual(await alignments(), [["right"], ["center"]]);
+  await chooseSetting(page, "pna", "left");
+  await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.deepEqual(await alignments(), [["right"], ["left"]]);
   await chooseSetting(page, "hd", "none");
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.equal(await heads.first().evaluate(head => getComputedStyle(head).display), "none");
@@ -1668,7 +1673,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダーとページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "ページ番号"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
   assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
@@ -1707,7 +1712,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   const choices = {
     ts: ["yes", "no"], hyph: ["yes", "no"],
     h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
-    qa: ["justified", "left"], dp: ["left", "right"], pna: ["left", "center", "right"],
+    qa: ["justified", "left"], dp: ["left", "right"], hda: ["left", "center", "right"], pna: ["left", "center", "right"],
     align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
   };
   for (const [key, values] of Object.entries(choices)) {
@@ -1719,7 +1724,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   for (const [key, icons] of Object.entries({
     align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
     qa: ["#align-justify", "#align-left"], fna: ["#align-justify", "#align-left"],
-    dp: ["#rule-left", "#rule-right"], pna: ["#number-left", "#number-center", "#number-right"],
+    dp: ["#rule-left", "#rule-right"], hda: ["#header-left", "#header-center", "#header-right"], pna: ["#number-left", "#number-center", "#number-right"],
   })) {
     assert.deepEqual(await page.locator(`#setting-${key} use`).evaluateAll(uses =>
       uses.map(use => use.getAttribute("href"))), icons);
@@ -2258,6 +2263,9 @@ test("ウェブの画像は取得せず、同名の手元の画像を入れる�
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
+  });
   const origin = "http://127.0.0.1:" + server.address().port;
   const imageURL = "https://example.invalid/figures/drawing.svg?size=80";
   const requests = [];
@@ -2276,7 +2284,9 @@ test("ウェブの画像は取得せず、同名の手元の画像を入れる�
   const imageButton = page.getByRole("button", { name: "原稿の画像を読み込む", exact: true });
   assert.equal(await imageButton.locator("strong").isVisible(), true);
 
-  await page.locator("#image-input").setInputFiles({
+  const picking = page.waitForEvent("filechooser");
+  await imageButton.click();
+  await (await picking).setFiles({
     name: "drawing.svg", mimeType: "image/svg+xml",
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50"/></svg>'),
   });
@@ -2287,6 +2297,64 @@ test("ウェブの画像は取得せず、同名の手元の画像を入れる�
   await imageButton.locator("span").waitFor();
   assert.equal(await imageButton.locator("strong").isHidden(), true);
   assert.deepEqual(requests, []);
+});
+
+test("フォルダから原稿と画像を組み、開いた原稿には画像だけを足せる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const dropFolder = files => page.evaluate(files => {
+    function entry([name, content]) {
+      if (!Array.isArray(content)) {
+        const type = name.endsWith(".svg") ? "image/svg+xml" : "text/plain";
+        return { name, isFile: true, file: resolve => resolve(new File([content], name, { type })) };
+      }
+      return {
+        name, isDirectory: true,
+        createReader() {
+          const children = content.map(entry);
+          return { readEntries: resolve => resolve(children.splice(0, 1)) };
+        },
+      };
+    }
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", {
+      value: { types: ["Files"], files: [], items: [{ webkitGetAsEntry: () => entry(["本", files]) }] },
+    });
+    document.body.dispatchEvent(drop);
+  }, files);
+
+  await dropFolder([["a.md", "# あ"], ["b.md", "# い"]]);
+  await page.locator("#status").filter({ hasText: /原稿が2つ以上あります/u }).waitFor();
+  assert.equal(await page.locator("#workbench").isVisible(), false);
+
+  const svg = width => '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="20"/>';
+  const draft = "# 図の原稿\n\n![最初](a/figure.svg)\n\n![次](b/figure.svg)\n\n![追加](extra.svg)\n\n![残り](later.svg)";
+  await dropFolder([["draft.md", draft], ["a", [["figure.svg", svg(40)]]], ["b", [["figure.svg", svg(60)]]]]);
+  const pages = page.locator("#pages");
+  const figure = name => pages.getByRole("img", { name, exact: true });
+  const notice = page.locator("#image-notice");
+  const count = notice.locator("#image-notice-text");
+  await notice.waitFor();
+  assert.equal(await count.getAttribute("data-count"), "2");
+  assert.equal(await figure("最初").evaluate(img => img.naturalWidth), 40);
+  assert.equal(await figure("次").evaluate(img => img.naturalWidth), 60);
+
+  await dropFolder([["別の原稿.md", "# 別の原稿"], ["extra.svg", svg(80)]]);
+  await figure("追加").waitFor();
+  assert.equal(await count.getAttribute("data-count"), "1");
+  assert.equal(await pages.getByRole("heading", { name: "図の原稿", exact: true }).count(), 1);
+  assert.equal(await pages.getByRole("heading", { name: "別の原稿", exact: true }).count(), 0);
+
+  await page.locator("#image-notice-close").click();
+  await page.reload();
+  await figure("追加").waitFor();
+  assert.equal(await count.getAttribute("data-count"), "1");
+  assert.equal(await notice.isHidden(), true);
 });
 
 test("公開画面から原稿を開き、調整・印刷・書き出し・終了まで操作できる", async t => {

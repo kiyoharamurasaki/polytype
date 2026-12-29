@@ -12,6 +12,7 @@ import { printPages, printSelection } from "./print/index.js";
 import { loadPlurality } from "./plurality.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
 import { createStyleLibrary } from "./style-library.js";
+import { imagesFor, manuscriptsIn, readDirectory, readEntry } from "./manuscript-folder.js";
 import { showPublicLinks } from "./public-links.js";
 import { createWelcome } from "./welcome.js";
 import { createProblemReport } from "./problem-report.js";
@@ -30,7 +31,7 @@ const swatches = {
   blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
-const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "pna"]);
+const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
 const letterChoices = { normal: "T", bold: "B", italic: "I" };
 // Quotes and notes start with the alignment of the text. The panel shows which one that is.
 const followsBody = new Set(["qa", "fna"]);
@@ -156,6 +157,7 @@ function translateUI() {
   showPublicLinks();
   welcome.localize(state.language);
   document.querySelectorAll("[data-text]").forEach(e => { e.textContent = t(e.dataset.text); });
+  drawImageNotice();
   document.querySelectorAll("[data-placeholder]").forEach(e => { e.placeholder = t(e.dataset.placeholder); });
   document.querySelectorAll("[data-label]").forEach(e => {
     const label = t(e.dataset.label);
@@ -249,7 +251,7 @@ function updatePreview(reset = false) {
       if (version === showRevision && active) {
         for (const id of ["print-button", "kindle-button", "print-submit", "page-source", "view-source"]) $(id).disabled = false;
         if ($("print-dialog").open) syncPrintDialog();
-        showImageAttention(workbench.hasMissingImages);
+        showImageAttention(workbench.missingImages);
         if ($("source-dialog").open) showPageSource();
       }
     } catch (error) {
@@ -272,8 +274,15 @@ function finishPreview() {
 }
 
 function showImageAttention(missing) {
-  $("image-button").firstElementChild.hidden = missing;
+  $("image-button").firstElementChild.hidden = missing > 0;
   $("image-button").lastElementChild.hidden = !missing;
+  $("image-notice").hidden = !missing || state.manuscript?.imageNoticeDismissed === true;
+  $("image-notice-text").dataset.count = missing;
+  drawImageNotice();
+}
+
+function drawImageNotice() {
+  $("image-notice-text").textContent = t(window.showDirectoryPicker ? "missingImages" : "missingImagesFiles").replace("{n}", $("image-notice-text").dataset.count);
 }
 
 function styleSnapshot() {
@@ -379,7 +388,7 @@ function panelIcon(field, value) {
   if (Object.hasOwn(paperChoices, field)) {
     name = "paper-" + paperChoices[field];
   } else if (alignmentChoices.has(field)) {
-    const kind = field === "dp" ? "rule-" : field === "pna" ? "number-" : "align-";
+    const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "number-" : "align-";
     name = kind + (value === "justified" ? "justify" : value);
   }
   if (!name) return null;
@@ -638,7 +647,7 @@ function drawStyleDifferences(changes) {
   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
   list.replaceChildren(...changes.map(({ group, field, previous }) => {
     const item = document.createElement("li");
-    const label = group === "pageNumber" || (field.type === "color" && !field.heading)
+    const label = ["header", "pageNumber"].includes(group) || (field.type === "color" && !field.heading)
       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
     const bookOption = field.type === "bookOption";
     const values = displaySetting(field, previous) + " → " +
@@ -761,13 +770,13 @@ function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID
 
 function revisedManuscript(text, name, prior) {
   const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang });
-  return { ...source, modeOverride: prior.modeOverride, cover: prior.cover, toc: prior.toc };
+  return { ...source, modeOverride: prior.modeOverride, cover: prior.cover, toc: prior.toc, imageNoticeDismissed: prior.imageNoticeDismissed };
 }
 
-function setManuscript(source, handle, keepImages = false, book) {
+function setManuscript(source, handle, keepImages = false, book, initialImages = new Map()) {
   const old = state.manuscript?.id;
   if (!keepImages) {
-    images = new Map();
+    images = initialImages;
     if (old && old !== source.id) void deleteImages(old);
   }
   manuscriptHandle = handle;
@@ -777,7 +786,7 @@ function setManuscript(source, handle, keepImages = false, book) {
   state.manuscript = source;
   const layout = state.styleId && library.get(state.styleId)?.layout;
   if (layout) for (const key of bookOptions) source[key] ??= layout[key];
-  showImageAttention(false);
+  showImageAttention(0);
   reflectBookOptions();
   drawTemplateName();
   parsed = null;
@@ -912,14 +921,81 @@ async function pick(purpose, reopen = false) {
   $("file-input").click();
 }
 
-async function addImages(files) {
+async function persistImages(id, files) {
+  const saved = await writeImages(id, files);
+  if (!saved && id === state.manuscript?.id && active) message("saveError", true);
+}
+
+function addImages(files) {
   const id = state.manuscript?.id;
-  if (!id) return;
+  if (!active || !id || !files.length) return;
   const updated = new Map(images);
-  for (const file of files) updated.set(file.webkitRelativePath || file.name, file);
+  for (const [path, file] of files) updated.set(path.normalize("NFC"), file);
   images = updated;
-  if (!await writeImages(id, updated)) message("saveError", true);
-  if (id === state.manuscript?.id) updatePreview();
+  updatePreview();
+  void persistImages(id, updated);
+}
+
+function readFolderImages(files, draft, manuscriptPath) {
+  return Promise.all(imagesFor(files, draft.original ?? draft.source, manuscriptPath)
+    .map(async ({ path, readFile }) => [path.normalize("NFC"), await readFile()]));
+}
+
+/** Open a folder as one document, or supply images for the document already open. */
+async function acceptFolder(entries) {
+  const source = active ? state.manuscript : null;
+  const version = source ? loadRevision : beginOpen();
+  const current = () => version === loadRevision && (!source || active && source.id === state.manuscript?.id);
+  try {
+    const files = [];
+    for (const entry of entries) await readEntry(entry, files);
+    if (!current()) return;
+    if (source) {
+      const found = await readFolderImages(files, source);
+      if (!current()) return;
+      if (found.length) addImages(found);
+      else message("noImages", true);
+      return;
+    }
+    const manuscripts = manuscriptsIn(files);
+    if (manuscripts.length !== 1) {
+      message(manuscripts.length ? "manyManuscripts" : "noManuscript", true);
+      return;
+    }
+    const [manuscript] = manuscripts;
+    const file = await manuscript.readFile();
+    const text = await file.text();
+    if (!current()) return;
+    if (!text.trim()) { message("noText", true); return; }
+    const draft = manuscriptFrom(text, file.name);
+    const initialImages = new Map(await readFolderImages(files, draft, manuscript.path));
+    if (!current()) return;
+    setManuscript(draft, undefined, false, undefined, initialImages);
+    if (initialImages.size) void persistImages(draft.id, initialImages);
+  } catch {
+    if (current()) message("folderError", true);
+  } finally {
+    if (!source) finishOpen(version);
+  }
+}
+
+async function chooseImages() {
+  const source = state.manuscript;
+  if (!active || !source) return;
+  $("srcpane").hidePopover();
+  if (!window.showDirectoryPicker) { $("image-input").click(); return; }
+  const version = loadRevision;
+  const current = () => active && version === loadRevision && state.manuscript?.id === source.id;
+  try {
+    const folder = await window.showDirectoryPicker(manuscriptHandle ? { startIn: manuscriptHandle } : {});
+    if (!current()) return;
+    const found = await readFolderImages(await readDirectory(folder), source);
+    if (!current()) return;
+    if (found.length) addImages(found);
+    else message("noImages", true);
+  } catch (error) {
+    if (error.name !== "AbortError" && current()) message("folderError", true);
+  }
 }
 
 async function refreshLocalFile() {
@@ -960,6 +1036,7 @@ function closeDocument() {
   cancelAnimationFrame(frame);
   finishPreview();
   active = false;
+  $("image-notice").hidden = true;
   if ($("source-dialog").open) $("source-dialog").close();
   $("srcpane").hidePopover();
   $("export-menu").hidePopover();
@@ -1009,9 +1086,16 @@ $("reopen").addEventListener("click", () => {
 });
 window.addEventListener("focus", refreshLocalFile);
 document.addEventListener("visibilitychange", refreshLocalFile);
-$("image-button").addEventListener("click", () => $("image-input").click());
+$("image-button").addEventListener("click", chooseImages);
+$("image-notice-choose").addEventListener("click", chooseImages);
+$("image-notice-close").addEventListener("click", () => {
+  if (!state.manuscript) return;
+  state.manuscript.imageNoticeDismissed = true;
+  $("image-notice").hidden = true;
+  remember();
+});
 $("image-input").addEventListener("change", event => {
-  void addImages([...event.target.files]);
+  addImages([...event.target.files].map(file => [file.name, file]));
   event.target.value = "";
 });
 $("controls").addEventListener("submit", event => event.preventDefault());
@@ -1025,14 +1109,19 @@ document.addEventListener("dragleave", event => {
   if (!event.relatedTarget) delete document.body.dataset.dragging;
 });
 document.addEventListener("drop", async event => {
-  if (!event.dataTransfer.files.length) return;
+  if (!event.dataTransfer.types.includes("Files")) return;
   event.preventDefault();
   delete document.body.dataset.dragging;
   const files = [...event.dataTransfer.files];
+  const entries = [...event.dataTransfer.items].map(item => item.webkitGetAsEntry?.()).filter(Boolean);
+  if (entries.some(entry => entry.isDirectory)) {
+    await acceptFolder(entries);
+    return;
+  }
   const documentFile = files.find(file => /\.(?:md|markdown|txt|ulss|ulstyle)$/iu.test(file.name));
   if (documentFile) await acceptFile(documentFile, "any");
   const photos = files.filter(file => file.type.startsWith("image/"));
-  if (photos.length) await addImages(photos);
+  if (photos.length) addImages(photos.map(file => [file.name, file]));
 });
 document.addEventListener("paste", event => {
   if (event.target.closest?.("input, textarea, [contenteditable]")) return;

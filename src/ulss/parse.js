@@ -25,6 +25,7 @@ export const propertyMap = {
   "inline-emphasis": { ec: ["font-color"] },
   "inline-link": { blue: ["font-color"] },
   "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
+  "area-header": { hda: ["text-alignment"] },
   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
 };
 
@@ -79,8 +80,12 @@ export function parseULSS(source, current) {
     set("h" + level + "t", numeric(raw(selector, "margin-top"), "pt", settings.size));
     set("hc" + level, raw(selector, "font-color") ?? raw("heading-all", "font-color"));
   }
-  const headerContent = ["area-header", "area-header:first-page", "area-header:left-page", "area-header:right-page"]
-    .map(selector => raw(selector, "content")).filter(Boolean);
+  const headerVariants = ["area-header:first-page", "area-header:left-page", "area-header:right-page"];
+  if (!found.has("hda")) {
+    const values = new Set(headerVariants.map(selector => raw(selector, "text-alignment")).filter(Boolean));
+    if (values.size === 1) set("hda", values.values().next().value);
+  }
+  const headerContent = ["area-header", ...headerVariants].map(selector => raw(selector, "content")).filter(Boolean);
   if (headerContent.length) {
     const chapter = headerContent.some(value => /%heading-1\b/u.test(value) ||
       (value === "heading" && raw("document-settings", "section-break") === "heading-1"));

@@ -82,8 +82,11 @@ export const groups = [
     num("fnt", "aboveRule", 12, 0, 57, 1, "pt"), num("ds", "belowRule", 4, 0, 20, 1, "pt"),
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
-  ["pageNumber", [
+  ["header", [
     choice("hd", "chapterName", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
+    choice("hda", "alignment", "center", alignments),
+  ]],
+  ["pageNumber", [
     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
   ]],
 ];

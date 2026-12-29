@@ -7,7 +7,7 @@ import { createZoom } from "./zoom.js";
 import { bindPaperNavigation } from "./pan.js";
 import { headingColors, headingLevels, paperSizes } from "../settings.js";
 
-const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "pna", "pnb"]);
+const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
 
 function typography(root, settings) {
   const s = settings;
@@ -66,7 +66,7 @@ function addPageFurniture(page, pageNumber, settings, chapter) {
     const head = document.createElement("div");
     head.className = "running-head";
     head.setAttribute("aria-hidden", "true");
-    head.style.textAlign = settings.pna;
+    head.style.textAlign = settings.hda;
     head.textContent = chapter;
     page.append(head);
   }
@@ -312,7 +312,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   return {
     get pages() { return pages; },
     get frontSheets() { return frontSheets; },
-    get hasMissingImages() { return Boolean(root.querySelector("figure[data-missing-local-image]")); },
+    get missingImages() { return root.querySelectorAll("figure[data-missing-local-image]").length; },
     currentSheet, showSheet,
     sourceFor(sheet) {
       if (sheet.dataset.front === "cover") return coverSource;
@@ -340,8 +340,9 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           layout.language === language && layout.coverKey === coverKey && layout.contentsTitle === contentsTitle &&
           Object.keys(newSettings).every(key => paintOnlySettings.has(key) || newSettings[key] === layout.settings[key])) {
         typography(root, newSettings);
-        if (newSettings.pna !== layout.settings.pna) {
-          for (const number of root.querySelectorAll(".pn, .running-head")) number.style.textAlign = newSettings.pna;
+        for (const [key, selector] of [["pna", ".pn"], ["hda", ".running-head"]]) {
+          if (newSettings[key] === layout.settings[key]) continue;
+          for (const element of root.querySelectorAll(selector)) element.style.textAlign = newSettings[key];
         }
         layout.settings = newSettings;
         return;
