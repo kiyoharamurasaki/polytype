@@ -35,16 +35,16 @@ function zipEntries(bytes) {
   return entries;
 }
 
-async function entryText(bytes, entry) {
-  if (!entry || entry.flags & 1 || entry.size > maxStylesheetSize || entry.compressed > maxStylesheetSize) {
-    throw new Error("Missing or unsupported style package entry");
+async function entryBytes(bytes, entry, limit) {
+  if (!entry || entry.flags & 1 || entry.size > limit || entry.compressed > limit) {
+    throw new Error("Missing or unsupported ZIP entry");
   }
 
   const zip = new DataView(bytes);
   const offset = entry.start;
   if (offset + 30 > zip.byteLength || zip.getUint32(offset, true) !== 0x04034b50) throw new Error("Invalid ZIP local header");
   const data = new Uint8Array(bytes, offset + 30 + zip.getUint16(offset + 26, true) + zip.getUint16(offset + 28, true), entry.compressed);
-  if (entry.method === 0 && entry.size === entry.compressed) return utf8.decode(data);
+  if (entry.method === 0 && entry.size === entry.compressed) return data;
   if (entry.method !== 8) throw new Error("Unsupported ZIP compression");
 
   const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
@@ -61,8 +61,10 @@ async function entryText(bytes, entry) {
     length += value.length;
   }
   if (length !== result.length) throw new Error("Incomplete ZIP entry");
-  return utf8.decode(result);
+  return result;
 }
+
+const entryText = async (bytes, entry) => utf8.decode(await entryBytes(bytes, entry, maxStylesheetSize));
 
 export async function readStylePackage(file) {
   if (file.size > 32 * maxStylesheetSize) throw new Error("Style package is too large");
@@ -76,4 +78,26 @@ export async function readStylePackage(file) {
   const value = key?.nextElementSibling;
   if (value?.localName !== "string" || !/^[^/\\]+\.ulss$/iu.test(value.textContent)) throw new Error("Invalid stylesheet name");
   return entryText(bytes, entries.get(value.textContent));
+}
+
+const imageTypes = { png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", avif: "avif", svg: "svg+xml", bmp: "bmp", tif: "tiff", tiff: "tiff", heic: "heic" };
+const maxTextPackSize = 512 * 1024 * 1024;
+
+/** Read a .textpack: a zipped TextBundle with text.md beside an assets folder. */
+export async function readTextPack(file) {
+  if (file.size > maxTextPackSize) throw new Error("TextPack is too large");
+  const bytes = await file.arrayBuffer();
+  const entries = zipEntries(bytes);
+  const main = [...entries.keys()].find(name => /^(?:[^/]+\.textbundle\/)?text\.(?:md|markdown|txt)$/iu.test(name));
+  if (!main) throw new Error("TextPack has no text");
+  const base = main.slice(0, main.lastIndexOf("/") + 1);
+  const text = utf8.decode(await entryBytes(bytes, entries.get(main), 32 * maxStylesheetSize));
+  const files = [...entries].filter(([name]) => name.startsWith(base) && name !== main).map(([name, entry]) => ({
+    path: name.slice(base.length),
+    async readFile() {
+      const type = imageTypes[name.split(".").at(-1).toLowerCase()];
+      return new File([await entryBytes(bytes, entry, maxTextPackSize)], name.split("/").at(-1), { type: type ? "image/" + type : "" });
+    },
+  }));
+  return { text, files };
 }

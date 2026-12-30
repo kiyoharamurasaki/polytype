@@ -83,7 +83,7 @@ export const groups = [
     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
   ]],
   ["header", [
-    choice("hd", "chapterName", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
+    choice("hd", "showHeader", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
     choice("hda", "alignment", "center", alignments),
   ]],
   ["pageNumber", [
@@ -122,13 +122,24 @@ export function restoreSettings(input) {
   }));
 }
 
+// English lines hold more words, so the text is larger, the column narrower and the lines closer.
+const english = { ...defaults, font: "Baskerville", size: 11.5, lh: 150, mo: 36, mb: 28, fn: 9 };
+
 export const presets = {
   binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
   binderA5: { name: "binderA5Preset", description: "binderA5Description", settings: {
     ...defaults, paper: "A5", mi: 22, mo: 14, mt: 17, mb: 16, size: 9, lh: 175, fn: 7, h1: 16, h2: 11,
   } },
   basic: { name: "basicPreset", description: "basicDescription", settings: { ...defaults, mi: defaults.mo } },
+  binderEn: { name: "englishBinderPreset", description: "binderDescription", language: "en", settings: { ...english } },
+  binderA5En: { name: "englishBinderA5Preset", description: "binderA5Description", language: "en", settings: {
+    ...english, paper: "A5", mi: 22, mo: 16, mt: 17, mb: 20, pnb: 10, size: 9.5, fn: 7.5, fnlh: 10, h1: 16, h2: 11,
+  } },
+  basicEn: { name: "englishBasicPreset", description: "basicDescription", language: "en", settings: { ...english, mi: english.mo } },
 };
+
+/** The same template for another language: the built-in ones come in pairs. */
+export const localPreset = (id, language) => id.replace(/En$/u, "") + (language === "en" ? "En" : "");
 
 export const languageFonts = { ja: "Hiragino Mincho ProN", en: "Baskerville", de: "Palatino" };
 

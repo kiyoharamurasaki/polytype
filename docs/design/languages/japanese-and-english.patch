@@ -1,0 +1,633 @@
+diff --git a/README.md b/README.md
+index e2eee02..e393049 100644
+--- a/README.md
++++ b/README.md
+@@ -3,7 +3,7 @@
+ [polytype.ink](https://polytype.ink)
+ 
+ 好きな組版で文章を組み、画面からそのまま印刷・PDF にできる Web ツールです。
+-A4 のプレビューを見ながら余白・書体・行送り・見出し・脚注・ページ番号を整えられます。オードリー・タン、グレン・ワイル『Plurality』（CC0）の全文も、日本語・英語・ドイツ語で組んで印刷できます。公開版では4つの図と序章冒頭の引用を省き、原本へのリンクを添えています。Ulysses の PDF 書き出し用スタイル（.ulss）としても書き出せます。
++A4 のプレビューを見ながら余白・書体・行送り・見出し・脚注・ページ番号を整えられます。オードリー・タン、グレン・ワイル『Plurality』（CC0）の全文も、日本語と英語で組んで印刷できます。公開版では4つの図と序章冒頭の引用を省き、原本へのリンクを添えています。Ulysses の PDF 書き出し用スタイル（.ulss）としても書き出せます。
+ 
+ > Ulysses 公式とは関係のない、非公式のツールです。
+ 
+diff --git a/docs/site/changelog.en.md b/docs/site/changelog.en.md
+index cc4d4e3..50c244f 100644
+--- a/docs/site/changelog.en.md
++++ b/docs/site/changelog.en.md
+@@ -7,4 +7,4 @@
+ - Polytype is now public.
+ - Lay out Markdown (.md) and print it or save it as a PDF.
+ - Open Ulysses styles (.ulss), edit them with a live preview, and export them.
+-- Open Plurality in English, Japanese and German.
++- Open Plurality in English and Japanese.
+diff --git a/docs/site/changelog.ja.md b/docs/site/changelog.ja.md
+index 9e76c25..2f65273 100644
+--- a/docs/site/changelog.ja.md
++++ b/docs/site/changelog.ja.md
+@@ -7,4 +7,4 @@
+ - Polytype を公開しました。
+ - Markdown（.md）の原稿を組んで、印刷や PDF にできます。
+ - Ulysses のスタイル（.ulss）を読み込み、見ながら編集して、書き出せます。
+-- 『Plurality』の日本語版・英語版・ドイツ語版を開けます。
++- 『Plurality』の日本語版と英語版を開けます。
+diff --git a/index.html b/index.html
+index d714ebd..72f3c78 100644
+--- a/index.html
++++ b/index.html
+@@ -125,7 +125,6 @@
+           <span data-text="welcomeTryPlurality">『Plurality』を組む</span>
+           <button class="btn text-link" type="button" data-sample="ja">日本語版</button>
+           <button class="btn text-link" type="button" data-sample="en">English</button>
+-          <button class="btn text-link" type="button" data-sample="de">Deutsch</button>
+         </div>
+       </div>
+     </div>
+@@ -297,7 +296,7 @@
+     <label><span data-text="language">言語</span>
+       <select id="style-language">
+         <option value="" data-text="allLanguages">すべての言語</option>
+-        <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
++        <option value="ja">日本語</option><option value="en">English</option>
+       </select>
+     </label>
+     <label><span data-text="searchStyles">名前・作者で検索</span><input id="style-search" type="search"></label>
+@@ -307,7 +306,6 @@
+       <span id="check-samples" data-text="checkManuscript">組版チェック用の原稿</span>
+       <button class="btn" type="button" data-check-sample="ja" lang="ja">日本語</button>
+       <button class="btn" type="button" data-check-sample="en" lang="en">English</button>
+-      <button class="btn" type="button" data-check-sample="de" lang="de">Deutsch</button>
+     </div>
+     <p data-style-error role="alert" hidden></p>
+     <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="close">閉じる</button></div>
+@@ -321,7 +319,7 @@
+         <label><span data-text="author">作者</span><input id="saved-style-author" maxlength="100" data-placeholder="optional"></label>
+         <label><span data-text="language">言語</span>
+           <select id="saved-style-language">
+-            <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
++            <option value="ja">日本語</option><option value="en">English</option>
+           </select>
+         </label>
+       </details>
+diff --git a/src/about.js b/src/about.js
+index 5c62683..2a15820 100644
+--- a/src/about.js
++++ b/src/about.js
+@@ -2,7 +2,7 @@ import MarkdownIt from "../vendor/markdown-it/markdown-it.mjs";
+ import { deflist } from "../vendor/markdown-it/plugins.mjs";
+ import { loadSession, saveSession } from "./storage.js";
+ import { languageFonts } from "./settings.js";
+-import { languages, translate } from "./strings.js";
++import { interfaceLanguage, translate } from "./strings.js";
+ import { mountHeaderPreferences } from "./header-preferences.js";
+ import { contactKey, publicURL, showPublicLinks, supportContact } from "./public-links.js";
+ 
+@@ -17,7 +17,7 @@ contactForm?.addEventListener("formdata", ({ formData }) => {
+   if (!formData.get("email")) formData.delete("email");
+ });
+ const session = loadSession();
+-let language = Object.hasOwn(languages, session.language) ? session.language : "ja";
++let language = interfaceLanguage(session.language);
+ let theme = session.theme === "light" ? "light" : "dark";
+ let revision = 0;
+ 
+diff --git a/src/app.js b/src/app.js
+index 907953c..8991555 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,7 +1,7 @@
+ import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+ import { manuscriptMetadata } from "./markdown/rules.js";
+-import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+-import { languages, quantities, translate } from "./strings.js";
++import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
++import { interfaceLanguage, quantities, translate } from "./strings.js";
+ import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
+ import { generateULSS } from "./ulss/generate.js";
+ import { parseULSS } from "./ulss/parse.js";
+@@ -41,7 +41,7 @@ const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding",
+ const previous = loadSession();
+ const savedManuscript = previous.manuscript;
+ const state = {
+-  language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
++  language: interfaceLanguage(previous.language),
+   theme: previous.theme === "light" ? "light" : "dark",
+   settings: restoreSettings(previous.settings),
+   kindlePrevious: previous.settings?.paper === "Kindle" && previous.kindlePrevious
+@@ -152,6 +152,22 @@ function withCover(label, frontCount) {
+   return frontCount ? label + " + " + t(frontCount === 2 ? "coverWithBlank" : "cover") : label;
+ }
+ 
++/** An untouched built-in template follows the language. A changed one, or one people chose for another language, stays. */
++function followLanguage() {
++  const id = state.styleId || (!state.styleName ? state.template : "");
++  const local = localPreset(id, state.language);
++  if (id === local || !Object.hasOwn(presets, id) || !library.get(local)) return;
++  const { font, weight, ...rest } = presets[id].settings;
++  if (state.settings.font !== languageFonts[state.language] || library.get(id)?.settings.font !== font) return;
++  if (Object.entries(rest).some(([key, value]) => state.settings[key] !== value)) return;
++  const style = library.get(local);
++  adoptSettings({ ...style.settings });
++  state.template = local;
++  state.styleId = local;
++  state.styleName = style.name;
++  state.styleBaseline = { ...style.settings };
++}
++
+ function translateUI() {
+   showHeader(state.language, state.theme);
+   showPublicLinks();
+@@ -738,7 +754,10 @@ function drawTemplates() {
+     button.addEventListener("click", () => library.use(style));
+     return button;
+   };
+-  $("presets").replaceChildren(...library.templates().map(style => {
++  const selectedId = selectedTemplate()?.id;
++  const shown = library.templates().filter(style => !Object.hasOwn(presets, style.id) || style.id === selectedId ||
++    style.id === localPreset(style.id, state.language));
++  $("presets").replaceChildren(...shown.map(style => {
+     const item = document.createElement("div");
+     item.className = "personal-preset";
+     item.dataset.styleId = style.id;
+@@ -1288,6 +1307,7 @@ async function changeLanguage(language) {
+   const before = styleSnapshot();
+   state.language = language;
+   state.settings = { ...state.settings, font: languageFonts[state.language], weight: "400" };
++  followLanguage();
+   recordStyleChange(before);
+   translateUI();
+   remember();
+@@ -1470,6 +1490,8 @@ $("finish-form").addEventListener("submit", async event => {
+     state.styleName = "";
+     state.styleBaseline = null;
+     state.importedStyle = null;
++    state.settings.font = languageFonts[state.language];
++    followLanguage();
+     drawControls();
+     drawTemplateName();
+   }
+@@ -1510,6 +1532,7 @@ document.querySelectorAll("[data-save-style]").forEach(button => {
+ });
+ document.querySelectorAll("[data-dismiss]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+ 
++followLanguage();
+ translateUI();
+ visibleScreen();
+ if (state.manuscript) {
+diff --git a/src/header-preferences.js b/src/header-preferences.js
+index 9254bd4..95dbb9e 100644
+--- a/src/header-preferences.js
++++ b/src/header-preferences.js
+@@ -1,4 +1,4 @@
+-import { translate } from "./strings.js";
++import { interfaceLanguages, translate } from "./strings.js";
+ 
+ const names = { ja: "日本語", en: "English", de: "Deutsch" };
+ 
+@@ -18,12 +18,12 @@ export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
+   const menu = host.querySelector(".menu");
+   const themeButton = host.querySelector("#theme-button");
+   const name = host.querySelector("#language-name");
+-  const buttons = Object.entries(names).map(([lang, label]) => {
++  const buttons = interfaceLanguages.map(lang => {
+     const button = document.createElement("button");
+     button.type = "button";
+     button.className = "btn menu-item";
+     button.lang = lang;
+-    button.textContent = label;
++    button.textContent = names[lang];
+     button.setAttribute("role", "menuitemradio");
+     button.tabIndex = -1;
+     button.addEventListener("click", () => {
+diff --git a/src/preview/split.js b/src/preview/split.js
+index 64f244b..feaa57c 100644
+--- a/src/preview/split.js
++++ b/src/preview/split.js
+@@ -61,7 +61,8 @@ function lineEnds(paragraph, points) {
+     }
+     range.setStart(point.node, point.offset - (point.text?.length ?? 1));
+     range.setEnd(point.node, point.offset);
+-    const box = range.getClientRects()[0];
++    // After an automatic hyphen, Chrome reports the hyphen on the line above first, then the letter.
++    const box = [...range.getClientRects()].at(-1);
+     if (!box?.width) continue;
+     if (previous && (box.top - previous.top > minStep || (box.top > previous.top && box.left < previous.left))) {
+       ends.add(boundary);
+diff --git a/src/settings.js b/src/settings.js
+index 57eb6a0..dcaef50 100644
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -122,14 +122,25 @@ export function restoreSettings(input) {
+   }));
+ }
+ 
++// English lines hold more words, so the text is larger, the column narrower and the lines closer.
++const english = { ...defaults, font: "Baskerville", size: 11.5, lh: 150, mo: 36, mb: 28, fn: 9 };
++
+ export const presets = {
+   binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
+   binderA5: { name: "binderA5Preset", description: "binderA5Description", settings: {
+     ...defaults, paper: "A5", mi: 22, mo: 14, mt: 17, mb: 16, size: 9, lh: 175, fn: 7, h1: 16, h2: 11,
+   } },
+   basic: { name: "basicPreset", description: "basicDescription", settings: { ...defaults, mi: defaults.mo } },
++  binderEn: { name: "englishBinderPreset", description: "binderDescription", language: "en", settings: { ...english } },
++  binderA5En: { name: "englishBinderA5Preset", description: "binderA5Description", language: "en", settings: {
++    ...english, paper: "A5", mi: 22, mo: 16, mt: 17, mb: 20, pnb: 10, size: 9.5, fn: 7.5, fnlh: 10, h1: 16, h2: 11,
++  } },
++  basicEn: { name: "englishBasicPreset", description: "basicDescription", language: "en", settings: { ...english, mi: english.mo } },
+ };
+ 
++/** The same template for another language: the built-in ones come in pairs. */
++export const localPreset = (id, language) => id.replace(/En$/u, "") + (language === "en" ? "En" : "");
++
+ export const languageFonts = { ja: "Hiragino Mincho ProN", en: "Baskerville", de: "Palatino" };
+ 
+ export function paperUnit(name) {
+diff --git a/src/strings.js b/src/strings.js
+index 20dbe15..6afe764 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -184,6 +184,9 @@ const strings = {
+   binderA5Preset: ["和文 Binder A5", "和文 Binder A5", "和文 Binder A5"],
+   binderA5Description: ["A5 両面の綴じ込み用", "Two-sided A5 for binding", "Beidseitiger A5-Druck zum Binden"],
+   basicPreset: ["和文 Basic", "和文 Basic", "和文 Basic"],
++  englishBinderPreset: ["欧文 Binder", "Binder", "Binder"],
++  englishBinderA5Preset: ["欧文 Binder A5", "Binder A5", "Binder A5"],
++  englishBasicPreset: ["欧文 Basic", "Basic", "Basic"],
+   basicDescription: ["綴じ代なし・左右同じ余白", "Unbound with equal side margins", "Ohne Bindung, mit gleichen Seitenrändern"],
+   createdStyle: ["読み込んだスタイル", "Imported style", "Importierter Stil"],
+   modified: ["（変更あり）", " (modified)", " (geändert)"],
+@@ -238,6 +241,9 @@ const strings = {
+ };
+ 
+ export const languages = { ja: 0, en: 1, de: 2 };
++// The languages people can choose. German is translated but waits for the next version (author, 2026-12-30).
++export const interfaceLanguages = ["ja", "en"];
++export const interfaceLanguage = saved => interfaceLanguages.includes(saved) ? saved : Object.hasOwn(languages, saved) ? "en" : "ja";
+ export function translate(language, key) {
+   return strings[key]?.[languages[language]] ?? key;
+ }
+diff --git a/src/style-library.js b/src/style-library.js
+index cee996d..da4ea3c 100644
+--- a/src/style-library.js
++++ b/src/style-library.js
+@@ -1,5 +1,5 @@
+ import { migrateStoredSettings, presets, restoreSettings } from "./settings.js";
+-import { languages } from "./strings.js";
++import { interfaceLanguage, languages } from "./strings.js";
+ 
+ const storageKey = "polytype.styles.v1";
+ function loadStyles() {
+@@ -29,8 +29,8 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+   const results = $("style-results");
+   const empty = $("style-empty");
+   let { styles, hidden } = loadStyles();
+-  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings }]) => styles.find(style => style.id === id) ?? ({
+-    id, name: t(name), author: "Kiyohara Murasaki", language: "ja", paper: settings.paper, settings,
++  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
++    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings,
+     ...(id === "binder" && { file: "./styles/wabun-binder.ulss" }),
+   }));
+   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
+@@ -95,9 +95,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+       const label = (style.name + " " + (style.author ?? "")).normalize("NFKC").toLowerCase();
+       return text.every(word => label.includes(word));
+     });
+-    const recruiting = !personal && !entries.length && (locale === "en" || locale === "de");
++    const recruiting = !personal && !entries.length && locale === "en";
+     empty.hidden = matches.length > 0;
+-    empty.querySelector("span").textContent = t(recruiting ? (locale === "en" ? "needsEnglishStyles" : "needsGermanStyles") : "noStyles");
++    empty.querySelector("span").textContent = t(recruiting ? "needsEnglishStyles" : "noStyles");
+     const contribute = $("style-contribute");
+     contribute.hidden = !recruiting || !contribute.hasAttribute("href");
+     results.replaceChildren(...matches.map(style => {
+@@ -128,7 +128,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+     $("saved-style-title").textContent = t(editing ? "renameStyle" : "saveStyle");
+     $("saved-style-name").value = item?.name ?? "";
+     $("saved-style-author").value = item?.author ?? current().imported?.author ?? "";
+-    $("saved-style-language").value = item?.language ?? current().language;
++    $("saved-style-language").value = interfaceLanguage(item?.language ?? current().language);
+     $("saved-style-details").open = false;
+     editor.showModal();
+     $("saved-style-name").select();
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 6a63e88..735e7ae 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -126,26 +126,26 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設
+   }
+ 
+   await page.locator("#language").click();
+-  await page.getByRole("menuitemradio", { name: "Deutsch", exact: true }).click();
+-  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Anzeigen", exact: true }).count(), 1);
++  await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
++  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Show", exact: true }).count(), 1);
+   await page.setViewportSize({ width: 390, height: 844 });
+   const fits = element => element.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
+   await page.locator("#export-button").click();
+   const exportMenu = page.locator("#export-menu");
+   assert.ok(await fits(exportMenu));
+-  assert.equal(await exportMenu.locator("#export-style + .menu-note").textContent(), "Enthält auch Einstellungen, die es nur in Polytype gibt.");
+-  await exportMenu.getByRole("button", { name: ".ulss herunterladen", exact: true }).click();
+-  const download = page.getByRole("dialog", { name: ".ulss herunterladen", exact: true });
++  assert.equal(await exportMenu.locator("#export-style + .menu-note").textContent(), "Includes settings only Polytype has.");
++  await exportMenu.getByRole("button", { name: "Download .ulss", exact: true }).click();
++  const download = page.getByRole("dialog", { name: "Download .ulss", exact: true });
+   assert.ok(await fits(download));
+-  assert.match(await download.locator(".hint").textContent(), /Eine Kopie deiner Einstellungen/u);
+-  assert.equal(await download.getByRole("button", { name: "Herunterladen", exact: true }).isVisible(), true);
++  assert.match(await download.locator(".hint").textContent(), /A copy of your current settings/u);
++  assert.equal(await download.getByRole("button", { name: "Download", exact: true }).isVisible(), true);
+   await download.locator("[data-dismiss]").click();
+   await page.locator("#mobile-adjust").click();
+   await page.locator("#template-name").click();
+   await page.locator('#templates :is([data-save-style="new"], [data-save-style="copy"]):visible').click();
+   const save = page.locator("#saved-style-dialog");
+   assert.ok(await fits(save));
+-  assert.match(await save.locator('[data-text="storeStyleHint"]').textContent(), /Lade auch die \.ulss-Datei herunter/u);
++  assert.match(await save.locator('[data-text="storeStyleHint"]').textContent(), /Download the \.ulss file too/u);
+ });
+ 
+ test("ページ先頭の新しい段落は字下げし、段落の続きは字下げしない", async t => {
+@@ -306,13 +306,13 @@ test("表示倍率を変えて組み直しても日本語版全文の改ペー
+   assert.ok(leaders.every(leader => Math.abs(leader.gap - leaders[0].gap) < .1));
+ });
+ 
+-test("三言語の全文を連続操作して同じ組版に戻せる", fullLibraryOnly, async t => {
++test("日本語と英語の全文を連続操作して同じ組版に戻せる", fullLibraryOnly, async t => {
+   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+   t.after(() => browser.close());
+-  const names = { ja: "日本語", en: "English", de: "Deutsch" };
++  const names = { ja: "日本語", en: "English" };
+ 
+   for (const language of Object.keys(names)) {
+     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+@@ -395,12 +395,12 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ
+   t.after(() => browser.close());
+   const manifest = JSON.parse(await readFile(path.join(root, "samples/plurality-index.json")));
+   const measureGaps = await readFile(path.join(root, "docs/design/page-break/gaps.js"), "utf8");
+-  for (const [language, edition] of Object.entries(manifest)) {
++  for (const [language, edition] of Object.entries(manifest).filter(([language]) => language !== "de")) {
+     const page = await browser.newPage({ reducedMotion: "reduce" });
+     await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+     if (language !== "ja") {
+       await page.locator("#language").click();
+-      await page.getByRole("menuitemradio", { name: language === "en" ? "English" : "Deutsch", exact: true }).click();
++      await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
+     }
+     const outside = [];
+     page.on("request", request => {
+@@ -427,10 +427,7 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ
+         // A URL can continue onto another page without its scheme.
+         for (const node of copy.querySelectorAll("code, .katex, a.url")) node.remove();
+         const printed = copy.textContent.replace(/https?:\/\/[ \t]*[^\s<>"〕]+/gu, "");
+-        const prose = lang === "de"
+-          ? printed.replace(/Autor\*innen|extitutioneller\*|\*Anmerkung des Übersetzers:/gu, "")
+-          : printed;
+-        const marker = /<\/?span\b|[_*]|\d\^\d/u.exec(prose);
++        const marker = /<\/?span\b|[_*]|\d\^\d/u.exec(printed);
+         return marker ? [{ page: block.closest(".page").dataset.pageNumber, marker: marker[0] }] : [];
+       }), language);
+     assert.deepEqual(manuscriptSymbols, [], language + " stray manuscript markup in print");
+@@ -439,14 +436,12 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ
+       const powers = await page.locator("#pages .tb p").filter({ hasText: "fifth-degree relationships" }).locator("sup:not([data-footnote])").allTextContents();
+       assert.deepEqual(powers, ["2", "3", "4", "5"]);
+     }
+-    if (language === "de") {
+-      assert.equal(await page.locator("#pages .tb a em").filter({ hasText: "The Journey of Humanity" }).count(), 1);
+-      assert.equal(await page.locator("#pages .fn em").filter({ hasText: "Simians, Cyborgs and Women: Die Neuerfindung der Natur" }).count(), 1);
+-      assert.equal(await page.locator("#pages .tb").getByText("*Anmerkung des Übersetzers:", { exact: false }).count(), 1);
+-    }
+     if (language !== "ja") {
+       const hyphens = page.locator("#pages .page-break-hyphen");
+       assert.ok(await hyphens.count() > 0, language + " preserves real hyphenation at page breaks");
++      const wrongBreaks = await hyphens.evaluateAll(marks => marks.map(mark => mark.previousSibling?.textContent?.match(/\S+$/u)?.[0] ?? "")
++        .filter(start => /^(?:mill|inv|hum|cann|supp|comp|inf)$/u.test(start)));
++      assert.deepEqual(wrongBreaks, [], language + " breaks words where the browser breaks them");
+       assert.equal(await hyphens.first().evaluate(mark => getComputedStyle(mark, "::after").content), '"‐"');
+       const shortLines = await hyphens.evaluateAll(marks => marks.flatMap(mark => {
+         const line = mark.closest(".paragraph-split");
+@@ -506,14 +501,13 @@ test("開いた原稿は再開でき、貼り付けでは入れ替わらず、
+   const origin = "http://127.0.0.1:" + server.address().port;
+   await page.goto(origin + "/index.html");
+   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
+-  assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
++  assert.equal(await page.locator("#welcome [data-sample]").count(), 2);
+   assert.equal(await page.locator(".welcome-about time").count(), 0);
+   assert.equal(await page.locator(".welcome-about h2 > span").evaluate(mark =>
+     getComputedStyle(mark).color === getComputedStyle(mark.parentElement).color), true);
+   const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
+   for (const [language, code, alt, sampleLabel, stylesheetText] of [
+     ["English", "en", "Example of a finished page", "Typeset Plurality", "Polytype uses .ulss, the Ulysses style format"],
+-    ["Deutsch", "de", "Beispiel einer fertigen Seite", "Plurality setzen", "Als Stylesheet nutzt Polytype .ulss, das Stilformat von Ulysses."],
+     ["日本語", "ja", "組み上がったページの例", "『Plurality』を組む", "スタイルシートは、Ulysses と同じ .ulss です。"],
+   ]) {
+     await page.locator("#language").click();
+@@ -540,7 +534,6 @@ test("開いた原稿は再開でき、貼り付けでは入れ替わらず、
+   await page.locator("#pages").getByRole("heading", { name: "再開の確認", exact: true }).waitFor();
+   for (const [language, menuLabel, heading, noteParagraph] of [
+     ["ja", "日本語", "組版チェック用サンプル", "これは同じ注の二つ目の段落です。"],
+-    ["de", "Deutsch", "Muster zur Satzprüfung", "Dies ist der zweite Absatz derselben Anmerkung."],
+     ["en", "English", "Typesetting check sample", "This is the second paragraph of the same note."],
+   ]) {
+     await page.locator("#language").click();
+@@ -891,17 +884,16 @@ test("各言語の目次、ページ数、倍率、印刷の案内が表示に
+   for (const [language, toc, total, single, spread, browserHint] of [
+     ["日本語", "目次", "全 1 ページ", "全体", "全体", "ほかのブラウザで開くと、改行やページ番号が変わることがあります。"],
+     ["English", "Table of contents", "1 page", "Fit page", "Fit spread", "Line breaks and page numbers may change in another browser."],
+-    ["Deutsch", "Inhaltsverzeichnis", "1 Seite", "Ganze Seite", "Ganze Doppelseite", "In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern."],
+   ]) {
+     await page.locator("#language").click();
+     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
+     await open("# Title\n\nFirst page.");
+-    assert.equal(await page.locator("#toc-toggle").getAttribute("aria-label"), { 日本語: "目次", English: "Contents", Deutsch: "Inhalt" }[language]);
+-    assert.equal(await guides.getAttribute("title"), { 日本語: "枠線", English: "Guides", Deutsch: "Hilfslinien" }[language]);
++    assert.equal(await page.locator("#toc-toggle").getAttribute("aria-label"), { 日本語: "目次", English: "Contents" }[language]);
++    assert.equal(await guides.getAttribute("title"), { 日本語: "枠線", English: "Guides" }[language]);
+     const settings = page.locator("#panel-toggle");
+-    assert.equal(await settings.getAttribute("title"), { 日本語: "設定を隠す", English: "Hide settings", Deutsch: "Einstellungen ausblenden" }[language]);
++    assert.equal(await settings.getAttribute("title"), { 日本語: "設定を隠す", English: "Hide settings" }[language]);
+     await settings.click();
+-    assert.equal(await settings.getAttribute("aria-label"), { 日本語: "設定を出す", English: "Show settings", Deutsch: "Einstellungen einblenden" }[language]);
++    assert.equal(await settings.getAttribute("aria-label"), { 日本語: "設定を出す", English: "Show settings" }[language]);
+     await settings.click();
+     assert.equal(await page.locator("#toc").getAttribute("aria-label"), toc);
+     assert.equal(await page.locator("#page-count").textContent(), total);
+@@ -1430,7 +1422,7 @@ test("本文に従う揃えを固定でき、換算した数値は表示だけ
+   assert.equal(await storedGap(), 11);
+ });
+ 
+-test("フッターから About を開き、3言語で組み方の決まり・Gemini・ロードマップへ進める", async t => {
++test("フッターから About を開き、日本語と英語で組み方の決まり・Gemini・ロードマップへ進める", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -1449,7 +1441,6 @@ test("フッターから About を開き、3言語で組み方の決まり・Gem
+   const roadmapURLs = {
+     ja: "https://app.notion.com/p/Polytype-4459dc1d3d0c8105a85cf94f56156776",
+     en: "https://app.notion.com/p/4459dc1d3d0c8181bfbfd168f933ccdf",
+-    de: "https://app.notion.com/p/4459dc1d3d0c81ed9b09d53d83d7edb0",
+   };
+   const about = page.locator('article[data-info-page="about"]');
+   const footerAbout = page.locator('footer a[data-text="about"]');
+@@ -1465,7 +1456,6 @@ test("フッターから About を開き、3言語で組み方の決まり・Gem
+   const locales = [
+     ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini に聞く"],
+     ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Ask Gemini"],
+-    ["de", "Deutsch", "Mehr erfahren", "Satzregeln", "Wo wird die Seite umbrochen?", "Gemini fragen"],
+   ];
+   for (const [lang, option, more, title, section, notebookLabel] of locales) {
+     if (lang !== "ja") {
+@@ -1587,7 +1577,6 @@ test("連絡フォームだけが送信でき、開いている原稿や設定
+   for (const [language, option, title, messageLabel, sendLabel, sent, email] of [
+     ["ja", "日本語", "連絡する", "内容", "送る", "送りました。ありがとうございます。", ""],
+     ["en", "English", "Contact", "Message", "Send", "Sent. Thank you.", "reader@example.invalid"],
+-    ["de", "Deutsch", "Kontakt", "Nachricht", "Senden", "Gesendet. Vielen Dank.", ""],
+   ]) {
+     if (language !== "ja") {
+       await page.goto(origin + "/contact.html");
+@@ -1616,10 +1605,10 @@ test("連絡フォームだけが送信でき、開いている原稿や設定
+       referrer: origin + "/",
+     });
+   }
+-  assert.deepEqual(externalRequests, [endpoint, endpoint, endpoint]);
++  assert.deepEqual(externalRequests, [endpoint, endpoint]);
+ });
+ 
+-test("不具合の報告を3言語で開き、原稿の情報を含めずに編集してコピーできる", async t => {
++test("不具合の報告を日本語と英語で開き、原稿の情報を含めずに編集してコピーできる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -1634,7 +1623,6 @@ test("不具合の報告を3言語で開き、原稿の情報を含めずに編
+   for (const [language, option, label, prompt] of [
+     ["ja", "日本語", "報告の文を見る", "何をしたときに起きましたか？"],
+     ["en", "English", "View report", "What were you doing when it happened?"],
+-    ["de", "Deutsch", "Bericht ansehen", "Was hast du gerade gemacht?"],
+   ]) {
+     const page = await browser.newPage({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
+     const external = [];
+@@ -2571,13 +2559,13 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#mobile-finish").click();
+   await page.locator("#finish-form .destructive").click();
+   await page.locator("#restart").click();
+-  await page.locator('[data-sample="de"]').click();
+-  await page.locator("#pages").getByRole("heading", { name: "Plural sehen", exact: true }).waitFor({ timeout: 90000 });
+-  assert.equal(await page.locator("#pages").getAttribute("lang"), "de");
+-  await page.locator("#pages").getByRole("heading", { name: "Schlussfolgerungen", exact: true }).waitFor();
++  await page.locator('[data-sample="en"]').click();
++  await page.locator("#pages").getByRole("heading", { name: "Seeing Plural", exact: true }).waitFor({ timeout: 90000 });
++  assert.equal(await page.locator("#pages").getAttribute("lang"), "en");
++  await page.locator("#pages").getByRole("heading", { name: "Conclusion", exact: true }).waitFor();
+   assert.ok(await page.locator('#pages figure img[src*="/library/plurality-public/"]').count() > 0);
+-  assert.equal(await page.getByText(/Diese Abbildung enthält ein Bildschirmfoto/u).count(), 4);
+-  assert.equal(await page.getByText(/Das Zitat an dieser Stelle fehlt/u).count(), 1);
++  assert.equal(await page.getByText(/This figure contains a screenshot/u).count(), 4);
++  assert.equal(await page.getByText(/The quotation that appeared here/u).count(), 1);
+ 
+   const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"><rect width="80" height="50"/></svg>');
+   await page.locator("#file-input").setInputFiles({
+@@ -2735,25 +2723,23 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#theme-button").click();
+   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+   await page.locator("#language").click();
+-  await page.getByRole("menuitemradio", { name: "Deutsch" }).click();
+-  await page.getByRole("heading", { name: "Einen Stil aus Ulysses übernehmen" }).waitFor();
+-  assert.match(await page.getByRole("heading", { name: "Einen Stil zu Ulysses hinzufügen" })
+-    .evaluate(el => el.nextElementSibling.firstElementChild.textContent), /^Speichere den Stil/u);
++  assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(), ["日本語", "English"]);
++  await page.keyboard.press("Escape");
+   await page.getByRole("link", { name: "Polytype", exact: true }).click();
+   await page.locator("#pages").getByRole("heading", { name: "再書き出し", exact: true }).waitFor();
+-  assert.equal(await page.locator("#setting-font").inputValue(), "Palatino");
++  assert.equal(await page.locator("#setting-font").inputValue(), "Baskerville");
+   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+ 
+   await page.locator("#template-name").click();
+   await page.locator("#style-library").click();
+-  assert.equal(await page.locator("#style-language").inputValue(), "de");
+-  assert.match(await page.locator("#style-empty").textContent(), /keine Stile für Deutsch/u);
++  assert.equal(await page.locator("#style-language").inputValue(), "en");
++  assert.equal(await page.locator("#style-results li").count(), 3);
+   await page.locator("#style-language").selectOption("");
+-  assert.equal(await page.locator("#style-results li").count(), 4);
++  assert.equal(await page.locator("#style-results li").count(), 7);
+   page.once("dialog", confirmation => confirmation.accept());
+   await page.locator("#style-results li").filter({ hasText: "改名したスタイル" })
+-    .getByRole("button", { name: "Stil löschen", exact: true }).click();
+-  assert.equal(await page.locator("#style-results li").count(), 3);
++    .getByRole("button", { name: "Delete style", exact: true }).click();
++  assert.equal(await page.locator("#style-results li").count(), 6);
+   await page.locator("#library-dialog [data-dismiss]").click();
+ 
+   await page.evaluate(async () => {
+@@ -2772,7 +2758,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#replace-confirm").click();
+   await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
+   await page.locator("#document-name").click();
+-  assert.match(await page.locator("#reload-hint").textContent(), /automatisch/u);
++  assert.match(await page.locator("#reload-hint").textContent(), /load on their own/u);
+   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
+   await page.locator('#reading-mode [value="markdown"]').check();
+   await page.evaluate(async () => {
+@@ -2783,16 +2769,54 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+   await page.reload();
+   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+-  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("automatisch"));
++  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("load on their own"));
+ 
+   await page.emulateMedia({ reducedMotion: "reduce" });
+   await page.locator("#document-name").click();
+   await page.locator("#mobile-finish").click();
+   await page.locator("#clear-style").check();
+   await page.locator('#finish-form [data-text="deleteFinish"]').click();
+-  await page.getByRole("heading", { name: "Bis bald.", exact: true }).waitFor();
+-  assert.equal(await page.locator("#finished-details").textContent(), "Manuskript, Bilder und Stileinstellungen sind vollständig gelöscht.");
++  await page.getByRole("heading", { name: "See you.", exact: true }).waitFor();
++  assert.equal(await page.locator("#finished-details").textContent(), "Your manuscript, images and style settings are all cleared.");
+   assert.equal(await page.locator("#finished .finish-mark path").first().evaluate(path => getComputedStyle(path).animationName), "none");
+   assert.deepEqual(pageErrors, []);
+   assert.deepEqual(disallowed, []);
+ });
++
++test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const choose = async name => {
++    await page.locator("#language").click();
++    await page.getByRole("menuitemradio", { name, exact: true }).click();
++  };
++  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# Title\n\nText.") });
++  await page.locator("#pages h1").waitFor();
++  const template = async () => [await page.locator("#template-name").textContent(), await page.locator("#template-changes").isVisible()];
++  await choose("English");
++  assert.deepEqual(await template(), ["Binder", false]);
++  assert.equal(await page.locator("#setting-size").inputValue(), "11.5");
++  await page.locator("#template-name").click();
++  assert.deepEqual(await page.locator("#presets .preset").evaluateAll(items => items.map(item => item.dataset.styleId)), ["binderEn", "binderA5En", "basicEn"]);
++  await page.locator('#presets [data-style-id="binderA5En"].preset').click();
++  await choose("日本語");
++  assert.deepEqual(await template(), ["和文 Binder A5", false]);
++  await page.locator("#setting-mt").fill("30");
++  await page.locator("#setting-mt").blur();
++  await choose("English");
++  assert.deepEqual(await template(), ["和文 Binder A5", true]);
++  assert.equal(await page.locator("#setting-mt").inputValue(), "30");
++  await page.evaluate(async () => {
++    const { loadSession, saveSession } = await import("/src/storage.js");
++    saveSession({ ...loadSession(), language: "de" });
++  });
++  await page.reload();
++  await page.locator("#pages h1").waitFor();
++  assert.equal(await page.locator("html").getAttribute("lang"), "en");
++  assert.equal(await page.locator("#setting-mt").inputValue(), "30");
++});

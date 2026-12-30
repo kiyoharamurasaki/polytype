@@ -1,0 +1,832 @@
+--- a/index.html
++++ b/index.html
+@@ -57,26 +57,24 @@
+     <div class="document-actions" data-workspace hidden>
+       <button class="btn" type="button" id="document-name" popovertarget="srcpane"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg><span id="document-filename"></span><span class="chevron" aria-hidden="true"></span></button>
+       <section id="srcpane" class="document-popover" popover aria-labelledby="document-name">
+-        <p id="document-info"></p>
+-        <p id="document-counts"></p>
+-        <a id="book-source" class="text-link" hidden></a>
+-        <p id="reload-hint"></p>
+-        <p id="normalize-info" hidden><span id="normalize-message"></span> <button type="button" class="btn" id="undo-normalize" data-text="undo">元に戻す</button></p>
+-        <fieldset id="reading-mode">
++        <section class="menu-group" aria-labelledby="this-manuscript">
++          <h2 id="this-manuscript" data-text="thisManuscript">この原稿</h2>
++          <p id="document-info"></p>
++          <a id="book-source" class="text-link" hidden></a>
++          <p id="normalize-info" hidden><span id="normalize-message"></span> <button type="button" class="btn" id="undo-normalize" data-text="undo">元に戻す</button></p>
++          <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
++          <p id="reload-hint"></p>
++          <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
++          <button class="btn" type="button" id="image-files-button" data-text="pickImages">画像を選ぶ</button>
++          <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
++          <fieldset id="reading-mode">
+           <legend data-text="readingMode">改行の扱い</legend>
+           <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする（Ulysses）</span></label>
+           <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける（ふつうの Markdown）</span></label>
+         </fieldset>
+-        <div class="document-menu">
+-          <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
+-          <button class="btn" type="button" data-open="manuscript" data-text="another">別の原稿</button>
+-          <button class="btn" type="button" id="paste-button" data-text="paste">貼り付け</button>
+-          <button class="btn" type="button" data-check-sample="ja"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="ja">日本語</span>)</button>
+-          <button class="btn" type="button" data-check-sample="en"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="en">English</span>)</button>
+-          <button class="btn" type="button" data-check-sample="de"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="de">Deutsch</span>)</button>
+-          <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
+-          <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
+-          <button class="btn mobile-document-command" type="button" id="mobile-finish" data-text="finish">終了</button>
++        </section>
++        <div class="menu-group">
++          <button class="btn" type="button" id="mobile-finish" data-text="finish">終了</button>
+         </div>
+       </section>
+     </div>
+@@ -121,7 +119,6 @@
+           <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
+           <div class="welcome-actions">
+             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
+-            <button type="button" class="btn icon-button" id="welcome-paste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg> <span data-text="paste">貼り付け</span></button>
+           </div>
+         </section>
+         <div class="sample-links">
+@@ -145,7 +142,7 @@
+   <main id="workbench" hidden>
+     <section id="stage" data-label="preview">
+       <div id="zoom" class="preview-toolbar">
+-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="tocLabel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
++        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
+         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
+         <div class="zoom-controls">
+           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
+@@ -156,8 +153,8 @@
+         </div>
+         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
+         <output id="page-count" aria-live="polite"></output>
+-        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
+-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="togglePanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
++        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
++        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+       </div>
+       <div class="preview-body">
+         <nav id="toc" data-label="tocLabel" hidden></nav>
+@@ -223,7 +220,8 @@
+   <div id="status" role="status" aria-live="polite" hidden></div>
+   <div id="image-notice" class="notice" role="status" hidden>
+     <span id="image-notice-text" data-count="0"></span>
+-    <button class="btn" type="button" id="image-notice-choose" data-text="loadImages">画像を読み込む</button>
++    <button class="btn" type="button" id="image-notice-files" data-text="pickImages">画像を選ぶ</button>
++    <button class="btn" type="button" id="image-notice-choose" data-text="pickFolder">フォルダを選ぶ</button>
+     <button class="btn icon-button" type="button" id="image-notice-close" data-label="close">×</button>
+   </div>
+   <div id="problem" role="alert" hidden>
+@@ -232,15 +230,13 @@
+     <button class="btn" type="button" id="problem-close" data-label="close" aria-label="閉じる">×</button>
+   </div>
+ 
+-  <input type="file" id="file-input" accept=".md,.markdown,.txt,.ulss,.ulstyle,text/plain,text/markdown" hidden>
++  <input type="file" id="file-input" accept=".md,.markdown,.txt,.textpack,.ulss,.ulstyle,text/plain,text/markdown" hidden>
+   <input type="file" id="image-input" accept="image/*" multiple hidden>
+ 
+-  <dialog id="paste-dialog" aria-labelledby="paste-title">
+-    <h2 id="paste-title" data-text="paste">貼り付け</h2>
+-    <form id="paste-form">
+-      <textarea id="paste-source" rows="6" data-label="paste" required></textarea>
+-      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn" data-text="open">開く</button></div>
+-    </form>
++  <dialog id="replace-dialog" aria-labelledby="replace-title">
++    <h2 id="replace-title" data-text="replaceTitle">原稿を入れ替えますか？</h2>
++    <p id="replace-names"></p>
++    <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" type="button" id="replace-confirm" data-text="replaceConfirm">入れ替える</button></div>
+   </dialog>
+   <dialog id="source-dialog" aria-labelledby="source-title">
+     <h2 id="source-title" data-text="viewSource">ページの原文</h2>
+@@ -307,6 +303,12 @@
+     <label><span data-text="searchStyles">名前・作者で検索</span><input id="style-search" type="search"></label>
+     <p id="style-empty" hidden><span></span> <a id="style-contribute" data-public-link="submission" hidden data-text="submitStyle">スタイルを投稿する</a></p>
+     <ul id="style-results"></ul>
++    <div class="menu-samples" role="group" aria-labelledby="check-samples">
++      <span id="check-samples" data-text="checkManuscript">組版チェック用の原稿</span>
++      <button class="btn" type="button" data-check-sample="ja" lang="ja">日本語</button>
++      <button class="btn" type="button" data-check-sample="en" lang="en">English</button>
++      <button class="btn" type="button" data-check-sample="de" lang="de">Deutsch</button>
++    </div>
+     <p data-style-error role="alert" hidden></p>
+     <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="close">閉じる</button></div>
+   </dialog>
+--- a/src/app.js
++++ b/src/app.js
+@@ -5,7 +5,7 @@
+ import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
+ import { generateULSS } from "./ulss/generate.js";
+ import { parseULSS } from "./ulss/parse.js";
+-import { readStylePackage } from "./ulss/package.js";
++import { readStylePackage, readTextPack } from "./ulss/package.js";
+ import { createWorkbench } from "./preview/workbench.js";
+ import { coverInformation } from "./preview/cover.js";
+ import { printPages, printSelection } from "./print/index.js";
+@@ -183,6 +183,9 @@
+   $("side").hidden = !mobile.matches && !state.side;
+   $("view-source").hidden = !mobile.matches;
+   $("panel-toggle").setAttribute("aria-expanded", String(state.side));
++  $("panel-toggle").dataset.label = state.side ? "hideSettings" : "showSettings";
++  $("panel-toggle").title = t($("panel-toggle").dataset.label);
++  $("panel-toggle").setAttribute("aria-label", $("panel-toggle").title);
+   workbench.guides(state.guides);
+   $("guides-toggle").setAttribute("aria-pressed", String(state.guides));
+ }
+@@ -192,8 +195,7 @@
+   if (!source) return;
+   $("document-filename").textContent = source.name;
+   const text = manuscriptBook?.source ?? source.source;
+-  $("document-info").textContent = new Date(source.opened).toLocaleString(state.language) +
+-    " · " + q().characters([...text].length);
++  const facts = [q().characters([...text].length)];
+   const credit = $("book-source");
+   credit.hidden = !manuscriptBook;
+   if (manuscriptBook) {
+@@ -202,9 +204,7 @@
+   }
+   $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
+   $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
+-  $("reading-mode").disabled = Boolean(manuscriptBook);
+-  $("reopen").hidden = Boolean(manuscriptBook);
+-  $("reload-hint").hidden = Boolean(manuscriptBook);
++  $("reading-mode").hidden = Boolean(manuscriptBook);
+   $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
+   $("normalize-info").hidden = !source.breaks;
+   $("normalize-message").textContent = q().breaks(source.breaks || 0);
+@@ -216,8 +216,9 @@
+       mathWord: parsed.blocks.reduce((n, b) => n + (b.html.match(/class="katex"/gu)?.length ?? 0), 0),
+     };
+     showRelevantSettings();
+-    $("document-counts").textContent = Object.entries(counts).map(([key, count]) => t(key) + " " + count).join(" · ");
++    for (const [key, count] of Object.entries(counts)) if (count) facts.push(t(key) + " " + count);
+   }
++  $("document-info").textContent = facts.join(" · ");
+ }
+ 
+ function updatePreview(reset = false) {
+@@ -283,7 +284,12 @@
+ }
+ 
+ function drawImageNotice() {
+-  $("image-notice-text").textContent = t(window.showDirectoryPicker ? "missingImages" : "missingImagesFiles").replace("{n}", $("image-notice-text").dataset.count);
++  const names = [...new Set([...document.querySelectorAll("#pages figure[data-missing-local-image]")].map(figure => {
++    const name = figure.dataset.imagePath.split(/[?#]/u)[0].split("/").at(-1);
++    try { return decodeURIComponent(name); } catch { return name; }
++  }))];
++  const values = { n: $("image-notice-text").dataset.count, names: names.slice(0, 3).join(t("listComma")) + (names.length > 3 ? " …" : "") };
++  $("image-notice-text").textContent = t("missingImages").replace(/\{(n|names)\}/gu, (_, key) => values[key]);
+ }
+ 
+ function styleSnapshot() {
+@@ -860,7 +866,26 @@
+   return { ...manuscriptFrom(await sampleText(name), name, { mode: "ulysses", lang: language, sample: "check" }), fixedLanguage };
+ }
+ 
+-async function acceptText(text, name, { purpose = "any", handle, reload = false, version } = {}) {
++/** Samples can be left without asking; the user's own manuscript can't. */
++function confirmReplace(name) {
++  const old = state.manuscript;
++  if (!active || !old || manuscriptBook || old.sample || old.name === name) return true;
++  const values = { old: old.name, new: name };
++  $("replace-names").textContent = t("replaceNames").replace(/\{(old|new)\}/gu, (_, key) => values[key]);
++  openDialog("replace-dialog");
++  return new Promise(resolve => {
++    const dialog = $("replace-dialog");
++    const confirm = () => dialog.close("replace");
++    dialog.returnValue = "";
++    $("replace-confirm").addEventListener("click", confirm);
++    dialog.addEventListener("close", () => {
++      $("replace-confirm").removeEventListener("click", confirm);
++      resolve(dialog.returnValue === "replace");
++    }, { once: true });
++  });
++}
++
++async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [] } = {}) {
+   if (version !== loadRevision) return;
+   if (!text.trim()) { message("noText", true); return; }
+   const looksLikeStyle = !/^\s*[#>`~]/u.test(text) &&
+@@ -889,9 +914,14 @@
+     else { remember(); updatePreview(); }
+     return;
+   }
++  if (reload && !await confirmReplace(name)) return;
++  if (version !== loadRevision) return;
+   const prior = reload && state.manuscript?.name === name ? state.manuscript : null;
+-  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name || t("pasteDocument"));
++  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name);
++  const found = files.length ? await readFolderImages(files, documentValue) : [];
++  if (version !== loadRevision) return;
+   setManuscript(documentValue, handle, !!prior);
++  addImages(found);
+ }
+ 
+ function beginOpen() {
+@@ -912,7 +942,17 @@
+ }
+ 
+ async function acceptFile(file, purpose, handle, reload = false) {
++  if (/\.ulyz$/iu.test(file.name)) { message("ulyzError", true); return; }
+   const version = beginOpen();
++  if (/\.textpack$/iu.test(file.name)) {
++    try {
++      const { text, files } = await readTextPack(file);
++      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files });
++    } catch {
++      if (version === loadRevision) message("documentError", true);
++    } finally { finishOpen(version); }
++    return;
++  }
+   const isPackage = /\.ulstyle$/iu.test(file.name);
+   try {
+     const text = isPackage ? await readStylePackage(file) : await file.text();
+@@ -925,20 +965,12 @@
+ 
+ async function pick(purpose, reopen = false) {
+   if (openPromise) return;
+-  if (reopen && manuscriptHandle) {
+-    try {
+-      await acceptFile(await manuscriptHandle.getFile(), "manuscript", manuscriptHandle, true);
+-      return;
+-    } catch {
+-      manuscriptHandle = undefined;
+-    }
+-  }
+   const styleExtensions = [".ulss", ".ulstyle"];
+-  const textExtensions = [".md", ".markdown", ".txt"];
++  const textExtensions = [".md", ".markdown", ".txt", ".textpack"];
+   const extension = purpose === "style" ? styleExtensions : purpose === "manuscript" ? textExtensions : [...textExtensions, ...styleExtensions];
+   if (window.showOpenFilePicker) {
+     try {
+-      openPromise = window.showOpenFilePicker({ types: [{ accept: { "text/plain": extension } }] });
++      openPromise = window.showOpenFilePicker({ ...(reopen && manuscriptHandle && { startIn: manuscriptHandle }), types: [{ accept: { "text/plain": extension } }] });
+       const [handle] = await openPromise;
+       await acceptFile(await handle.getFile(), purpose, handle, reopen);
+       return;
+@@ -969,6 +1001,14 @@
+   void persistImages(id, updated);
+ }
+ 
++/** Add chosen image files, or say that none of their names are in the manuscript. */
++function addImageFiles(files) {
++  if (!active || !files.length) return;
++  const found = imagesFor(files.map(file => ({ path: file.name, file })), state.manuscript.original ?? state.manuscript.source);
++  if (found.length) addImages(found.map(({ path, file }) => [path, file]));
++  else message("noImages", true);
++}
++
+ function readFolderImages(files, draft, manuscriptPath) {
+   return Promise.all(imagesFor(files, draft.original ?? draft.source, manuscriptPath)
+     .map(async ({ path, readFile }) => [path.normalize("NFC"), await readFile()]));
+@@ -1000,7 +1040,9 @@
+     const text = await file.text();
+     if (!current()) return;
+     if (!text.trim()) { message("noText", true); return; }
+-    const draft = manuscriptFrom(text, file.name);
++    // A TextBundle always calls its manuscript text.md, so its own name says more.
++    const bundle = /([^/]+)\.textbundle\/[^/]+$/iu.exec(manuscript.path);
++    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name);
+     const initialImages = new Map(await readFolderImages(files, draft, manuscript.path));
+     if (!current()) return;
+     setManuscript(draft, undefined, false, undefined, initialImages);
+@@ -1111,6 +1153,7 @@
+ $("file-input").addEventListener("change", event => {
+   const [file] = event.target.files;
+   if (file) void acceptFile(file, filePurpose, undefined, reopenInProgress);
++  reopenInProgress = false;
+   event.target.value = "";
+ });
+ $("reopen").addEventListener("click", () => {
+@@ -1121,6 +1164,11 @@
+ document.addEventListener("visibilitychange", refreshLocalFile);
+ $("image-button").addEventListener("click", chooseImages);
+ $("image-notice-choose").addEventListener("click", chooseImages);
++for (const id of ["image-files-button", "image-notice-files"]) $(id).addEventListener("click", () => {
++  $("srcpane").hidePopover();
++  $("image-input").click();
++});
++if (!window.showDirectoryPicker) $("image-button").hidden = $("image-notice-choose").hidden = true;
+ $("image-notice-close").addEventListener("click", () => {
+   if (!state.manuscript) return;
+   state.manuscript.imageNoticeDismissed = true;
+@@ -1128,7 +1176,7 @@
+   remember();
+ });
+ $("image-input").addEventListener("change", event => {
+-  addImages([...event.target.files].map(file => [file.name, file]));
++  addImageFiles([...event.target.files]);
+   event.target.value = "";
+ });
+ $("controls").addEventListener("submit", event => event.preventDefault());
+@@ -1151,19 +1199,11 @@
+     await acceptFolder(entries);
+     return;
+   }
+-  const documentFile = files.find(file => /\.(?:md|markdown|txt|ulss|ulstyle)$/iu.test(file.name));
++  const documentFile = files.find(file => /\.(?:md|markdown|txt|textpack|ulyz|ulss|ulstyle)$/iu.test(file.name));
+   if (documentFile) await acceptFile(documentFile, "any");
+   const photos = files.filter(file => file.type.startsWith("image/"));
+-  if (photos.length) addImages(photos.map(file => [file.name, file]));
++  if (photos.length) addImageFiles(photos);
+ });
+-document.addEventListener("paste", event => {
+-  if (event.target.closest?.("input, textarea, [contenteditable]")) return;
+-  const text = event.clipboardData?.getData("text/plain");
+-  if (!text?.trim()) return;
+-  event.preventDefault();
+-  const version = ++loadRevision;
+-  void acceptText(text, "", { version }).catch(() => message("documentError", true));
+-});
+ document.querySelectorAll("[data-sample]").forEach(button => {
+   button.addEventListener("click", async () => {
+     const version = beginOpen();
+@@ -1182,6 +1222,8 @@
+ 
+ document.querySelectorAll("[data-check-sample]").forEach(button => {
+   button.addEventListener("click", async () => {
++    if ($("library-dialog").open) $("library-dialog").close();
++    if (!await confirmReplace(button.textContent + " · " + t("checkManuscript"))) return;
+     const version = beginOpen();
+     try {
+       const source = await checkSample(button.dataset.checkSample, true);
+@@ -1191,27 +1233,6 @@
+   });
+ });
+ 
+-$("welcome-paste").addEventListener("click", async () => {
+-  const version = ++loadRevision;
+-  let text;
+-  try { text = await navigator.clipboard?.readText(); } catch { /* Use the manual paste field. */ }
+-  if (version !== loadRevision) return;
+-  if (!text?.trim()) {
+-    openDialog("paste-dialog");
+-    return;
+-  }
+-  await acceptText(text, "", { version }).catch(() => message("documentError", true));
+-});
+-
+-$("paste-button").addEventListener("click", () => openDialog("paste-dialog"));
+-$("paste-form").addEventListener("submit", event => {
+-  event.preventDefault();
+-  const text = $("paste-source").value;
+-  $("paste-source").value = "";
+-  $("paste-dialog").close();
+-  const version = ++loadRevision;
+-  void acceptText(text, "", { version }).catch(() => message("documentError", true));
+-});
+ function sourcePageLabel(sheet) {
+   if (sheet.dataset.front === "cover") return t("cover");
+   if (sheet.dataset.front === "blank") return t("coverBack");
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -75,9 +75,11 @@
+   });
+ }
+ 
++const embeddedImage = /^!\[\[([^\]|#\n]+\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic))(?:\|([^\]\n]*))?\]\]/iu;
++
+ function createParser(ulysses) {
+   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+-  md.validateLink = validateLink;
++  let imageLink = false;
+   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+   md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });
+   md.use(emoji, { enabled: emojiNames, shortcuts: {} });
+@@ -102,13 +104,34 @@
+   md.use(manuscriptRules, { ulysses });
+   md.use(noteDefinitions, ulysses);
+   if (ulysses) md.use(ulyssesRules);
++  md.validateLink = url => validateLink(url) || (imageLink && /^file:\/\//iu.test(url));
+   wrapRule(md.inline.ruler, "image", parse => (state, silent) => {
+     const first = state.tokens.length;
+-    const matched = parse(state, silent);
++    // Only images may point to a local file: a printed link must not carry a private path.
++    imageLink = true;
++    let matched;
++    try { matched = parse(state, silent); } finally { imageLink = false; }
+     if (matched && !silent && state.tokens[first]?.type === "image") {
+       state.tokens[first].meta = { ...state.tokens[first].meta, end: state.pos };
+     }
+     return matched;
++  });
++  // Obsidian writes ![[picture.png]] or ![[picture.png|300]].
++  md.inline.ruler.before("image", "embedded_images", (state, silent) => {
++    if (!state.src.startsWith("![[", state.pos)) return false;
++    const match = embeddedImage.exec(state.src.slice(state.pos, state.posMax));
++    if (!match) return false;
++    if (!silent) {
++      const token = state.push("image", "img", 0);
++      const alt = match[2] && !/^\d+(?:x\d+)?$/u.test(match[2].trim()) ? match[2].trim() : "";
++      token.attrs = [["src", state.md.normalizeLink(match[1].trim())], ["alt", ""]];
++      token.content = alt;
++      token.children = [];
++      if (alt) state.md.inline.parse(alt, state.md, state.env, token.children);
++      token.meta = { end: state.pos + match[0].length };
++    }
++    state.pos += match[0].length;
++    return true;
+   });
+   md.core.ruler.after("inline", "unlinked_images", state => {
+     for (const { children } of state.tokens) {
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -18,7 +18,7 @@
+     let relative = path;
+     if (externalImagePath.test(path)) {
+       const url = new URL(path, "https://local.invalid");
+-      if (!["https:", "http:"].includes(url.protocol)) return null;
++      if (!["https:", "http:", "file:"].includes(url.protocol)) return null;
+       relative = url.pathname.replace(/^\//u, "");
+     }
+     const file = matchImage(decodeURIComponent(relative), images);
+@@ -53,7 +53,9 @@
+     }
+   }
+   const message = doc.createElement("p");
+-  message.textContent = "画像を読み込めません：" + imagePath;
++  let name = imagePath;
++  try { name = decodeURIComponent(imagePath); } catch { /* Keep the path as written. */ }
++  message.textContent = "画像を読み込めません：" + name;
+   figure.prepend(message);
+   figure.dataset.missingLocalImage = "";
+ }
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -1,21 +1,25 @@
+ const strings = {
+-  reopen: ["開き直す", "Reload", "Neu laden"],
+-  automaticReload: ["この画面に戻ると原稿の変更を読み込みます。", "Changes are loaded when you return to this window.", "Änderungen werden geladen, wenn du zu diesem Fenster zurückkehrst."],
+-  manualReload: ["更新するには「開き直す」でファイルを選び直します。", "To load changes, choose the file again with Reload.", "Wähle die Datei zum Aktualisieren über „Neu laden“ erneut aus."],
++  reopen: ["開き直す", "Reopen", "Neu öffnen"],
++  automaticReload: ["変更は自動で読み込みます。別の原稿も選べます。", "Changes load on their own. You can also choose another file.", "Änderungen werden automatisch geladen. Du kannst auch eine andere Datei wählen."],
++  manualReload: ["直した原稿か、別の原稿を選びます。", "Choose the edited file or another one.", "Geänderte oder andere Datei wählen."],
+   documentUpdated: ["原稿の変更を読み込みました。", "Manuscript updated.", "Manuskript aktualisiert."],
+   undo: ["元に戻す", "Undo", "Rückgängig"],
+   readingMode: ["改行の扱い", "Line breaks", "Zeilenumbrüche"],
+   ulyssesMode: ["1行を1段落にする（Ulysses）", "Each line starts a paragraph (Ulysses)", "Jede Zeile beginnt einen Absatz (Ulysses)"],
+   markdownMode: ["空行で段落を分ける（ふつうの Markdown）", "Blank lines separate paragraphs (Markdown)", "Leerzeilen trennen Absätze (Markdown)"],
+-  another: ["別の原稿", "Open another", "Andere Datei"],
+-  paste: ["貼り付け", "Paste", "Einfügen"],
++  thisManuscript: ["この原稿", "This manuscript", "Dieses Manuskript"],
+   checkManuscript: ["組版チェック用の原稿", "Typesetting check sample", "Satz-Prüfmuster"],
+-  chooseImages: ["原稿の画像を読み込む", "Load manuscript images", "Manuskriptbilder laden"],
+-  missingImages: ["画像が{n}枚、まだ入っていません。画像の入ったフォルダを選ぶか、ドロップしてください。", "Images not loaded yet: {n}. Choose the folder with the images, or drop it here.", "Noch nicht geladene Bilder: {n}. Wähle den Ordner mit den Bildern oder lege ihn hier ab."],
+-  missingImagesFiles: ["画像が{n}枚、まだ入っていません。画像を選んでください。", "Images not loaded yet: {n}. Choose the image files.", "Noch nicht geladene Bilder: {n}. Wähle die Bilddateien aus."],
+-  loadImages: ["画像を読み込む", "Load images", "Bilder laden"],
++  listComma: ["、", ", ", ", "],
++  pickImages: ["画像を選ぶ", "Choose images", "Bilder wählen"],
++  pickFolder: ["フォルダを選ぶ", "Choose folder", "Ordner wählen"],
++  replaceTitle: ["原稿を入れ替えますか？", "Switch manuscripts?", "Manuskript wechseln?"],
++  replaceNames: ["いまの原稿は「{old}」です。選んだのは「{new}」です。", "“{old}” is open. You chose “{new}”.", "Geöffnet ist „{old}“. Gewählt hast du „{new}“."],
++  replaceConfirm: ["入れ替える", "Switch", "Wechseln"],
++  ulyzError: ["Ulysses の .ulyz は開けません。TextBundle で書き出してください。", "Polytype can’t open Ulysses .ulyz files. Export as TextBundle instead.", "Ulysses-Dateien (.ulyz) lassen sich nicht öffnen. Exportiere als TextBundle."],
++  chooseImages: ["画像のフォルダを選ぶ", "Choose image folder", "Bilderordner wählen"],
++  missingImages: ["画像が{n}枚足りません：{names}", "Missing images ({n}): {names}", "Fehlende Bilder ({n}): {names}"],
+   dropFolder: ["画像があるときは、フォルダごと", "With images? Drop the whole folder", "Mit Bildern? Lege den ganzen Ordner ab"],
+-  noImages: ["このフォルダに、原稿の画像はありませんでした。", "This folder has none of the manuscript’s images.", "In diesem Ordner sind keine Bilder des Manuskripts."],
++  noImages: ["名前の合う画像がありませんでした。", "No image with a matching name was found.", "Kein Bild mit passendem Namen gefunden."],
+   noManuscript: ["フォルダの直下に .md または .txt の原稿がありません。", "There is no Markdown or .txt manuscript at the top level of this folder.", "Auf der obersten Ebene dieses Ordners fehlt ein Markdown- oder .txt-Manuskript."],
+   manyManuscripts: ["原稿が2つ以上あります。使う原稿を1つ開いてから、画像のフォルダを入れてください。", "This folder has more than one manuscript. Open the one you want, then add the image folder.", "Dieser Ordner enthält mehrere Manuskripte. Öffne zuerst das gewünschte und füge dann den Bilderordner hinzu."],
+   folderError: ["フォルダを読めませんでした。", "The folder could not be read.", "Der Ordner konnte nicht gelesen werden."],
+@@ -59,7 +63,9 @@
+   fit: ["幅に合わせる", "Fit width", "An Breite anpassen"],
+   zoomFull: ["全体", "Fit spread", "Ganze Doppelseite"],
+   zoomPage: ["全体", "Fit page", "Ganze Seite"],
+-  guides: ["ガイドを表示", "Show guides", "Hilfslinien einblenden"],
++  guides: ["枠線", "Guides", "Hilfslinien"],
++  hideSettings: ["設定を隠す", "Hide settings", "Einstellungen ausblenden"],
++  showSettings: ["設定を出す", "Show settings", "Einstellungen einblenden"],
+   adjust: ["調整", "Adjust", "Anpassen"],
+   pageNavigation: ["ページ移動", "Page navigation", "Seitennavigation"],
+   previous: ["前のページ", "Previous page", "Vorherige Seite"],
+@@ -185,7 +191,6 @@
+   styleError: [".ulss の設定を読み取れませんでした。", "Could not read the .ulss settings.", ".ulss-Einstellungen konnten nicht gelesen werden."],
+   noText: ["原稿が空です。", "The manuscript is empty.", "Das Manuskript ist leer."],
+   restored: ["原文に戻しました。", "Original text restored.", "Originaltext wiederhergestellt."],
+-  pasteDocument: ["貼り付けた原稿", "Pasted manuscript", "Eingefügtes Manuskript"],
+   loading: ["組版しています…", "Typesetting…", "Wird gesetzt…"],
+   contactMessage: ["内容", "Message", "Nachricht"],
+   contactEmail: ["メール（返事がほしいとき）", "Email (if you’d like a reply)", "E-Mail (falls du eine Antwort möchtest)"],
+@@ -209,7 +214,6 @@
+   noteWord: ["注", "Footnotes", "Fußnoten"],
+   noHeading: ["見出しがありません", "No headings", "Keine Überschriften"],
+   saveError: ["ブラウザに保存できませんでした。この画面では作業を続けられます。", "The browser could not save this session. You can keep working here.", "Der Browser konnte diese Sitzung nicht speichern. Du kannst hier weiterarbeiten."],
+-  togglePanel: ["パネルを隠す・出す", "Hide or show the panel", "Seitenleiste ein- oder ausblenden"],
+   template: ["テンプレート", "Template", "Vorlage"],
+   increase: ["増やす", "Increase", "Erhöhen"],
+   decrease: ["減らす", "Decrease", "Verringern"],
+--- a/src/ulss/package.js
++++ b/src/ulss/package.js
+@@ -35,16 +35,16 @@
+   return entries;
+ }
+ 
+-async function entryText(bytes, entry) {
+-  if (!entry || entry.flags & 1 || entry.size > maxStylesheetSize || entry.compressed > maxStylesheetSize) {
+-    throw new Error("Missing or unsupported style package entry");
++async function entryBytes(bytes, entry, limit) {
++  if (!entry || entry.flags & 1 || entry.size > limit || entry.compressed > limit) {
++    throw new Error("Missing or unsupported ZIP entry");
+   }
+ 
+   const zip = new DataView(bytes);
+   const offset = entry.start;
+   if (offset + 30 > zip.byteLength || zip.getUint32(offset, true) !== 0x04034b50) throw new Error("Invalid ZIP local header");
+   const data = new Uint8Array(bytes, offset + 30 + zip.getUint16(offset + 26, true) + zip.getUint16(offset + 28, true), entry.compressed);
+-  if (entry.method === 0 && entry.size === entry.compressed) return utf8.decode(data);
++  if (entry.method === 0 && entry.size === entry.compressed) return data;
+   if (entry.method !== 8) throw new Error("Unsupported ZIP compression");
+ 
+   const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+@@ -61,9 +61,11 @@
+     length += value.length;
+   }
+   if (length !== result.length) throw new Error("Incomplete ZIP entry");
+-  return utf8.decode(result);
++  return result;
+ }
+ 
++const entryText = async (bytes, entry) => utf8.decode(await entryBytes(bytes, entry, maxStylesheetSize));
++
+ export async function readStylePackage(file) {
+   if (file.size > 32 * maxStylesheetSize) throw new Error("Style package is too large");
+   const bytes = await file.arrayBuffer();
+@@ -76,4 +78,26 @@
+   const value = key?.nextElementSibling;
+   if (value?.localName !== "string" || !/^[^/\\]+\.ulss$/iu.test(value.textContent)) throw new Error("Invalid stylesheet name");
+   return entryText(bytes, entries.get(value.textContent));
++}
++
++const imageTypes = { png: "png", jpg: "jpeg", jpeg: "jpeg", gif: "gif", webp: "webp", avif: "avif", svg: "svg+xml", bmp: "bmp", tif: "tiff", tiff: "tiff", heic: "heic" };
++const maxTextPackSize = 512 * 1024 * 1024;
++
++/** Read a .textpack: a zipped TextBundle with text.md beside an assets folder. */
++export async function readTextPack(file) {
++  if (file.size > maxTextPackSize) throw new Error("TextPack is too large");
++  const bytes = await file.arrayBuffer();
++  const entries = zipEntries(bytes);
++  const main = [...entries.keys()].find(name => /^(?:[^/]+\.textbundle\/)?text\.(?:md|markdown|txt)$/iu.test(name));
++  if (!main) throw new Error("TextPack has no text");
++  const base = main.slice(0, main.lastIndexOf("/") + 1);
++  const text = utf8.decode(await entryBytes(bytes, entries.get(main), 32 * maxStylesheetSize));
++  const files = [...entries].filter(([name]) => name.startsWith(base) && name !== main).map(([name, entry]) => ({
++    path: name.slice(base.length),
++    async readFile() {
++      const type = imageTypes[name.split(".").at(-1).toLowerCase()];
++      return new File([await entryBytes(bytes, entry, maxTextPackSize)], name.split("/").at(-1), { type: type ? "image/" + type : "" });
++    },
++  }));
++  return { text, files };
+ }
+--- a/tests/markdown.test.mjs
++++ b/tests/markdown.test.mjs
+@@ -323,3 +323,11 @@
+   const directory = new URL("../library/plurality-public/figures/", import.meta.url);
+   assert.deepEqual((await readdir(directory)).sort(), [...assets].sort());
+ });
++
++test("Obsidian の埋め込みと手元の場所の画像を図にし、リンクには手元の場所を残さない", () => {
++  const figures = source => parseMarkdown(source, { mode: "markdown" }).blocks.map(block => block.html).join("");
++  assert.match(figures("![[図/写真 1.png|300]]"), /data-image-path="%E5%9B%B3\/%E5%86%99%E7%9C%9F%201.png" data-image-alt=""/u);
++  assert.match(figures("![[a.png|説明]]"), /data-image-path="a.png" data-image-alt="説明"/u);
++  assert.match(figures("![外](file:///x/a.png)"), /data-image-path="file:\/\/\/x\/a.png"/u);
++  assert.doesNotMatch(figures("[外](file:///x/a.md) ![[ノート]] `![[a.png]]`"), /<a |<figure/u);
++});
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -496,7 +496,7 @@
+   }
+ });
+ 
+-test("貼り付けた原稿は再開でき、組版チェックの見本は自動で開かない", async t => {
++test("開いた原稿は再開でき、貼り付けでは入れ替わらず、組版チェックの見本は自動で開かない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -504,11 +504,6 @@
+   t.after(() => browser.close());
+   const page = await browser.newPage();
+   const origin = "http://127.0.0.1:" + server.address().port;
+-  await page.addInitScript(() => {
+-    Object.defineProperty(navigator, "clipboard", {
+-      value: { readText: () => window.testClipboard ? Promise.resolve(window.testClipboard) : Promise.reject(new Error("permission denied")) },
+-    });
+-  });
+   await page.goto(origin + "/index.html");
+   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
+   assert.equal(await page.locator("#welcome [data-sample]").count(), 3);
+@@ -531,14 +526,18 @@
+     assert.match(await picture.getAttribute("src"), new RegExp("/page-" + code + "\\.png$"));
+     assert.equal(await picture.getAttribute("alt"), alt);
+   }
+-  await page.locator("#welcome-paste").click();
+-  assert.equal(await page.locator("#paste-dialog").isVisible(), true);
+-  await page.locator("#paste-dialog [data-dismiss]").click();
+-  await page.evaluate(() => { window.testClipboard = "# 貼り付けの確認\n\nここに本文を入れます。"; });
+-  await page.locator("#welcome-paste").click();
+-  await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
++  assert.equal(await page.locator("#welcome-paste, #paste-button, #paste-dialog").count(), 0);
++  await page.locator("#file-input").setInputFiles({
++    name: "再開.md", mimeType: "text/markdown", buffer: Buffer.from("# 再開の確認\n\nここに本文を入れます。"),
++  });
++  await page.locator("#pages").getByRole("heading", { name: "再開の確認", exact: true }).waitFor();
++  await page.evaluate(() => {
++    const clipboardData = new DataTransfer();
++    clipboardData.setData("text/plain", "# 貼り付け");
++    document.body.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
++  });
+   await page.reload();
+-  await page.locator("#pages").getByRole("heading", { name: "貼り付けの確認", exact: true }).waitFor();
++  await page.locator("#pages").getByRole("heading", { name: "再開の確認", exact: true }).waitFor();
+   for (const [language, menuLabel, heading, noteParagraph] of [
+     ["ja", "日本語", "組版チェック用サンプル", "これは同じ注の二つ目の段落です。"],
+     ["de", "Deutsch", "Muster zur Satzprüfung", "Dies ist der zweite Absatz derselben Anmerkung."],
+@@ -548,7 +547,21 @@
+     await page.getByRole("menuitemradio", { name: menuLabel, exact: true }).click();
+     await page.locator("#document-name").click();
+     assert.equal(await page.locator("#srcpane #reopen").isVisible(), true);
+-    await page.locator(`#srcpane [data-check-sample="${language}"]`).click();
++    await page.keyboard.press("Escape");
++    const openSample = async () => {
++      await page.evaluate(() => document.getElementById("library-dialog").showModal());
++      await page.locator(`#library-dialog [data-check-sample="${language}"]`).click();
++    };
++    await openSample();
++    if (language === "ja") {
++      const replace = page.locator("#replace-dialog");
++      await replace.waitFor();
++      assert.ok((await replace.locator("#replace-names").textContent()).includes("再開.md"));
++      await replace.locator("[data-dismiss]").click();
++      assert.equal(await page.locator("#document-filename").textContent(), "再開.md");
++      await openSample();
++      await replace.locator("#replace-confirm").click();
++    }
+     await page.locator("#pages").getByRole("heading", { name: heading, exact: true }).waitFor();
+     assert.equal(await page.locator("#pages").getAttribute("lang"), language);
+     assert.equal(await page.locator("#srcpane").isVisible(), false);
+@@ -883,7 +896,13 @@
+     await page.locator("#language").click();
+     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
+     await open("# Title\n\nFirst page.");
+-    assert.equal(await page.locator("#toc-toggle").getAttribute("aria-label"), toc);
++    assert.equal(await page.locator("#toc-toggle").getAttribute("aria-label"), { 日本語: "目次", English: "Contents", Deutsch: "Inhalt" }[language]);
++    assert.equal(await guides.getAttribute("title"), { 日本語: "枠線", English: "Guides", Deutsch: "Hilfslinien" }[language]);
++    const settings = page.locator("#panel-toggle");
++    assert.equal(await settings.getAttribute("title"), { 日本語: "設定を隠す", English: "Hide settings", Deutsch: "Einstellungen ausblenden" }[language]);
++    await settings.click();
++    assert.equal(await settings.getAttribute("aria-label"), { 日本語: "設定を出す", English: "Show settings", Deutsch: "Einstellungen einblenden" }[language]);
++    await settings.click();
+     assert.equal(await page.locator("#toc").getAttribute("aria-label"), toc);
+     assert.equal(await page.locator("#page-count").textContent(), total);
+     assert.equal(await page.locator("#zoom-real").textContent(), single);
+@@ -2326,8 +2345,8 @@
+   await figure.getByText("画像を読み込めません：" + imageURL, { exact: true }).waitFor();
+   assert.equal(await figure.locator("img").count(), 0);
+   await page.locator("#document-name").click();
+-  const imageButton = page.getByRole("button", { name: "原稿の画像を読み込む", exact: true });
+-  assert.equal(await imageButton.locator("strong").isVisible(), true);
++  assert.equal(await page.locator("#image-button").isVisible(), false);
++  const imageButton = page.locator("#srcpane").getByRole("button", { name: "画像を選ぶ", exact: true });
+ 
+   const picking = page.waitForEvent("filechooser");
+   await imageButton.click();
+@@ -2339,9 +2358,7 @@
+   await image.waitFor();
+   assert.match(await image.getAttribute("src"), /^blob:/u);
+   assert.equal(await image.evaluate(node => node.naturalWidth), 80);
+-  await page.locator("#document-name").click();
+-  await imageButton.locator("span").waitFor();
+-  assert.equal(await imageButton.locator("strong").isHidden(), true);
++  assert.equal(await page.locator("#image-notice").isHidden(), true);
+   assert.deepEqual(requests, []);
+ });
+ 
+@@ -2403,6 +2420,103 @@
+   assert.equal(await notice.isHidden(), true);
+ });
+ 
++test("Obsidian の画像と TextPack を読み、違う名前の原稿を選んだら確かめる", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ reducedMotion: "reduce" });
++  await page.addInitScript(() => { window.showOpenFilePicker = undefined; });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50"/>');
++  const file = (name, text) => ({ name, mimeType: "text/markdown", buffer: Buffer.from(text) });
++  const filename = page.locator("#document-filename");
++  const heading = name => page.locator("#pages").getByRole("heading", { name, exact: true });
++  const notice = page.locator("#image-notice");
++
++  await page.locator("#file-input").setInputFiles(file("a.md", "# 一つ目\n\n![[写真 1.svg]]\n\n![外](file:///Users/x/b%20c.svg)"));
++  await notice.waitFor();
++  assert.equal(await notice.locator("#image-notice-text").textContent(), "画像が2枚足りません：写真 1.svg、b c.svg");
++  await page.locator("#pages figure").getByText("画像を読み込めません：写真 1.svg", { exact: true }).waitFor();
++  const addImage = async name => {
++    const picking = page.waitForEvent("filechooser");
++    await notice.locator("#image-notice-files").click();
++    await (await picking).setFiles({ name, mimeType: "image/svg+xml", buffer: svg });
++  };
++  await addImage("関係ない.svg");
++  await page.locator("#status").filter({ hasText: "名前の合う画像がありませんでした。" }).waitFor();
++  await addImage("写真 1.svg");
++  await page.locator("#image-notice-text").filter({ hasText: "画像が1枚足りません：b c.svg" }).waitFor();
++  await addImage("b c.svg");
++  await notice.waitFor({ state: "hidden" });
++  assert.equal(await page.locator("#pages figure img").count(), 2);
++
++  const reopen = async chosen => {
++    await page.locator("#document-name").click();
++    const picking = page.waitForEvent("filechooser");
++    await page.locator("#reopen").click();
++    await (await picking).setFiles(chosen);
++  };
++  const replace = page.locator("#replace-dialog");
++  await reopen(file("a.md", "# 直した\n\n![[写真 1.svg]]"));
++  await heading("直した").waitFor();
++  assert.equal(await replace.isVisible(), false);
++  assert.equal(await page.locator("#pages figure img").count(), 1);
++  await reopen(file("b.md", "# 二つ目"));
++  await replace.waitFor();
++  assert.equal(await replace.locator("#replace-names").textContent(), "いまの原稿は「a.md」です。選んだのは「b.md」です。");
++  await replace.locator("[data-dismiss]").click();
++  assert.equal(await filename.textContent(), "a.md");
++  await reopen(file("b.md", "# 二つ目"));
++  await replace.locator("#replace-confirm").click();
++  await heading("二つ目").waitFor();
++  assert.equal(await filename.textContent(), "b.md");
++
++  await page.locator("#file-input").setInputFiles({ name: "本.textpack", mimeType: "application/zip", buffer: storedZip([
++    ["本.textbundle/info.json", Buffer.from("{}")],
++    ["本.textbundle/text.md", Buffer.from("# 束の原稿\n\n![](assets/fig.svg)")],
++    ["本.textbundle/assets/fig.svg", svg],
++  ]) });
++  await heading("束の原稿").waitFor();
++  await page.locator("#pages figure img").waitFor();
++  assert.equal(await notice.isHidden(), true);
++  await page.locator("#file-input").setInputFiles({ name: "本.ulyz", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
++  await page.locator("#status").filter({ hasText: /TextBundle で書き出して/u }).waitFor();
++});
++
++/** An uncompressed ZIP archive. The reader doesn't check CRCs. */
++function storedZip(files) {
++  const local = [];
++  const central = [];
++  let offset = 0;
++  for (const [name, data] of files) {
++    const path = Buffer.from(name);
++    const head = Buffer.alloc(30);
++    head.writeUInt32LE(0x04034b50, 0);
++    head.writeUInt32LE(data.length, 18);
++    head.writeUInt32LE(data.length, 22);
++    head.writeUInt16LE(path.length, 26);
++    const entry = Buffer.alloc(46);
++    entry.writeUInt32LE(0x02014b50, 0);
++    entry.writeUInt32LE(data.length, 20);
++    entry.writeUInt32LE(data.length, 24);
++    entry.writeUInt16LE(path.length, 28);
++    entry.writeUInt32LE(offset, 42);
++    local.push(head, path, data);
++    central.push(entry, path);
++    offset += head.length + path.length + data.length;
++  }
++  const directory = Buffer.concat(central);
++  const end = Buffer.alloc(22);
++  end.writeUInt32LE(0x06054b50, 0);
++  end.writeUInt16LE(files.length, 8);
++  end.writeUInt16LE(files.length, 10);
++  end.writeUInt32LE(directory.length, 12);
++  end.writeUInt32LE(offset, 16);
++  return Buffer.concat([...local, directory, end]);
++}
++
+ test("公開画面から原稿を開き、調整・印刷・書き出し・終了まで操作できる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+@@ -2654,10 +2768,11 @@
+     window.showOpenFilePicker = async () => [handle];
+   });
+   await page.locator("#document-name").click();
+-  await page.locator('[data-open="manuscript"]').click();
++  await page.locator("#reopen").click();
++  await page.locator("#replace-confirm").click();
+   await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
+   await page.locator("#document-name").click();
+-  assert.match(await page.locator("#reload-hint").textContent(), /zurückkehrst/u);
++  assert.match(await page.locator("#reload-hint").textContent(), /automatisch/u);
+   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
+   await page.locator('#reading-mode [value="markdown"]').check();
+   await page.evaluate(async () => {
+@@ -2668,7 +2783,7 @@
+   assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+   await page.reload();
+   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+-  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("zurückkehrst"));
++  await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("automatisch"));
+ 
+   await page.emulateMedia({ reducedMotion: "reduce" });
+   await page.locator("#document-name").click();

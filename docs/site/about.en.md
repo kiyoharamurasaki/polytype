@@ -8,7 +8,7 @@ I made Polytype because I love Ulysses.
 
 ## How to use it
 
-1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file, or paste with ⌘V. The file type is detected automatically. Make edits in your usual editor, then reload here.
+1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file. For a manuscript with images, you can drop the entire folder. Polytype detects the file type automatically. Make edits in your usual editor, then reopen the manuscript here.
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
 3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Download the .ulss file to keep a copy of your settings. Open it in Polytype to bring them back, even if you don’t use Ulysses.
 
@@ -18,7 +18,7 @@ For printing Japanese or saving it as a PDF, we recommend Chrome for its support
 
 1. Choose a style under Settings › Styles in Ulysses and click Export Style.
 2. Save it as a Ulysses Style Package (.ulstyle) or a Style Sheet File (.ulss).
-3. Open the saved file in Polytype. You can also choose Edit in Ulysses, then copy and paste the entire stylesheet.
+3. Open the saved file in Polytype.
 
 ## Add a style to Ulysses
 

@@ -1,11 +1,11 @@
 import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
 import { manuscriptMetadata } from "./markdown/rules.js";
-import { defaults, fonts, groups, headingColors, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
-import { languages, quantities, translate } from "./strings.js";
+import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+import { interfaceLanguage, quantities, translate } from "./strings.js";
 import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
 import { generateULSS } from "./ulss/generate.js";
 import { parseULSS } from "./ulss/parse.js";
-import { readStylePackage } from "./ulss/package.js";
+import { readStylePackage, readTextPack } from "./ulss/package.js";
 import { createWorkbench } from "./preview/workbench.js";
 import { coverInformation } from "./preview/cover.js";
 import { printPages, printSelection } from "./print/index.js";
@@ -41,7 +41,7 @@ const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", 
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
-  language: Object.hasOwn(languages, previous.language) ? previous.language : "ja",
+  language: interfaceLanguage(previous.language),
   theme: previous.theme === "light" ? "light" : "dark",
   settings: restoreSettings(previous.settings),
   kindlePrevious: previous.settings?.paper === "Kindle" && previous.kindlePrevious
@@ -152,6 +152,22 @@ function withCover(label, frontCount) {
   return frontCount ? label + " + " + t(frontCount === 2 ? "coverWithBlank" : "cover") : label;
 }
 
+/** An untouched built-in template follows the language. A changed one, or one people chose for another language, stays. */
+function followLanguage() {
+  const id = state.styleId || (!state.styleName ? state.template : "");
+  const local = localPreset(id, state.language);
+  if (id === local || !Object.hasOwn(presets, id) || !library.get(local)) return;
+  const { font, weight, ...rest } = presets[id].settings;
+  if (state.settings.font !== languageFonts[state.language] || library.get(id)?.settings.font !== font) return;
+  if (Object.entries(rest).some(([key, value]) => state.settings[key] !== value)) return;
+  const style = library.get(local);
+  adoptSettings({ ...style.settings });
+  state.template = local;
+  state.styleId = local;
+  state.styleName = style.name;
+  state.styleBaseline = { ...style.settings };
+}
+
 function translateUI() {
   showHeader(state.language, state.theme);
   showPublicLinks();
@@ -183,6 +199,9 @@ function visibleScreen() {
   $("side").hidden = !mobile.matches && !state.side;
   $("view-source").hidden = !mobile.matches;
   $("panel-toggle").setAttribute("aria-expanded", String(state.side));
+  $("panel-toggle").dataset.label = state.side ? "hideSettings" : "showSettings";
+  $("panel-toggle").title = t($("panel-toggle").dataset.label);
+  $("panel-toggle").setAttribute("aria-label", $("panel-toggle").title);
   workbench.guides(state.guides);
   $("guides-toggle").setAttribute("aria-pressed", String(state.guides));
 }
@@ -192,8 +211,7 @@ function describeDocument() {
   if (!source) return;
   $("document-filename").textContent = source.name;
   const text = manuscriptBook?.source ?? source.source;
-  $("document-info").textContent = new Date(source.opened).toLocaleString(state.language) +
-    " · " + q().characters([...text].length);
+  const facts = [q().characters([...text].length)];
   const credit = $("book-source");
   credit.hidden = !manuscriptBook;
   if (manuscriptBook) {
@@ -202,9 +220,7 @@ function describeDocument() {
   }
   $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
   $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
-  $("reading-mode").disabled = Boolean(manuscriptBook);
-  $("reopen").hidden = Boolean(manuscriptBook);
-  $("reload-hint").hidden = Boolean(manuscriptBook);
+  $("reading-mode").hidden = Boolean(manuscriptBook);
   $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
   $("normalize-info").hidden = !source.breaks;
   $("normalize-message").textContent = q().breaks(source.breaks || 0);
@@ -215,8 +231,10 @@ function describeDocument() {
       tableWord: parsed.blocks.filter(b => b.type === "table").length,
       mathWord: parsed.blocks.reduce((n, b) => n + (b.html.match(/class="katex"/gu)?.length ?? 0), 0),
     };
-    $("document-counts").textContent = Object.entries(counts).map(([key, count]) => t(key) + " " + count).join(" · ");
+    showRelevantSettings();
+    for (const [key, count] of Object.entries(counts)) if (count) facts.push(t(key) + " " + count);
   }
+  $("document-info").textContent = facts.join(" · ");
 }
 
 function updatePreview(reset = false) {
@@ -282,7 +300,12 @@ function showImageAttention(missing) {
 }
 
 function drawImageNotice() {
-  $("image-notice-text").textContent = t(window.showDirectoryPicker ? "missingImages" : "missingImagesFiles").replace("{n}", $("image-notice-text").dataset.count);
+  const names = [...new Set([...document.querySelectorAll("#pages figure[data-missing-local-image]")].map(figure => {
+    const name = figure.dataset.imagePath.split(/[?#]/u)[0].split("/").at(-1);
+    try { return decodeURIComponent(name); } catch { return name; }
+  }))];
+  const values = { n: $("image-notice-text").dataset.count, names: names.slice(0, 3).join(t("listComma")) + (names.length > 3 ? " …" : "") };
+  $("image-notice-text").textContent = t("missingImages").replace(/\{(n|names)\}/gu, (_, key) => values[key]);
 }
 
 function styleSnapshot() {
@@ -349,6 +372,7 @@ function saveSetting(key, value, restoreOnly = false) {
   adoptSettings(settings);
   recordStyleChange(before);
   if (restoreOnly || ["paper", "unit", "ts", "font"].includes(key)) drawControls();
+  else showRelevantSettings(true);
   drawTemplateName();
   remember();
   updatePreview();
@@ -405,6 +429,7 @@ function panelIcon(field, value) {
 function adjustmentRow(field, value = state.settings[field.key], onChange = value => saveSetting(field.key, value)) {
   const row = document.createElement("div");
   row.className = "row";
+  row.dataset.setting = field.key;
   const label = document.createElement("label");
   const id = "setting-" + field.key;
   label.htmlFor = id;
@@ -602,6 +627,36 @@ function drawControls() {
     return group;
   }
   controls.replaceChildren(...groups.map(fieldset));
+  showRelevantSettings();
+}
+
+/** Only offer settings for things the manuscript has, and children only while their parent is on. */
+function showRelevantSettings(animate = false) {
+  const { settings } = state;
+  const show = (element, visible) => {
+    if (animate && visible && element.hidden) {
+      element.classList.add("appearing");
+      element.addEventListener("animationend", () => element.classList.remove("appearing"), { once: true });
+    }
+    element.hidden = !visible;
+  };
+  const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
+  showRow("hda", settings.hd !== "none");
+  for (const key of ["dw", "dp"]) showRow(key, Number(settings.dl) > 0);
+  if (state.manuscript && !parsed) return;
+  const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
+  const has = pattern => !parsed || pattern.test(html);
+  show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
+  show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
+  show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
+  show($("settings-group-maths").parentElement, has(/class="katex/u));
+  show($("settings-group-notes").parentElement, !parsed || parsed.notes.size > 0);
+  const levels = headingLevels.filter(level => has(new RegExp(`<h${level}[ >]`, "u")));
+  for (const [, fields, extra = []] of groups) {
+    for (const field of [...fields, ...extra]) if (field.heading) showRow(field.key, levels.includes(field.heading));
+  }
+  show($("heading-details"), levels.some(level => level > 2));
+  show($("settings-group-headings").parentElement, levels.length > 0);
 }
 
 function selectedTemplate() {
@@ -699,7 +754,10 @@ function drawTemplates() {
     button.addEventListener("click", () => library.use(style));
     return button;
   };
-  $("presets").replaceChildren(...library.templates().map(style => {
+  const selectedId = selectedTemplate()?.id;
+  const shown = library.templates().filter(style => !Object.hasOwn(presets, style.id) || style.id === selectedId ||
+    style.id === localPreset(style.id, state.language));
+  $("presets").replaceChildren(...shown.map(style => {
     const item = document.createElement("div");
     item.className = "personal-preset";
     item.dataset.styleId = style.id;
@@ -827,7 +885,26 @@ async function checkSample(language, fixedLanguage = false) {
   return { ...manuscriptFrom(await sampleText(name), name, { mode: "ulysses", lang: language, sample: "check" }), fixedLanguage };
 }
 
-async function acceptText(text, name, { purpose = "any", handle, reload = false, version } = {}) {
+/** Samples can be left without asking; the user's own manuscript can't. */
+function confirmReplace(name) {
+  const old = state.manuscript;
+  if (!active || !old || manuscriptBook || old.sample || old.name === name) return true;
+  const values = { old: old.name, new: name };
+  $("replace-names").textContent = t("replaceNames").replace(/\{(old|new)\}/gu, (_, key) => values[key]);
+  openDialog("replace-dialog");
+  return new Promise(resolve => {
+    const dialog = $("replace-dialog");
+    const confirm = () => dialog.close("replace");
+    dialog.returnValue = "";
+    $("replace-confirm").addEventListener("click", confirm);
+    dialog.addEventListener("close", () => {
+      $("replace-confirm").removeEventListener("click", confirm);
+      resolve(dialog.returnValue === "replace");
+    }, { once: true });
+  });
+}
+
+async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [] } = {}) {
   if (version !== loadRevision) return;
   if (!text.trim()) { message("noText", true); return; }
   const looksLikeStyle = !/^\s*[#>`~]/u.test(text) &&
@@ -856,9 +933,14 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
     else { remember(); updatePreview(); }
     return;
   }
+  if (reload && !await confirmReplace(name)) return;
+  if (version !== loadRevision) return;
   const prior = reload && state.manuscript?.name === name ? state.manuscript : null;
-  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name || t("pasteDocument"));
+  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name);
+  const found = files.length ? await readFolderImages(files, documentValue) : [];
+  if (version !== loadRevision) return;
   setManuscript(documentValue, handle, !!prior);
+  addImages(found);
 }
 
 function beginOpen() {
@@ -879,7 +961,17 @@ function finishOpen(version) {
 }
 
 async function acceptFile(file, purpose, handle, reload = false) {
+  if (/\.ulyz$/iu.test(file.name)) { message("ulyzError", true); return; }
   const version = beginOpen();
+  if (/\.textpack$/iu.test(file.name)) {
+    try {
+      const { text, files } = await readTextPack(file);
+      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files });
+    } catch {
+      if (version === loadRevision) message("documentError", true);
+    } finally { finishOpen(version); }
+    return;
+  }
   const isPackage = /\.ulstyle$/iu.test(file.name);
   try {
     const text = isPackage ? await readStylePackage(file) : await file.text();
@@ -892,20 +984,12 @@ async function acceptFile(file, purpose, handle, reload = false) {
 
 async function pick(purpose, reopen = false) {
   if (openPromise) return;
-  if (reopen && manuscriptHandle) {
-    try {
-      await acceptFile(await manuscriptHandle.getFile(), "manuscript", manuscriptHandle, true);
-      return;
-    } catch {
-      manuscriptHandle = undefined;
-    }
-  }
   const styleExtensions = [".ulss", ".ulstyle"];
-  const textExtensions = [".md", ".markdown", ".txt"];
+  const textExtensions = [".md", ".markdown", ".txt", ".textpack"];
   const extension = purpose === "style" ? styleExtensions : purpose === "manuscript" ? textExtensions : [...textExtensions, ...styleExtensions];
   if (window.showOpenFilePicker) {
     try {
-      openPromise = window.showOpenFilePicker({ types: [{ accept: { "text/plain": extension } }] });
+      openPromise = window.showOpenFilePicker({ ...(reopen && manuscriptHandle && { startIn: manuscriptHandle }), types: [{ accept: { "text/plain": extension } }] });
       const [handle] = await openPromise;
       await acceptFile(await handle.getFile(), purpose, handle, reopen);
       return;
@@ -934,6 +1018,14 @@ function addImages(files) {
   images = updated;
   updatePreview();
   void persistImages(id, updated);
+}
+
+/** Add chosen image files, or say that none of their names are in the manuscript. */
+function addImageFiles(files) {
+  if (!active || !files.length) return;
+  const found = imagesFor(files.map(file => ({ path: file.name, file })), state.manuscript.original ?? state.manuscript.source);
+  if (found.length) addImages(found.map(({ path, file }) => [path, file]));
+  else message("noImages", true);
 }
 
 function readFolderImages(files, draft, manuscriptPath) {
@@ -967,7 +1059,9 @@ async function acceptFolder(entries) {
     const text = await file.text();
     if (!current()) return;
     if (!text.trim()) { message("noText", true); return; }
-    const draft = manuscriptFrom(text, file.name);
+    // A TextBundle always calls its manuscript text.md, so its own name says more.
+    const bundle = /([^/]+)\.textbundle\/[^/]+$/iu.exec(manuscript.path);
+    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name);
     const initialImages = new Map(await readFolderImages(files, draft, manuscript.path));
     if (!current()) return;
     setManuscript(draft, undefined, false, undefined, initialImages);
@@ -1078,6 +1172,7 @@ document.querySelectorAll("[data-open]").forEach(button => {
 $("file-input").addEventListener("change", event => {
   const [file] = event.target.files;
   if (file) void acceptFile(file, filePurpose, undefined, reopenInProgress);
+  reopenInProgress = false;
   event.target.value = "";
 });
 $("reopen").addEventListener("click", () => {
@@ -1088,6 +1183,11 @@ window.addEventListener("focus", refreshLocalFile);
 document.addEventListener("visibilitychange", refreshLocalFile);
 $("image-button").addEventListener("click", chooseImages);
 $("image-notice-choose").addEventListener("click", chooseImages);
+for (const id of ["image-files-button", "image-notice-files"]) $(id).addEventListener("click", () => {
+  $("srcpane").hidePopover();
+  $("image-input").click();
+});
+if (!window.showDirectoryPicker) $("image-button").hidden = $("image-notice-choose").hidden = true;
 $("image-notice-close").addEventListener("click", () => {
   if (!state.manuscript) return;
   state.manuscript.imageNoticeDismissed = true;
@@ -1095,7 +1195,7 @@ $("image-notice-close").addEventListener("click", () => {
   remember();
 });
 $("image-input").addEventListener("change", event => {
-  addImages([...event.target.files].map(file => [file.name, file]));
+  addImageFiles([...event.target.files]);
   event.target.value = "";
 });
 $("controls").addEventListener("submit", event => event.preventDefault());
@@ -1118,18 +1218,10 @@ document.addEventListener("drop", async event => {
     await acceptFolder(entries);
     return;
   }
-  const documentFile = files.find(file => /\.(?:md|markdown|txt|ulss|ulstyle)$/iu.test(file.name));
+  const documentFile = files.find(file => /\.(?:md|markdown|txt|textpack|ulyz|ulss|ulstyle)$/iu.test(file.name));
   if (documentFile) await acceptFile(documentFile, "any");
   const photos = files.filter(file => file.type.startsWith("image/"));
-  if (photos.length) addImages(photos.map(file => [file.name, file]));
-});
-document.addEventListener("paste", event => {
-  if (event.target.closest?.("input, textarea, [contenteditable]")) return;
-  const text = event.clipboardData?.getData("text/plain");
-  if (!text?.trim()) return;
-  event.preventDefault();
-  const version = ++loadRevision;
-  void acceptText(text, "", { version }).catch(() => message("documentError", true));
+  if (photos.length) addImageFiles(photos);
 });
 document.querySelectorAll("[data-sample]").forEach(button => {
   button.addEventListener("click", async () => {
@@ -1149,6 +1241,8 @@ document.querySelectorAll("[data-sample]").forEach(button => {
 
 document.querySelectorAll("[data-check-sample]").forEach(button => {
   button.addEventListener("click", async () => {
+    if ($("library-dialog").open) $("library-dialog").close();
+    if (!await confirmReplace(button.textContent + " · " + t("checkManuscript"))) return;
     const version = beginOpen();
     try {
       const source = await checkSample(button.dataset.checkSample, true);
@@ -1158,27 +1252,6 @@ document.querySelectorAll("[data-check-sample]").forEach(button => {
   });
 });
 
-$("welcome-paste").addEventListener("click", async () => {
-  const version = ++loadRevision;
-  let text;
-  try { text = await navigator.clipboard?.readText(); } catch { /* Use the manual paste field. */ }
-  if (version !== loadRevision) return;
-  if (!text?.trim()) {
-    openDialog("paste-dialog");
-    return;
-  }
-  await acceptText(text, "", { version }).catch(() => message("documentError", true));
-});
-
-$("paste-button").addEventListener("click", () => openDialog("paste-dialog"));
-$("paste-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const text = $("paste-source").value;
-  $("paste-source").value = "";
-  $("paste-dialog").close();
-  const version = ++loadRevision;
-  void acceptText(text, "", { version }).catch(() => message("documentError", true));
-});
 function sourcePageLabel(sheet) {
   if (sheet.dataset.front === "cover") return t("cover");
   if (sheet.dataset.front === "blank") return t("coverBack");
@@ -1234,6 +1307,7 @@ async function changeLanguage(language) {
   const before = styleSnapshot();
   state.language = language;
   state.settings = { ...state.settings, font: languageFonts[state.language], weight: "400" };
+  followLanguage();
   recordStyleChange(before);
   translateUI();
   remember();
@@ -1416,6 +1490,8 @@ $("finish-form").addEventListener("submit", async event => {
     state.styleName = "";
     state.styleBaseline = null;
     state.importedStyle = null;
+    state.settings.font = languageFonts[state.language];
+    followLanguage();
     drawControls();
     drawTemplateName();
   }
@@ -1456,6 +1532,7 @@ document.querySelectorAll("[data-save-style]").forEach(button => {
 });
 document.querySelectorAll("[data-dismiss]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
 
+followLanguage();
 translateUI();
 visibleScreen();
 if (state.manuscript) {

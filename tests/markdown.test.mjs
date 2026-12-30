@@ -323,3 +323,11 @@ test("公開用のPluralityは全章と省略箇所の説明を収録する", as
   const directory = new URL("../library/plurality-public/figures/", import.meta.url);
   assert.deepEqual((await readdir(directory)).sort(), [...assets].sort());
 });
+
+test("Obsidian の埋め込みと手元の場所の画像を図にし、リンクには手元の場所を残さない", () => {
+  const figures = source => parseMarkdown(source, { mode: "markdown" }).blocks.map(block => block.html).join("");
+  assert.match(figures("![[図/写真 1.png|300]]"), /data-image-path="%E5%9B%B3\/%E5%86%99%E7%9C%9F%201.png" data-image-alt=""/u);
+  assert.match(figures("![[a.png|説明]]"), /data-image-path="a.png" data-image-alt="説明"/u);
+  assert.match(figures("![外](file:///x/a.png)"), /data-image-path="file:\/\/\/x\/a.png"/u);
+  assert.doesNotMatch(figures("[外](file:///x/a.md) ![[ノート]] `![[a.png]]`"), /<a |<figure/u);
+});

@@ -1,5 +1,5 @@
 import { migrateStoredSettings, presets, restoreSettings } from "./settings.js";
-import { languages } from "./strings.js";
+import { interfaceLanguage, languages } from "./strings.js";
 
 const storageKey = "polytype.styles.v1";
 function loadStyles() {
@@ -29,8 +29,8 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   const results = $("style-results");
   const empty = $("style-empty");
   let { styles, hidden } = loadStyles();
-  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings }]) => styles.find(style => style.id === id) ?? ({
-    id, name: t(name), author: "Kiyohara Murasaki", language: "ja", paper: settings.paper, settings,
+  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
+    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings,
     ...(id === "binder" && { file: "./styles/wabun-binder.ulss" }),
   }));
   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
@@ -95,9 +95,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       const label = (style.name + " " + (style.author ?? "")).normalize("NFKC").toLowerCase();
       return text.every(word => label.includes(word));
     });
-    const recruiting = !personal && !entries.length && (locale === "en" || locale === "de");
+    const recruiting = !personal && !entries.length && locale === "en";
     empty.hidden = matches.length > 0;
-    empty.querySelector("span").textContent = t(recruiting ? (locale === "en" ? "needsEnglishStyles" : "needsGermanStyles") : "noStyles");
+    empty.querySelector("span").textContent = t(recruiting ? "needsEnglishStyles" : "noStyles");
     const contribute = $("style-contribute");
     contribute.hidden = !recruiting || !contribute.hasAttribute("href");
     results.replaceChildren(...matches.map(style => {
@@ -128,7 +128,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     $("saved-style-title").textContent = t(editing ? "renameStyle" : "saveStyle");
     $("saved-style-name").value = item?.name ?? "";
     $("saved-style-author").value = item?.author ?? current().imported?.author ?? "";
-    $("saved-style-language").value = item?.language ?? current().language;
+    $("saved-style-language").value = interfaceLanguage(item?.language ?? current().language);
     $("saved-style-details").open = false;
     editor.showModal();
     $("saved-style-name").select();

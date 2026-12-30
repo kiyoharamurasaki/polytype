@@ -75,9 +75,11 @@ function configureOutput(md) {
   });
 }
 
+const embeddedImage = /^!\[\[([^\]|#\n]+\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic))(?:\|([^\]\n]*))?\]\]/iu;
+
 function createParser(ulysses) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
-  md.validateLink = validateLink;
+  let imageLink = false;
   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
   md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });
   md.use(emoji, { enabled: emojiNames, shortcuts: {} });
@@ -102,13 +104,34 @@ function createParser(ulysses) {
   md.use(manuscriptRules, { ulysses });
   md.use(noteDefinitions, ulysses);
   if (ulysses) md.use(ulyssesRules);
+  md.validateLink = url => validateLink(url) || (imageLink && /^file:\/\//iu.test(url));
   wrapRule(md.inline.ruler, "image", parse => (state, silent) => {
     const first = state.tokens.length;
-    const matched = parse(state, silent);
+    // Only images may point to a local file: a printed link must not carry a private path.
+    imageLink = true;
+    let matched;
+    try { matched = parse(state, silent); } finally { imageLink = false; }
     if (matched && !silent && state.tokens[first]?.type === "image") {
       state.tokens[first].meta = { ...state.tokens[first].meta, end: state.pos };
     }
     return matched;
+  });
+  // Obsidian writes ![[picture.png]] or ![[picture.png|300]].
+  md.inline.ruler.before("image", "embedded_images", (state, silent) => {
+    if (!state.src.startsWith("![[", state.pos)) return false;
+    const match = embeddedImage.exec(state.src.slice(state.pos, state.posMax));
+    if (!match) return false;
+    if (!silent) {
+      const token = state.push("image", "img", 0);
+      const alt = match[2] && !/^\d+(?:x\d+)?$/u.test(match[2].trim()) ? match[2].trim() : "";
+      token.attrs = [["src", state.md.normalizeLink(match[1].trim())], ["alt", ""]];
+      token.content = alt;
+      token.children = [];
+      if (alt) state.md.inline.parse(alt, state.md, state.env, token.children);
+      token.meta = { end: state.pos + match[0].length };
+    }
+    state.pos += match[0].length;
+    return true;
   });
   md.core.ruler.after("inline", "unlinked_images", state => {
     for (const { children } of state.tokens) {

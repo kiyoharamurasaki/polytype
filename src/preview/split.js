@@ -61,7 +61,8 @@ function lineEnds(paragraph, points) {
     }
     range.setStart(point.node, point.offset - (point.text?.length ?? 1));
     range.setEnd(point.node, point.offset);
-    const box = range.getClientRects()[0];
+    // After an automatic hyphen, Chrome reports the hyphen on the line above first, then the letter.
+    const box = [...range.getClientRects()].at(-1);
     if (!box?.width) continue;
     if (previous && (box.top - previous.top > minStep || (box.top > previous.top && box.left < previous.left))) {
       ends.add(boundary);

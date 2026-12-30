@@ -1,0 +1,37 @@
+diff -ruN da/tests/preview.browser.cjs db/tests/preview.browser.cjs
+--- da/tests/preview.browser.cjs	2026-12-30 06:46:55
++++ db/tests/preview.browser.cjs	2026-12-30 07:21:45
+@@ -100,6 +100,7 @@
+   await page.locator("#pages h1").waitFor();
+   assert.equal(await page.locator("#paper-plain").count(), 0);
+   const buttonWidth = node => node.getBoundingClientRect().width;
++  const halfWidth = await page.locator("#setting-ts button").first().evaluate(buttonWidth);
+   const thirdWidth = await page.locator("#setting-pna button").first().evaluate(buttonWidth);
+ 
+   for (const [key, label, icon, pressed] of [
+@@ -110,7 +111,7 @@
+     assert.equal(await group.getByRole("button").count(), 1);
+     const button = group.getByRole("button", { name: label, exact: true });
+     assert.equal(await button.getAttribute("title"), label);
+-    assert.ok(Math.abs(await button.evaluate(buttonWidth) - thirdWidth) < 1, label);
++    assert.ok(Math.abs(await button.evaluate(buttonWidth) - (key === "hd" ? thirdWidth : halfWidth)) < 1, label);
+     const svg = button.locator("svg");
+     const reference = "#paper-" + icon;
+     const state = () => button.evaluate(node => [node.getAttribute("aria-pressed"), getComputedStyle(node).boxShadow !== "none"]);
+@@ -126,7 +127,7 @@
+ 
+   await page.locator("#language").click();
+   await page.getByRole("menuitemradio", { name: "Deutsch", exact: true }).click();
+-  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Kopfzeile", exact: true }).count(), 1);
++  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Kapitelname", exact: true }).count(), 1);
+   await page.setViewportSize({ width: 390, height: 844 });
+   const fits = element => element.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
+   await page.locator("#export-button").click();
+@@ -2294,6 +2295,7 @@
+   await image.waitFor();
+   assert.match(await image.getAttribute("src"), /^blob:/u);
+   assert.equal(await image.evaluate(node => node.naturalWidth), 80);
++  await page.locator("#document-name").click();
+   await imageButton.locator("span").waitFor();
+   assert.equal(await imageButton.locator("strong").isHidden(), true);
+   assert.deepEqual(requests, []);

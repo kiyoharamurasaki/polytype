@@ -18,7 +18,7 @@ function findImage(path, images, language) {
     let relative = path;
     if (externalImagePath.test(path)) {
       const url = new URL(path, "https://local.invalid");
-      if (!["https:", "http:"].includes(url.protocol)) return null;
+      if (!["https:", "http:", "file:"].includes(url.protocol)) return null;
       relative = url.pathname.replace(/^\//u, "");
     }
     const file = matchImage(decodeURIComponent(relative), images);
@@ -53,7 +53,9 @@ async function loadFigure(figure, images, urls, bundledImages, language) {
     }
   }
   const message = doc.createElement("p");
-  message.textContent = "画像を読み込めません：" + imagePath;
+  let name = imagePath;
+  try { name = decodeURIComponent(imagePath); } catch { /* Keep the path as written. */ }
+  message.textContent = "画像を読み込めません：" + name;
   figure.prepend(message);
   figure.dataset.missingLocalImage = "";
 }

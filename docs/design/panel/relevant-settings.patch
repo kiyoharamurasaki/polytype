@@ -1,0 +1,173 @@
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,6 +1,6 @@
+ import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+ import { manuscriptMetadata } from "./markdown/rules.js";
+-import { defaults, fonts, groups, headingColors, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
++import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+ import { languages, quantities, translate } from "./strings.js";
+ import { clearImages, deleteImages, loadSession, readImages, readManuscriptHandle, saveSession, writeImages, writeManuscriptHandle } from "./storage.js";
+ import { generateULSS } from "./ulss/generate.js";
+@@ -215,6 +215,7 @@
+       tableWord: parsed.blocks.filter(b => b.type === "table").length,
+       mathWord: parsed.blocks.reduce((n, b) => n + (b.html.match(/class="katex"/gu)?.length ?? 0), 0),
+     };
++    showRelevantSettings();
+     $("document-counts").textContent = Object.entries(counts).map(([key, count]) => t(key) + " " + count).join(" · ");
+   }
+ }
+@@ -349,6 +350,7 @@
+   adoptSettings(settings);
+   recordStyleChange(before);
+   if (restoreOnly || ["paper", "unit", "ts", "font"].includes(key)) drawControls();
++  else showRelevantSettings(true);
+   drawTemplateName();
+   remember();
+   updatePreview();
+@@ -405,6 +407,7 @@
+ function adjustmentRow(field, value = state.settings[field.key], onChange = value => saveSetting(field.key, value)) {
+   const row = document.createElement("div");
+   row.className = "row";
++  row.dataset.setting = field.key;
+   const label = document.createElement("label");
+   const id = "setting-" + field.key;
+   label.htmlFor = id;
+@@ -602,6 +605,36 @@
+     return group;
+   }
+   controls.replaceChildren(...groups.map(fieldset));
++  showRelevantSettings();
++}
++
++/** Only offer settings for things the manuscript has, and children only while their parent is on. */
++function showRelevantSettings(animate = false) {
++  const { settings } = state;
++  const show = (element, visible) => {
++    if (animate && visible && element.hidden) {
++      element.classList.add("appearing");
++      element.addEventListener("animationend", () => element.classList.remove("appearing"), { once: true });
++    }
++    element.hidden = !visible;
++  };
++  const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
++  showRow("hda", settings.hd !== "none");
++  for (const key of ["dw", "dp"]) showRow(key, Number(settings.dl) > 0);
++  if (state.manuscript && !parsed) return;
++  const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
++  const has = pattern => !parsed || pattern.test(html);
++  show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
++  show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
++  show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
++  show($("settings-group-maths").parentElement, has(/class="katex/u));
++  show($("settings-group-notes").parentElement, !parsed || parsed.notes.size > 0);
++  const levels = headingLevels.filter(level => has(new RegExp(`<h${level}[ >]`, "u")));
++  for (const [, fields, extra = []] of groups) {
++    for (const field of [...fields, ...extra]) if (field.heading) showRow(field.key, levels.includes(field.heading));
++  }
++  show($("heading-details"), levels.some(level => level > 2));
++  show($("settings-group-headings").parentElement, levels.length > 0);
+ }
+ 
+ function selectedTemplate() {
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -83,7 +83,7 @@
+     choice("dp", "ruleAlign", "left", { left: "left", right: "right" }),
+   ]],
+   ["header", [
+-    choice("hd", "chapterName", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
++    choice("hd", "showHeader", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
+     choice("hda", "alignment", "center", alignments),
+   ]],
+   ["pageNumber", [
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -169,7 +169,7 @@
+   aroundMaths: ["前後の空き", "Space around", "Abstand"],
+   header: ["ヘッダー", "Header", "Kopfzeile"],
+   pageNumber: ["ページ番号", "Page number", "Seitenzahl"],
+-  chapterName: ["章名", "Chapter name", "Kapitelname"],
++  showHeader: ["表示", "Show", "Anzeigen"],
+   fromBottom: ["下端から", "From bottom", "Ab Unterkante"],
+   bookbinding: ["製本", "Binding", "Bindung"],
+   binding: ["パンチ穴の目印", "Punch hole guides", "Lochmarken"],
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -105,7 +105,7 @@
+ 
+   for (const [key, label, icon, pressed] of [
+     ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
+-    ["toc", "目次", "contents", false], ["hd", "章名", "chapter", true],
++    ["toc", "目次", "contents", false], ["hd", "表示", "chapter", true],
+   ]) {
+     const group = page.locator(`#setting-${key}`);
+     assert.equal(await group.getByRole("button").count(), 1);
+@@ -127,7 +127,7 @@
+ 
+   await page.locator("#language").click();
+   await page.getByRole("menuitemradio", { name: "Deutsch", exact: true }).click();
+-  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Kapitelname", exact: true }).count(), 1);
++  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Anzeigen", exact: true }).count(), 1);
+   await page.setViewportSize({ width: 390, height: 844 });
+   const fits = element => element.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
+   await page.locator("#export-button").click();
+@@ -695,6 +695,50 @@
+   assert.equal(await heads.count(), 0);
+ });
+ 
++test("設定パネルは原稿にあるものだけを出し、親を入れると子が出る", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const open = async (name, text) => {
++    await page.locator("#file-input").setInputFiles({ name, mimeType: "text/markdown", buffer: Buffer.from(text) });
++    await page.locator("#pages h1").filter({ hasText: name.replace(".md", "") }).waitFor();
++    await page.waitForFunction(() => !document.getElementById("print-button").disabled);
++  };
++  const shown = () => page.locator("#controls > fieldset:not([hidden]) > div")
++    .evaluateAll(rows => rows.map(node => node.id.replace("settings-group-", "")));
++  const always = ["paperGroup", "bookbinding", "margins", "body", "headings"];
++  await open("少ない.md", "# 少ない\n\n本文だけです。");
++  assert.deepEqual(await shown(), [...always, "header", "pageNumber"]);
++  assert.equal(await page.locator("#setting-h1").isVisible(), true);
++  assert.equal(await page.locator("#setting-h2").isVisible(), false);
++  assert.equal(await page.locator("#heading-details").isVisible(), false);
++
++  const alignment = page.locator("#setting-hda");
++  assert.equal(await alignment.isVisible(), true);
++  await chooseSetting(page, "hd", "none");
++  assert.equal(await alignment.isVisible(), false);
++  await page.locator("#setting-paper").selectOption("A5");
++  assert.equal(await alignment.isVisible(), false);
++  await chooseSetting(page, "hd", "chapter");
++  assert.equal(await alignment.isVisible(), true);
++
++  await open("多い.md", "# 多い\n\n### 小見出し\n\n**強調**と[リンク](https://example.com)と$x^2$、註[^a]。\n\n> 引用\n\n[^a]: 註の文。");
++  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "linksCode", "maths", "notes", "header", "pageNumber"]);
++  await page.locator("#heading-details summary").click();
++  assert.equal(await page.locator("#setting-h3").isVisible(), true);
++  assert.equal(await page.locator("#setting-h4").isVisible(), false);
++  await page.locator("#notes-details summary").click();
++  assert.equal(await page.locator("#setting-dw").isVisible(), true);
++  await page.locator("#setting-dl").fill("0");
++  await page.locator("#setting-dl").blur();
++  assert.equal(await page.locator("#setting-dw").isVisible(), false);
++  assert.equal(await page.locator("#setting-dp").isVisible(), false);
++});
++
+ test("横に長い独立した数式は式番号と一緒に版面に収まる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+@@ -1670,7 +1714,7 @@
+   });
+   await page.reload();
+   await page.locator("#file-input").setInputFiles({
+-    name: "確認.md", mimeType: "text/markdown", buffer: Buffer.from("# 組版\n\n## 節の見出し\n\n##### 五段目\n\n###### 六段目\n\n> 引用の [参照先](https://example.com) と本文。"),
++    name: "確認.md", mimeType: "text/markdown", buffer: Buffer.from("# 組版\n\n## 節の見出し\n\n### 三段目\n\n#### 四段目\n\n##### 五段目\n\n###### 六段目\n\n> 引用の [参照先](https://example.com) と**本文**[^a]。\n\n[^a]: 註の文。"),
+   });
+   await page.locator("#pages h1").waitFor();
+   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();

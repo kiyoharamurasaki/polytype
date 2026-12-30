@@ -2,7 +2,7 @@ import MarkdownIt from "../vendor/markdown-it/markdown-it.mjs";
 import { deflist } from "../vendor/markdown-it/plugins.mjs";
 import { loadSession, saveSession } from "./storage.js";
 import { languageFonts } from "./settings.js";
-import { languages, translate } from "./strings.js";
+import { interfaceLanguage, translate } from "./strings.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
 import { contactKey, publicURL, showPublicLinks, supportContact } from "./public-links.js";
 
@@ -17,7 +17,7 @@ contactForm?.addEventListener("formdata", ({ formData }) => {
   if (!formData.get("email")) formData.delete("email");
 });
 const session = loadSession();
-let language = Object.hasOwn(languages, session.language) ? session.language : "ja";
+let language = interfaceLanguage(session.language);
 let theme = session.theme === "light" ? "light" : "dark";
 let revision = 0;
 

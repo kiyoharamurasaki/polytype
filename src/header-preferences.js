@@ -1,4 +1,4 @@
-import { translate } from "./strings.js";
+import { interfaceLanguages, translate } from "./strings.js";
 
 const names = { ja: "日本語", en: "English", de: "Deutsch" };
 
@@ -18,12 +18,12 @@ export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
   const menu = host.querySelector(".menu");
   const themeButton = host.querySelector("#theme-button");
   const name = host.querySelector("#language-name");
-  const buttons = Object.entries(names).map(([lang, label]) => {
+  const buttons = interfaceLanguages.map(lang => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn menu-item";
     button.lang = lang;
-    button.textContent = label;
+    button.textContent = names[lang];
     button.setAttribute("role", "menuitemradio");
     button.tabIndex = -1;
     button.addEventListener("click", () => {

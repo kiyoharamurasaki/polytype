@@ -57,26 +57,24 @@
     <div class="document-actions" data-workspace hidden>
       <button class="btn" type="button" id="document-name" popovertarget="srcpane"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg><span id="document-filename"></span><span class="chevron" aria-hidden="true"></span></button>
       <section id="srcpane" class="document-popover" popover aria-labelledby="document-name">
-        <p id="document-info"></p>
-        <p id="document-counts"></p>
-        <a id="book-source" class="text-link" hidden></a>
-        <p id="reload-hint"></p>
-        <p id="normalize-info" hidden><span id="normalize-message"></span> <button type="button" class="btn" id="undo-normalize" data-text="undo">元に戻す</button></p>
-        <fieldset id="reading-mode">
+        <section class="menu-group" aria-labelledby="this-manuscript">
+          <h2 id="this-manuscript" data-text="thisManuscript">この原稿</h2>
+          <p id="document-info"></p>
+          <a id="book-source" class="text-link" hidden></a>
+          <p id="normalize-info" hidden><span id="normalize-message"></span> <button type="button" class="btn" id="undo-normalize" data-text="undo">元に戻す</button></p>
+          <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
+          <p id="reload-hint"></p>
+          <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
+          <button class="btn" type="button" id="image-files-button" data-text="pickImages">画像を選ぶ</button>
+          <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
+          <fieldset id="reading-mode">
           <legend data-text="readingMode">改行の扱い</legend>
           <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする（Ulysses）</span></label>
           <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける（ふつうの Markdown）</span></label>
         </fieldset>
-        <div class="document-menu">
-          <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
-          <button class="btn" type="button" data-open="manuscript" data-text="another">別の原稿</button>
-          <button class="btn" type="button" id="paste-button" data-text="paste">貼り付け</button>
-          <button class="btn" type="button" data-check-sample="ja"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="ja">日本語</span>)</button>
-          <button class="btn" type="button" data-check-sample="en"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="en">English</span>)</button>
-          <button class="btn" type="button" data-check-sample="de"><span data-text="checkManuscript">組版チェック用の原稿</span> (<span lang="de">Deutsch</span>)</button>
-          <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
-          <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
-          <button class="btn mobile-document-command" type="button" id="mobile-finish" data-text="finish">終了</button>
+        </section>
+        <div class="menu-group">
+          <button class="btn" type="button" id="mobile-finish" data-text="finish">終了</button>
         </div>
       </section>
     </div>
@@ -121,14 +119,12 @@
           <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
           <div class="welcome-actions">
             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
-            <button type="button" class="btn icon-button" id="welcome-paste"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg> <span data-text="paste">貼り付け</span></button>
           </div>
         </section>
         <div class="sample-links">
           <span data-text="welcomeTryPlurality">『Plurality』を組む</span>
           <button class="btn text-link" type="button" data-sample="ja">日本語版</button>
           <button class="btn text-link" type="button" data-sample="en">English</button>
-          <button class="btn text-link" type="button" data-sample="de">Deutsch</button>
         </div>
       </div>
     </div>
@@ -145,7 +141,7 @@
   <main id="workbench" hidden>
     <section id="stage" data-label="preview">
       <div id="zoom" class="preview-toolbar">
-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="tocLabel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
         <div class="zoom-controls">
           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
@@ -156,8 +152,8 @@
         </div>
         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
         <output id="page-count" aria-live="polite"></output>
-        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="togglePanel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"/></svg></button>
+        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
+        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
       </div>
       <div class="preview-body">
         <nav id="toc" data-label="tocLabel" hidden></nav>
@@ -223,7 +219,8 @@
   <div id="status" role="status" aria-live="polite" hidden></div>
   <div id="image-notice" class="notice" role="status" hidden>
     <span id="image-notice-text" data-count="0"></span>
-    <button class="btn" type="button" id="image-notice-choose" data-text="loadImages">画像を読み込む</button>
+    <button class="btn" type="button" id="image-notice-files" data-text="pickImages">画像を選ぶ</button>
+    <button class="btn" type="button" id="image-notice-choose" data-text="pickFolder">フォルダを選ぶ</button>
     <button class="btn icon-button" type="button" id="image-notice-close" data-label="close">×</button>
   </div>
   <div id="problem" role="alert" hidden>
@@ -232,15 +229,13 @@
     <button class="btn" type="button" id="problem-close" data-label="close" aria-label="閉じる">×</button>
   </div>
 
-  <input type="file" id="file-input" accept=".md,.markdown,.txt,.ulss,.ulstyle,text/plain,text/markdown" hidden>
+  <input type="file" id="file-input" accept=".md,.markdown,.txt,.textpack,.ulss,.ulstyle,text/plain,text/markdown" hidden>
   <input type="file" id="image-input" accept="image/*" multiple hidden>
 
-  <dialog id="paste-dialog" aria-labelledby="paste-title">
-    <h2 id="paste-title" data-text="paste">貼り付け</h2>
-    <form id="paste-form">
-      <textarea id="paste-source" rows="6" data-label="paste" required></textarea>
-      <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn" data-text="open">開く</button></div>
-    </form>
+  <dialog id="replace-dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title" data-text="replaceTitle">原稿を入れ替えますか？</h2>
+    <p id="replace-names"></p>
+    <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" type="button" id="replace-confirm" data-text="replaceConfirm">入れ替える</button></div>
   </dialog>
   <dialog id="source-dialog" aria-labelledby="source-title">
     <h2 id="source-title" data-text="viewSource">ページの原文</h2>
@@ -301,12 +296,17 @@
     <label><span data-text="language">言語</span>
       <select id="style-language">
         <option value="" data-text="allLanguages">すべての言語</option>
-        <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
+        <option value="ja">日本語</option><option value="en">English</option>
       </select>
     </label>
     <label><span data-text="searchStyles">名前・作者で検索</span><input id="style-search" type="search"></label>
     <p id="style-empty" hidden><span></span> <a id="style-contribute" data-public-link="submission" hidden data-text="submitStyle">スタイルを投稿する</a></p>
     <ul id="style-results"></ul>
+    <div class="menu-samples" role="group" aria-labelledby="check-samples">
+      <span id="check-samples" data-text="checkManuscript">組版チェック用の原稿</span>
+      <button class="btn" type="button" data-check-sample="ja" lang="ja">日本語</button>
+      <button class="btn" type="button" data-check-sample="en" lang="en">English</button>
+    </div>
     <p data-style-error role="alert" hidden></p>
     <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="close">閉じる</button></div>
   </dialog>
@@ -319,7 +319,7 @@
         <label><span data-text="author">作者</span><input id="saved-style-author" maxlength="100" data-placeholder="optional"></label>
         <label><span data-text="language">言語</span>
           <select id="saved-style-language">
-            <option value="ja">日本語</option><option value="en">English</option><option value="de">Deutsch</option>
+            <option value="ja">日本語</option><option value="en">English</option>
           </select>
         </label>
       </details>
