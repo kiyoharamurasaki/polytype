@@ -386,7 +386,7 @@ function settingLabel(field) {
 function weightOptions(font) {
   const weights = fonts[font] ?? [400, 700];
   const labels = /^Hiragino/u.test(font)
-    ? { 300: "W3", 400: "W3", 600: "W6" }
+    ? { 300: "W3", 400: font === "Hiragino Sans" ? "W4" : "W3", 600: "W6" }
     : { 400: "Regular", 500: "Medium", 600: font === "YuMincho" ? "Demibold" : "SemiBold", 700: "Bold" };
   return Object.fromEntries([...new Set([...weights, Number(state.settings.weight)])].sort().map(weight => [weight, labels[weight] ?? weight]));
 }
@@ -1442,6 +1442,7 @@ function syncPrintRange() {
   const custom = new FormData($("print-form")).get("print-range") === "selected";
   $("print-range").hidden = !custom;
   $("print-range").disabled = !custom;
+  $("print-range-hint").hidden = !custom;
   $("print-cover-option").hidden = !custom || !workbench.frontSheets.length;
 }
 $("print-form").addEventListener("change", syncPrintRange);

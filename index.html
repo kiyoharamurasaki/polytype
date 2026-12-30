@@ -40,8 +40,8 @@
   <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8 7.5h4.5M16 7.5v.01M8 12h4.5M16 12v.01M8 16.5h4.5M16 16.5v.01"/></symbol>
   <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9 6h6"/><path class="icon-sheet" d="M8 12.5h8M8 15.5h8M8 18.5h5"/></symbol>
   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
-  <symbol id="letter-bold" viewBox="0 0 24 24"><path stroke-width="2.6" d="M8 6h5a3 3 0 0 1 0 6H8zM8 12h5.8a3 3 0 0 1 0 6H8z"/></symbol>
-  <symbol id="letter-italic" viewBox="0 0 24 24"><path stroke-width="1.4" d="M10.5 6h6M7.5 18h6M13.5 6l-3 12"/></symbol>
+  <symbol id="letter-bold" viewBox="0 0 24 24"><path stroke-width="1.8" d="M8.5 6h4.2a3 3 0 0 1 0 6H8.5zM8.5 12h5a3 3 0 0 1 0 6h-5z"/></symbol>
+  <symbol id="letter-italic" viewBox="0 0 24 24"><path d="M10.5 6h6M7.5 18h6M13.5 6l-3 12"/></symbol>
   <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 14h9"/></symbol>
   <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 14h-9"/></symbol>
   <!-- ヘッダー：紙の上に横線 -->
@@ -135,7 +135,7 @@
   <main id="workbench" hidden>
     <section id="stage" data-label="preview">
       <div id="zoom" class="preview-toolbar">
-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
+        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
         <div class="zoom-controls">
           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
@@ -146,8 +146,8 @@
         </div>
         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
         <output id="page-count" aria-live="polite"></output>
-        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 2"/></svg></button>
-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M14.5 5v14M17 8.5h1.5M17 11h1.5M17 13.5h1.5"/></svg></button>
+        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 2"/></svg></button>
+        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h18v15H3zM14.5 4.5v15M17 8.5h1.5M17 11.5h1.5M17 14.5h1.5"/></svg></button>
       </div>
       <div class="preview-body">
         <nav id="toc" data-label="tocLabel" hidden></nav>
@@ -263,7 +263,8 @@
         <legend data-text="range">範囲</legend>
         <label><input type="radio" name="print-range" value="all" checked> <span data-text="allPages">すべて</span></label>
         <label><input type="radio" name="print-range" value="selected"> <span data-text="pageRange">ページ指定</span></label>
-        <input id="print-range" type="text" placeholder="1–3, 5" data-label="pageRange" hidden disabled>
+        <input id="print-range" type="text" placeholder="1–3, 5" data-label="pageRange" aria-describedby="print-range-hint" hidden disabled>
+        <p id="print-range-hint" data-text="printRangeHint" hidden>次の印刷画面では、「ページ」は「すべて」のままにします。</p>
       </fieldset>
       <label id="print-cover-option" hidden><input type="checkbox" id="print-cover"> <span data-text="includeCover">表紙を含める</span></label>
       <ul class="hint">

@@ -1,0 +1,66 @@
+diff --git a/index.html b/index.html
+index 9cedc3d..d6937cc 100644
+--- a/index.html
++++ b/index.html
+@@ -263,7 +263,8 @@
+         <legend data-text="range">範囲</legend>
+         <label><input type="radio" name="print-range" value="all" checked> <span data-text="allPages">すべて</span></label>
+         <label><input type="radio" name="print-range" value="selected"> <span data-text="pageRange">ページ指定</span></label>
+-        <input id="print-range" type="text" placeholder="1–3, 5" data-label="pageRange" hidden disabled>
++        <input id="print-range" type="text" placeholder="1–3, 5" data-label="pageRange" aria-describedby="print-range-hint" hidden disabled>
++        <p id="print-range-hint" data-text="printRangeHint" hidden>次の印刷画面では、「ページ」は「すべて」のままにします。</p>
+       </fieldset>
+       <label id="print-cover-option" hidden><input type="checkbox" id="print-cover"> <span data-text="includeCover">表紙を含める</span></label>
+       <ul class="hint">
+diff --git a/src/app.js b/src/app.js
+index 952f1fc..1a2baa6 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1442,6 +1442,7 @@ function syncPrintRange() {
+   const custom = new FormData($("print-form")).get("print-range") === "selected";
+   $("print-range").hidden = !custom;
+   $("print-range").disabled = !custom;
++  $("print-range-hint").hidden = !custom;
+   $("print-cover-option").hidden = !custom || !workbench.frontSheets.length;
+ }
+ $("print-form").addEventListener("change", syncPrintRange);
+diff --git a/src/strings.js b/src/strings.js
+index ea89b63..fcd20fe 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -223,6 +223,7 @@ const strings = {
+   finishFiles: ["印刷した紙や、書き出した PDF・.ulss のファイルは消えません。", "Printed pages and exported PDF or .ulss files are not affected.", "Gedruckte Seiten und exportierte PDF- oder .ulss-Dateien bleiben unberührt."],
+   printDuplex: ["両面印刷は「長辺とじ」を選んでください。", "For two-sided printing, flip on the long edge.", "Beim beidseitigen Druck an der langen Kante wenden."],
+   printSimplex: ["片面で印刷します。", "Print one-sided.", "Einseitig drucken."],
++  printRangeHint: ["次の印刷画面では、「ページ」は「すべて」のままにします。", "In the next print window, leave Pages set to All.", "Im nächsten Druckfenster bleibt „Seiten“ auf „Alle“."],
+   printScale: ["倍率は 100%（実際のサイズ）に。ガイドは印刷されません。", "Set scale to 100% (actual size). Guides are not printed.", "Skalierung auf 100 % (Originalgröße). Hilfslinien werden nicht gedruckt."],
+   printBrowser: ["ほかのブラウザで開くと、改行やページ番号が変わることがあります。", "Line breaks and page numbers may change in another browser.", "In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern."],
+   kindleSystemPrint: ["Mac の Chrome では、「詳細設定」から「システム ダイアログを使用して印刷…」を選びます。", "In Chrome on Mac, open “More settings” and choose “Print using system dialog…”.", "Öffne in Chrome auf dem Mac „Weitere Einstellungen“ und wähle „Über das Systemdialogfeld drucken…“."],
+diff --git a/src/styles/app.css b/src/styles/app.css
+index f57a07b..2c3ded5 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -387,7 +387,8 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+ #print-form fieldset label { grid-row: 1; background: transparent; }
+ #print-form fieldset label:nth-of-type(1) { grid-column: 2; }
+ #print-form fieldset label:nth-of-type(2) { grid-column: 3; }
+-#print-range[hidden] { display: block !important; visibility: hidden; }
++#print-range-hint { grid-column: 1 / -1; margin: 0; }
++:is(#print-range, #print-range-hint)[hidden] { display: block !important; visibility: hidden; }
+ #print-error { margin: 10px 0 0; }
+ 
+ .document-popover { inset: 52px auto auto 146px; margin: 0; width: 300px; max-width: calc(100vw - 24px); padding: 12px; border-radius: var(--radius-l); }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 25557e5..e5ba6df 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -2902,7 +2902,9 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+     };
+   });
+   await chooseExport(page, "print-button");
++  assert.equal(await page.locator("#print-range-hint").isVisible(), false);
+   await page.locator('[name="print-range"][value="selected"]').check();
++  assert.equal(await page.locator("#print-range-hint").isVisible(), true);
+   await page.locator("#print-range").fill("3");
+   await page.getByRole("button", { name: "印刷する", exact: true }).click();
+   assert.equal(await page.locator("#print-error").isVisible(), true);

@@ -2902,7 +2902,9 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
     };
   });
   await chooseExport(page, "print-button");
+  assert.equal(await page.locator("#print-range-hint").isVisible(), false);
   await page.locator('[name="print-range"][value="selected"]').check();
+  assert.equal(await page.locator("#print-range-hint").isVisible(), true);
   await page.locator("#print-range").fill("3");
   await page.getByRole("button", { name: "印刷する", exact: true }).click();
   assert.equal(await page.locator("#print-error").isVisible(), true);

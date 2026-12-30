@@ -223,6 +223,7 @@ const strings = {
   finishFiles: ["印刷した紙や、書き出した PDF・.ulss のファイルは消えません。", "Printed pages and exported PDF or .ulss files are not affected.", "Gedruckte Seiten und exportierte PDF- oder .ulss-Dateien bleiben unberührt."],
   printDuplex: ["両面印刷は「長辺とじ」を選んでください。", "For two-sided printing, flip on the long edge.", "Beim beidseitigen Druck an der langen Kante wenden."],
   printSimplex: ["片面で印刷します。", "Print one-sided.", "Einseitig drucken."],
+  printRangeHint: ["次の印刷画面では、「ページ」は「すべて」のままにします。", "In the next print window, leave Pages set to All.", "Im nächsten Druckfenster bleibt „Seiten“ auf „Alle“."],
   printScale: ["倍率は 100%（実際のサイズ）に。ガイドは印刷されません。", "Set scale to 100% (actual size). Guides are not printed.", "Skalierung auf 100 % (Originalgröße). Hilfslinien werden nicht gedruckt."],
   printBrowser: ["ほかのブラウザで開くと、改行やページ番号が変わることがあります。", "Line breaks and page numbers may change in another browser.", "In einem anderen Browser können sich Zeilenumbrüche und Seitenzahlen ändern."],
   kindleSystemPrint: ["Mac の Chrome では、「詳細設定」から「システム ダイアログを使用して印刷…」を選びます。", "In Chrome on Mac, open “More settings” and choose “Print using system dialog…”.", "Öffne in Chrome auf dem Mac „Weitere Einstellungen“ und wähle „Über das Systemdialogfeld drucken…“."],

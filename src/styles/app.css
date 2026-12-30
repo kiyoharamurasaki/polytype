@@ -387,7 +387,8 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #print-form fieldset label { grid-row: 1; background: transparent; }
 #print-form fieldset label:nth-of-type(1) { grid-column: 2; }
 #print-form fieldset label:nth-of-type(2) { grid-column: 3; }
-#print-range[hidden] { display: block !important; visibility: hidden; }
+#print-range-hint { grid-column: 1 / -1; margin: 0; }
+:is(#print-range, #print-range-hint)[hidden] { display: block !important; visibility: hidden; }
 #print-error { margin: 10px 0 0; }
 
 .document-popover { inset: 52px auto auto 146px; margin: 0; width: 300px; max-width: calc(100vw - 24px); padding: 12px; border-radius: var(--radius-l); }
