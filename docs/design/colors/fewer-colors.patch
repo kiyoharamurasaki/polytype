@@ -1,0 +1,248 @@
+diff --git a/src/app.js b/src/app.js
+index 382ea2a..812c048 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -22,17 +22,9 @@ import { createProblemReport } from "./problem-report.js";
+ const $ = id => document.getElementById(id);
+ const mobile = matchMedia("(max-width: 767px)");
+ const japanesePreface = "plurality-preface-ja.md";
+-// A few colours that suit each part. The + button opens the whole palette.
+-const inks = { black: defaults.tc, darkGray: flexoki("base", 700), gray: flexoki("base", 600), red: flexoki("red", 600),
+-  blue: flexoki("blue", 600), cyan: flexoki("cyan", 600) };
+-const swatches = {
+-  tc: ["black"],
+-  ...Object.fromEntries(headingColors.map(key => [key, ["black", "red", "blue", "cyan"]])),
+-  sc: ["black", "red", "blue"],
+-  ec: ["black", "red", "blue"],
+-  qc: ["black", "darkGray", "gray", "blue"],
+-  blue: ["black", "blue", "cyan"],
+-};
++// The same four colours everywhere, except for the text itself. The + button opens the rest.
++const inks = { black: defaults.tc, red: flexoki("red", 600), blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
++const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
+ const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
+ const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
+ const letterChoices = { normal: "T", bold: "B", italic: "I" };
+@@ -364,6 +356,7 @@ function saveSetting(key, value, restoreOnly = false) {
+   const before = styleSnapshot();
+   const settings = { ...state.settings };
+   settings[key] = settingValue(key, value, settings[key]);
++  if (key === "sc") settings.ec = settings.sc;
+   if (key === "paper" && settings.paper !== before.settings.paper) {
+     if (settings.paper === "Kindle") Object.assign(settings, kindleLayout);
+     else if (before.settings.paper === "Kindle") Object.assign(settings, state.kindlePrevious ?? paperLayout(defaults));
+@@ -605,7 +598,7 @@ function drawControls() {
+     const legend = document.createElement("legend");
+     const rows = document.createElement("div");
+     rows.id = "settings-group-" + key;
+-    rows.append(...fields.map(field => adjustmentRow(field)));
++    rows.append(...fields.filter(field => field.key !== "ec").map(field => adjustmentRow(field)));
+     if (key === "body") rows.append(adjustmentRow(lineBreakField, state.manuscript?.mode, changeLineBreaks));
+     if (extra) {
+       const details = document.createElement("details");
+@@ -683,8 +676,7 @@ function showRelevantSettings(animate = false) {
+   const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
+   const has = pattern => !parsed || pattern.test(html);
+   show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
+-  showRow("sc", has(/<strong[ >]/u));
+-  for (const key of ["em", "ec"]) showRow(key, has(/<em[ >]/u));
++  showRow("em", has(/<em[ >]/u));
+   show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
+   show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
+   show($("settings-group-maths").parentElement, has(/class="katex/u));
+@@ -706,6 +698,7 @@ function drawTemplateName() {
+   const baseline = state.styleBaseline ?? saved?.settings;
+   const changes = baseline ? groups.flatMap(([group, fields, extra = []]) => [...fields, ...extra]
+     .filter(({ key }) => baseline[key] !== state.settings[key])
++    .filter(({ key }) => key !== "ec" || baseline.ec !== baseline.sc || state.settings.ec !== state.settings.sc)
+     .map(field => ({ group, field, previous: baseline[field.key] }))) : [];
+   if (saved && state.manuscript) {
+     const layout = bookLayout();
+diff --git a/src/color-picker.js b/src/color-picker.js
+index 927c1be..85d804d 100644
+--- a/src/color-picker.js
++++ b/src/color-picker.js
+@@ -1,6 +1,6 @@
+-import { flexoki, hues, steps } from "./flexoki.js";
++import { flexoki, hues, inkRows } from "./flexoki.js";
+ 
+-/** One small window with the whole Flexoki palette, shared by every colour setting. */
++/** One small window with the Flexoki colours that read well on paper, shared by every colour setting. */
+ export function createColorPicker(popover, t) {
+   const grid = popover.querySelector(".color-grid");
+   const code = popover.querySelector("input");
+@@ -8,7 +8,7 @@ export function createColorPicker(popover, t) {
+   let current;
+   let choose;
+ 
+-  const buttons = steps.flatMap(step => hues.map(hue => {
++  const buttons = inkRows.flat().map(({ hue, step }) => {
+     const button = document.createElement("button");
+     button.type = "button";
+     button.className = "btn color-swatch";
+@@ -18,7 +18,7 @@ export function createColorPicker(popover, t) {
+     button.style.setProperty("--swatch", button.value);
+     button.addEventListener("click", () => pick(button.value));
+     return button;
+-  }));
++  });
+   grid.append(...buttons);
+ 
+   function show(value) {
+@@ -27,7 +27,7 @@ export function createColorPicker(popover, t) {
+     const chosen = buttons.find(button => button.value === value);
+     for (const button of buttons) {
+       button.setAttribute("aria-pressed", String(button === chosen));
+-      button.tabIndex = button === (chosen ?? buttons[steps.indexOf(600) * hues.length]) ? 0 : -1;
++      button.tabIndex = button === (chosen ?? buttons[0]) ? 0 : -1;
+     }
+   }
+ 
+diff --git a/src/flexoki.js b/src/flexoki.js
+index c240aab..aa760fa 100644
+--- a/src/flexoki.js
++++ b/src/flexoki.js
+@@ -1,20 +1,23 @@
+ /**
+- * The Flexoki palette by Steph Ango (MIT License).
++ * Colours for text on white paper, from the Flexoki palette by Steph Ango (MIT License).
+  * https://stephango.com/flexoki
++ *
++ * Two shades of each hue, normal and deep. Every one has a contrast of at least 4.5 on white;
++ * yellow 600 falls short, so its normal shade is 700.
+  */
+-export const steps = [50, 100, 150, 200, 300, 400, 500, 600, 700, 800, 850, 900, 950];
+-
+ const palette = {
+-  base: "#f2f0e5 #e6e4d9 #dad8ce #cecdc3 #b7b5ac #9f9d96 #878580 #6f6e69 #575653 #403e3c #343331 #282726 #1c1b1a".split(" "),
+-  red: "#ffe1d5 #ffcabb #fdb2a2 #f89a8a #e8705f #d14d41 #c03e35 #af3029 #942822 #6c201c #551b18 #3e1715 #261312".split(" "),
+-  orange: "#ffe7ce #fed3af #fcc192 #f9ae77 #ec8b49 #da702c #cb6120 #bc5215 #9d4310 #71320d #59290d #40200d #27180e".split(" "),
+-  yellow: "#faeec6 #f6e2a0 #f1d67e #eccb60 #dfb431 #d0a215 #be9207 #ad8301 #8e6b01 #664d01 #503d02 #3a2d04 #241e08".split(" "),
+-  green: "#edeecf #dde2b2 #cdd597 #bec97e #a0af54 #879a39 #768d21 #66800b #536907 #3d4c07 #313d07 #252d09 #1a1e0c".split(" "),
+-  cyan: "#ddf1e4 #bfe8d9 #a2dece #87d3c3 #5abdac #3aa99f #2f968d #24837b #1c6c66 #164f4a #143f3c #122f2c #101f1d".split(" "),
+-  blue: "#e1eceb #c6dde8 #abcfe2 #92bfdb #66a0c8 #4385be #3171b2 #205ea6 #1a4f8c #163b66 #133051 #12253b #101a24".split(" "),
+-  purple: "#f0eaec #e2d9e9 #d3cae6 #c4b9e0 #a699d0 #8b7ec8 #735eb5 #5e409d #4f3685 #3c2a62 #31234e #261c39 #1a1623".split(" "),
+-  magenta: "#fee4e5 #fccfda #f9b9cf #f4a4c2 #e47da8 #ce5d97 #b74583 #a02f6f #87285e #641f46 #4f1b39 #39172b #24131d".split(" "),
++  base: { 600: "#6f6e69", 700: "#575653" },
++  red: { 600: "#af3029", 800: "#6c201c" },
++  orange: { 600: "#bc5215", 800: "#71320d" },
++  yellow: { 700: "#8e6b01", 800: "#664d01" },
++  green: { 600: "#66800b", 800: "#3d4c07" },
++  cyan: { 600: "#24837b", 800: "#164f4a" },
++  blue: { 600: "#205ea6", 800: "#163b66" },
++  purple: { 600: "#5e409d", 800: "#3c2a62" },
++  magenta: { 600: "#a02f6f", 800: "#641f46" },
+ };
+ 
+ export const hues = Object.keys(palette);
+-export const flexoki = (hue, step) => palette[hue][steps.indexOf(step)];
++export const flexoki = (hue, step) => palette[hue][step];
++/** The normal shade of every hue, then the deep one: the two rows of the colour window. */
++export const inkRows = [0, 1].map(row => hues.map(hue => ({ hue, step: Object.keys(palette[hue])[row] })));
+diff --git a/src/settings.js b/src/settings.js
+index 3928979..c90fc2a 100644
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -64,7 +64,8 @@ export const groups = [
+     ...headingFields(headingLevels.slice(2)),
+   ]],
+   ["emphasis", [
+-    { ...color("sc", "colors"), mark: "**" },
++    // One colour for ** and *. A Ulysses style can still set "ec" apart, until the colour is changed here.
++    color("sc", "colors"),
+     { ...choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }), mark: "*" },
+     { ...color("ec", "colors"), mark: "*" },
+   ]],
+diff --git a/src/strings.js b/src/strings.js
+index 17a3971..1b788a5 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -235,7 +235,6 @@ const strings = {
+   blue: ["青", "Blue", "Blau"],
+   purple: ["紫", "Purple", "Violett"],
+   gray: ["灰色", "Gray", "Grau"],
+-  darkGray: ["濃い灰色", "Dark gray", "Dunkelgrau"],
+   orange: ["橙", "Orange", "Orange"],
+   yellow: ["黄", "Yellow", "Gelb"],
+   green: ["緑", "Green", "Grün"],
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 826786c..4403630 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -1766,7 +1766,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   await bodyDetails.locator("summary").click();
+   const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
+   assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
+-  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "cyan"]);
++  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "red", "blue", "purple"]);
+   assert.equal(await page.locator("#setting-tc").getAttribute("value"), "#403e3c");
+   assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#24837b");
+   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
+@@ -1781,8 +1781,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+     for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+   }
+   for (const [keys, values] of [
+-    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6"], ["#000000", "#af3029", "#205ea6", "#24837b"]],
+-    [["sc", "ec"], ["#000000", "#af3029", "#205ea6"]], [["qc"], ["#000000", "#575653", "#6f6e69", "#205ea6"]],
++    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#af3029", "#205ea6", "#5e409d"]],
+   ]) for (const key of keys) assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.value)), values);
+   assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
+   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
+@@ -1819,7 +1818,8 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
+   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
+   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
+-  assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "* 色");
++  assert.equal(await page.locator('label[for="setting-sc"]').textContent(), "色");
++  assert.equal(await page.locator("#setting-ec").count(), 0);
+   assert.equal(await page.locator("#setting-quote").getAttribute("aria-label"), "文字");
+   assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#2b4862");
+   await page.evaluate(() => { window.testOriginalSheet = document.querySelector("#pages .page"); });
+@@ -2517,7 +2517,7 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+ });
+ 
+-test("** と * の色は別々に効き、「＋」から Flexoki の全色と色番号を選べる", async t => {
++test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色と色番号を選べる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -2542,28 +2542,28 @@ test("** と * の色は別々に効き、「＋」から Flexoki の全色と
+   for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(175, 48, 41)");
+ 
+   await open("# 旅\n\n**太い**話と*形だけ*の話。");
+-  await inkIs("p em", "rgb(0, 0, 0)");
+-  await chip("ec", "blue").click();
+-  await inkIs("p em", "rgb(32, 94, 166)");
+-  await inkIs("p strong", "rgb(175, 48, 41)");
++  await inkIs("p em", "rgb(175, 48, 41)");
++  await chip("sc", "purple").click();
++  await inkIs("p em", "rgb(94, 64, 157)");
++  await inkIs("p strong", "rgb(94, 64, 157)");
+ 
+   const popover = page.locator("#color-popover");
+   const more = page.locator("#setting-sc");
+   await more.click();
+   await popover.waitFor();
+   assert.equal(await more.getAttribute("aria-expanded"), "true");
+-  assert.equal(await popover.locator(".color-swatch").count(), 117);
+-  assert.equal(await popover.locator('[aria-pressed="true"]').getAttribute("title"), "赤 600");
++  assert.equal(await popover.locator(".color-swatch").count(), 18);
++  assert.equal(await popover.locator('[aria-pressed="true"]').getAttribute("title"), "紫 600");
+   const box = await popover.boundingBox();
+   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280 && box.y + box.height <= 800);
+-  await popover.getByRole("button", { name: "緑 700", exact: true }).click();
+-  await inkIs("p strong", "rgb(83, 105, 7)");
++  await popover.getByRole("button", { name: "緑 800", exact: true }).click();
++  await inkIs("p strong", "rgb(61, 76, 7)");
+   await page.keyboard.press("ArrowRight");
+   await page.keyboard.press("Enter");
+-  await inkIs("p strong", "rgb(28, 108, 102)");
++  await inkIs("p strong", "rgb(22, 79, 74)");
+   await popover.locator("input").fill("何か");
+   await popover.locator("input").press("Tab");
+-  assert.equal(await popover.locator("input").inputValue(), "#1c6c66");
++  assert.equal(await popover.locator("input").inputValue(), "#164f4a");
+   await popover.locator("input").fill("F80");
+   await popover.locator("input").press("Enter");
+   await inkIs("p strong", "rgb(255, 136, 0)");

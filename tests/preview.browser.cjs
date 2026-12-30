@@ -1766,7 +1766,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   await bodyDetails.locator("summary").click();
   const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
   assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
-  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "cyan"]);
+  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "red", "blue", "purple"]);
   assert.equal(await page.locator("#setting-tc").getAttribute("value"), "#403e3c");
   assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#24837b");
   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
@@ -1781,8 +1781,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
   }
   for (const [keys, values] of [
-    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6"], ["#000000", "#af3029", "#205ea6", "#24837b"]],
-    [["sc", "ec"], ["#000000", "#af3029", "#205ea6"]], [["qc"], ["#000000", "#575653", "#6f6e69", "#205ea6"]],
+    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#af3029", "#205ea6", "#5e409d"]],
   ]) for (const key of keys) assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.value)), values);
   assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
@@ -1819,7 +1818,8 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
-  assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "* 色");
+  assert.equal(await page.locator('label[for="setting-sc"]').textContent(), "色");
+  assert.equal(await page.locator("#setting-ec").count(), 0);
   assert.equal(await page.locator("#setting-quote").getAttribute("aria-label"), "文字");
   assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#2b4862");
   await page.evaluate(() => { window.testOriginalSheet = document.querySelector("#pages .page"); });
@@ -2517,7 +2517,7 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん�
   await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
 });
 
-test("** と * の色は別々に効き、「＋」から Flexoki の全色と色番号を選べる", async t => {
+test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色と色番号を選べる", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -2542,34 +2542,55 @@ test("** と * の色は別々に効き、「＋」から Flexoki の全色と�
   for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(175, 48, 41)");
 
   await open("# 旅\n\n**太い**話と*形だけ*の話。");
-  await inkIs("p em", "rgb(0, 0, 0)");
-  await chip("ec", "blue").click();
-  await inkIs("p em", "rgb(32, 94, 166)");
-  await inkIs("p strong", "rgb(175, 48, 41)");
+  await inkIs("p em", "rgb(175, 48, 41)");
+  await chip("sc", "purple").click();
+  await inkIs("p em", "rgb(94, 64, 157)");
+  await inkIs("p strong", "rgb(94, 64, 157)");
 
   const popover = page.locator("#color-popover");
   const more = page.locator("#setting-sc");
   await more.click();
   await popover.waitFor();
   assert.equal(await more.getAttribute("aria-expanded"), "true");
-  assert.equal(await popover.locator(".color-swatch").count(), 117);
-  assert.equal(await popover.locator('[aria-pressed="true"]').getAttribute("title"), "赤 600");
+  assert.equal(await popover.locator(".color-swatch").count(), 18);
+  assert.equal(await popover.locator('[aria-pressed="true"]').getAttribute("title"), "紫 600");
   const box = await popover.boundingBox();
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280 && box.y + box.height <= 800);
-  await popover.getByRole("button", { name: "緑 700", exact: true }).click();
-  await inkIs("p strong", "rgb(83, 105, 7)");
+  await popover.getByRole("button", { name: "緑 800", exact: true }).click();
+  await inkIs("p strong", "rgb(61, 76, 7)");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  await inkIs("p strong", "rgb(28, 108, 102)");
+  await inkIs("p strong", "rgb(22, 79, 74)");
   await popover.locator("input").fill("何か");
   await popover.locator("input").press("Tab");
-  assert.equal(await popover.locator("input").inputValue(), "#1c6c66");
+  assert.equal(await popover.locator("input").inputValue(), "#164f4a");
   await popover.locator("input").fill("F80");
   await popover.locator("input").press("Enter");
   await inkIs("p strong", "rgb(255, 136, 0)");
   await page.keyboard.press("Escape");
   assert.equal(await popover.isVisible(), false);
   assert.equal(await more.getAttribute("value"), "#ff8800");
+
+  const imported = [
+    "inline-strong { font-color: #af3029 }",
+    "inline-emphasis { font-color: #205ea6 }",
+  ].join("\n");
+  await page.locator("#file-input").setInputFiles({ name: "色の違うスタイル.ulss", mimeType: "text/plain", buffer: Buffer.from(imported) });
+  await inkIs("p strong", "rgb(175, 48, 41)");
+  await inkIs("p em", "rgb(32, 94, 166)");
+  const { parseULSS } = await import("../src/ulss/parse.js");
+  const exportedColors = async () => {
+    await chooseExport(page, "export-style");
+    const downloading = page.waitForEvent("download");
+    await page.locator("#export-form").getByRole("button", { name: "ダウンロード", exact: true }).click();
+    const download = await downloading;
+    const { settings: { sc, ec } } = parseULSS(await readFile(await download.path(), "utf8"));
+    return [sc, ec];
+  };
+  assert.deepEqual(await exportedColors(), ["#af3029", "#205ea6"]);
+  await chip("sc", "red").click();
+  await inkIs("p em", "rgb(175, 48, 41)");
+  assert.deepEqual(await exportedColors(), ["#af3029", "#af3029"]);
 });
 
 test("注の区切り線は、選んだ太さのまま PDF に入る", async t => {

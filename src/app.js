@@ -22,17 +22,9 @@ import { createProblemReport } from "./problem-report.js";
 const $ = id => document.getElementById(id);
 const mobile = matchMedia("(max-width: 767px)");
 const japanesePreface = "plurality-preface-ja.md";
-// A few colours that suit each part. The + button opens the whole palette.
-const inks = { black: defaults.tc, darkGray: flexoki("base", 700), gray: flexoki("base", 600), red: flexoki("red", 600),
-  blue: flexoki("blue", 600), cyan: flexoki("cyan", 600) };
-const swatches = {
-  tc: ["black"],
-  ...Object.fromEntries(headingColors.map(key => [key, ["black", "red", "blue", "cyan"]])),
-  sc: ["black", "red", "blue"],
-  ec: ["black", "red", "blue"],
-  qc: ["black", "darkGray", "gray", "blue"],
-  blue: ["black", "blue", "cyan"],
-};
+// The same four colours everywhere, except for the text itself. The + button opens the rest.
+const inks = { black: defaults.tc, red: flexoki("red", 600), blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
+const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
 const letterChoices = { normal: "T", bold: "B", italic: "I" };
@@ -364,6 +356,7 @@ function saveSetting(key, value, restoreOnly = false) {
   const before = styleSnapshot();
   const settings = { ...state.settings };
   settings[key] = settingValue(key, value, settings[key]);
+  if (key === "sc") settings.ec = settings.sc;
   if (key === "paper" && settings.paper !== before.settings.paper) {
     if (settings.paper === "Kindle") Object.assign(settings, kindleLayout);
     else if (before.settings.paper === "Kindle") Object.assign(settings, state.kindlePrevious ?? paperLayout(defaults));
@@ -605,7 +598,7 @@ function drawControls() {
     const legend = document.createElement("legend");
     const rows = document.createElement("div");
     rows.id = "settings-group-" + key;
-    rows.append(...fields.map(field => adjustmentRow(field)));
+    rows.append(...fields.filter(field => field.key !== "ec").map(field => adjustmentRow(field)));
     if (key === "body") rows.append(adjustmentRow(lineBreakField, state.manuscript?.mode, changeLineBreaks));
     if (extra) {
       const details = document.createElement("details");
@@ -683,8 +676,7 @@ function showRelevantSettings(animate = false) {
   const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
   const has = pattern => !parsed || pattern.test(html);
   show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
-  showRow("sc", has(/<strong[ >]/u));
-  for (const key of ["em", "ec"]) showRow(key, has(/<em[ >]/u));
+  showRow("em", has(/<em[ >]/u));
   show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
   show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
   show($("settings-group-maths").parentElement, has(/class="katex/u));
@@ -706,6 +698,7 @@ function drawTemplateName() {
   const baseline = state.styleBaseline ?? saved?.settings;
   const changes = baseline ? groups.flatMap(([group, fields, extra = []]) => [...fields, ...extra]
     .filter(({ key }) => baseline[key] !== state.settings[key])
+    .filter(({ key }) => key !== "ec" || baseline.ec !== baseline.sc || state.settings.ec !== state.settings.sc)
     .map(field => ({ group, field, previous: baseline[field.key] }))) : [];
   if (saved && state.manuscript) {
     const layout = bookLayout();

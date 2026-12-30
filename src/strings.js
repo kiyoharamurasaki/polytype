@@ -235,7 +235,6 @@ const strings = {
   blue: ["青", "Blue", "Blau"],
   purple: ["紫", "Purple", "Violett"],
   gray: ["灰色", "Gray", "Grau"],
-  darkGray: ["濃い灰色", "Dark gray", "Dunkelgrau"],
   orange: ["橙", "Orange", "Orange"],
   yellow: ["黄", "Yellow", "Gelb"],
   green: ["緑", "Green", "Grün"],

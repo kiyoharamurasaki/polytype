@@ -64,7 +64,8 @@ export const groups = [
     ...headingFields(headingLevels.slice(2)),
   ]],
   ["emphasis", [
-    { ...color("sc", "colors"), mark: "**" },
+    // One colour for ** and *. A Ulysses style can still set "ec" apart, until the colour is changed here.
+    color("sc", "colors"),
     { ...choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }), mark: "*" },
     { ...color("ec", "colors"), mark: "*" },
   ]],

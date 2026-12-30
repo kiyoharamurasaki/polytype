@@ -1,6 +1,6 @@
-import { flexoki, hues, steps } from "./flexoki.js";
+import { flexoki, hues, inkRows } from "./flexoki.js";
 
-/** One small window with the whole Flexoki palette, shared by every colour setting. */
+/** One small window with the Flexoki colours that read well on paper, shared by every colour setting. */
 export function createColorPicker(popover, t) {
   const grid = popover.querySelector(".color-grid");
   const code = popover.querySelector("input");
@@ -8,7 +8,7 @@ export function createColorPicker(popover, t) {
   let current;
   let choose;
 
-  const buttons = steps.flatMap(step => hues.map(hue => {
+  const buttons = inkRows.flat().map(({ hue, step }) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn color-swatch";
@@ -18,7 +18,7 @@ export function createColorPicker(popover, t) {
     button.style.setProperty("--swatch", button.value);
     button.addEventListener("click", () => pick(button.value));
     return button;
-  }));
+  });
   grid.append(...buttons);
 
   function show(value) {
@@ -27,7 +27,7 @@ export function createColorPicker(popover, t) {
     const chosen = buttons.find(button => button.value === value);
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button === chosen));
-      button.tabIndex = button === (chosen ?? buttons[steps.indexOf(600) * hues.length]) ? 0 : -1;
+      button.tabIndex = button === (chosen ?? buttons[0]) ? 0 : -1;
     }
   }
 
