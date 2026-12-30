@@ -60,7 +60,9 @@ Ulysses
 
 ## ライセンス
 
-Polytype は [MIT ライセンス](./LICENSE)です。作った人は [Kiyohara Murasaki](https://kiyoharamurasaki.com) です。
+Polytype は [MIT ライセンス](./LICENSE)です。
+
+作者：[清原紫](https://kiyoharamurasaki.com)
 
 Polytype は無料です。気に入ったら、[コーヒーを一杯](#coffee)。
 
