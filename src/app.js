@@ -1,4 +1,4 @@
-import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "./markdown.js";
 import { manuscriptMetadata } from "./markdown/rules.js";
 import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
 import { interfaceLanguage, quantities, translate } from "./strings.js";
@@ -10,9 +10,11 @@ import { createWorkbench } from "./preview/workbench.js";
 import { coverInformation } from "./preview/cover.js";
 import { printPages, printSelection } from "./print/index.js";
 import { loadPlurality } from "./plurality.js";
+import { createColorPicker } from "./color-picker.js";
+import { flexoki } from "./flexoki.js";
 import { mountHeaderPreferences } from "./header-preferences.js";
 import { createStyleLibrary } from "./style-library.js";
-import { imagesFor, manuscriptsIn, readDirectory, readEntry } from "./manuscript-folder.js";
+import { imagesFor, manuscriptsIn, readEntry, writtenByUlysses } from "./manuscript-folder.js";
 import { showPublicLinks } from "./public-links.js";
 import { createWelcome } from "./welcome.js";
 import { createProblemReport } from "./problem-report.js";
@@ -20,15 +22,16 @@ import { createProblemReport } from "./problem-report.js";
 const $ = id => document.getElementById(id);
 const mobile = matchMedia("(max-width: 767px)");
 const japanesePreface = "plurality-preface-ja.md";
-const tokens = getComputedStyle(document.documentElement);
-const paletteColor = name => tokens.getPropertyValue("--flexoki-" + name + "-600").trim().toLowerCase();
-const textSwatches = [["black", defaults.tc], ...["red", "blue", "purple"].map(name => [name, paletteColor(name)])];
+// A few colours that suit each part. The + button opens the whole palette.
+const inks = { black: defaults.tc, darkGray: flexoki("base", 700), gray: flexoki("base", 600), red: flexoki("red", 600),
+  blue: flexoki("blue", 600), cyan: flexoki("cyan", 600) };
 const swatches = {
-  tc: [["black", defaults.tc]],
-  ...Object.fromEntries(headingColors.map(key => [key, textSwatches])),
-  ec: textSwatches,
-  qc: textSwatches,
-  blue: [["black", defaults.blue], ["blue", "#3875d7"], ["purple", paletteColor("purple")]],
+  tc: ["black"],
+  ...Object.fromEntries(headingColors.map(key => [key, ["black", "red", "blue", "cyan"]])),
+  sc: ["black", "red", "blue"],
+  ec: ["black", "red", "blue"],
+  qc: ["black", "darkGray", "gray", "blue"],
+  blue: ["black", "blue", "cyan"],
 };
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
@@ -37,7 +40,9 @@ const letterChoices = { normal: "T", bold: "B", italic: "I" };
 const followsBody = new Set(["qa", "fna"]);
 const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
 const bookOptionField = key => ({ key, label: key, type: "bookOption", options: { yes: "includeOnPaper", no: "omitFromPaper" } });
-const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
+// How the manuscript is read. It belongs to the manuscript, not to the style.
+const lineBreakField = { key: "lineBreaks", label: "lineBreaks", type: "choice", options: { ulysses: "breakParagraph", markdown: "breakJoin" } };
+const segmentedChoices = new Set([...alignmentChoices, "lineBreaks", "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
@@ -85,6 +90,7 @@ const redoStyles = [];
 const t = key => translate(state.language, key);
 const q = () => quantities[state.language];
 const bookOptions = ["cover", "toc"];
+const openColorPicker = createColorPicker($("color-popover"), t);
 const showHeader = mountHeaderPreferences($("header-preferences"), { changeTheme, changeLanguage });
 const welcome = createWelcome($("welcome"), {
   firstVisit: !state.welcomePlayed,
@@ -218,9 +224,6 @@ function describeDocument() {
     credit.href = manuscriptBook.reference;
     credit.textContent = t("bookSource") + " · " + manuscriptBook.provenance;
   }
-  $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
-  $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
-  $("reading-mode").hidden = Boolean(manuscriptBook);
   $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
   $("normalize-info").hidden = !source.breaks;
   $("normalize-message").textContent = q().breaks(source.breaks || 0);
@@ -382,6 +385,7 @@ function settingLabel(field) {
   if (state.settings.ts === "no" && field.key === "mi") return t("left");
   if (state.settings.ts === "no" && field.key === "mo") return t("right");
   if (field.heading) return "#".repeat(field.heading) + " " + t(field.label);
+  if (field.mark) return field.mark + " " + t(field.label);
   return t(field.label);
 }
 
@@ -412,7 +416,7 @@ function panelIcon(field, value) {
   if (Object.hasOwn(paperChoices, field)) {
     name = "paper-" + paperChoices[field];
   } else if (alignmentChoices.has(field)) {
-    const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "number-" : "align-";
+    const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "footer-" : "align-";
     name = kind + (value === "justified" ? "justify" : value);
   }
   if (!name) return null;
@@ -441,22 +445,37 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
     line.classList.add("swatches");
     line.setAttribute("aria-label", name);
     line.setAttribute("role", "group");
-    for (const [color, hex] of swatches[field.key]) {
+    const more = document.createElement("button");
+    const show = value => {
+      more.value = value;
+      more.style.setProperty("--swatch", value);
+      for (const chip of line.querySelectorAll(".color-swatch")) chip.setAttribute("aria-pressed", String(chip.value === value));
+    };
+    const pick = value => { onChange(value); show(value); };
+    for (const color of swatches[field.key]) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "btn color-swatch";
       button.dataset.color = color;
-      button.style.setProperty("--swatch", hex);
+      button.value = inks[color];
+      button.style.setProperty("--swatch", inks[color]);
       button.setAttribute("aria-label", t(color));
       button.title = t(color);
-      button.setAttribute("aria-pressed", String(value === hex));
-      button.addEventListener("click", () => {
-        onChange(hex);
-        for (const member of line.querySelectorAll("button")) member.setAttribute("aria-pressed", String(member === button));
-        control.value = hex;
-      });
+      button.addEventListener("click", () => pick(inks[color]));
       line.append(button);
     }
+    more.id = id;
+    more.type = "button";
+    more.className = "btn more-colors";
+    more.title = t("customColor");
+    more.setAttribute("aria-label", t("customColor") + " · " + name);
+    more.setAttribute("aria-haspopup", "dialog");
+    more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", () => openColorPicker(more, name, more.value, pick));
+    line.append(more);
+    show(value);
+    row.append(label, line);
+    return row;
   }
   if (segmentedChoices.has(field.key)) {
     line.id = id;
@@ -570,14 +589,6 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       control.style.setProperty("--selected-font", JSON.stringify(value));
     }
     control.addEventListener("change", () => onChange(control.value));
-    if (swatches[field.key]) {
-      control.setAttribute("aria-label", t("customColor") + " · " + name);
-      control.addEventListener("input", () => {
-        for (const [index, button] of [...line.querySelectorAll("button")].entries()) {
-          button.setAttribute("aria-pressed", String(control.value === swatches[field.key][index][1]));
-        }
-      });
-    }
     line.append(control);
   }
   row.append(label, line);
@@ -595,6 +606,7 @@ function drawControls() {
     const rows = document.createElement("div");
     rows.id = "settings-group-" + key;
     rows.append(...fields.map(field => adjustmentRow(field)));
+    if (key === "body") rows.append(adjustmentRow(lineBreakField, state.manuscript?.mode, changeLineBreaks));
     if (extra) {
       const details = document.createElement("details");
       details.id = (key === "headings" ? "heading" : key) + "-details";
@@ -630,6 +642,26 @@ function drawControls() {
   showRelevantSettings();
 }
 
+function changeLineBreaks(mode) {
+  const manuscript = state.manuscript;
+  if (!manuscript || manuscript.mode === mode) return;
+  manuscript.modeOverride = mode;
+  const revised = revisedManuscript(manuscript.original, manuscript.name, manuscript);
+  Object.assign(manuscript, { mode: revised.mode, source: revised.source, breaks: revised.breaks });
+  remember();
+  updatePreview(true);
+}
+
+/** Ulysses files are always read the same way. For others, only ask when the answer changes the paragraphs. */
+let checkedBreaks = {};
+function lineBreaksMatter() {
+  const source = state.manuscript;
+  if (!source || manuscriptBook || source.fromUlysses) return false;
+  const text = source.original ?? source.source;
+  if (checkedBreaks.text !== text) checkedBreaks = { text, found: hasBreaksInParagraphs(text) };
+  return checkedBreaks.found;
+}
+
 /** Only offer settings for things the manuscript has, and children only while their parent is on. */
 function showRelevantSettings(animate = false) {
   const { settings } = state;
@@ -641,12 +673,18 @@ function showRelevantSettings(animate = false) {
     element.hidden = !visible;
   };
   const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
+  showRow("lineBreaks", lineBreaksMatter());
+  for (const button of $("setting-lineBreaks").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.value === state.manuscript?.mode));
+  }
   showRow("hda", settings.hd !== "none");
   for (const key of ["dw", "dp"]) showRow(key, Number(settings.dl) > 0);
   if (state.manuscript && !parsed) return;
   const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
   const has = pattern => !parsed || pattern.test(html);
   show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
+  showRow("sc", has(/<strong[ >]/u));
+  for (const key of ["em", "ec"]) showRow(key, has(/<em[ >]/u));
   show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
   show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
   show($("settings-group-maths").parentElement, has(/class="katex/u));
@@ -702,7 +740,7 @@ function drawStyleDifferences(changes) {
   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
   list.replaceChildren(...changes.map(({ group, field, previous }) => {
     const item = document.createElement("li");
-    const label = ["header", "pageNumber"].includes(group) || (field.type === "color" && !field.heading)
+    const label = ["header", "footer"].includes(group) || (field.type === "color" && !field.heading)
       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
     const bookOption = field.type === "bookOption";
     const values = displaySetting(field, previous) + " → " +
@@ -815,19 +853,20 @@ function applyStyle(style) {
   updatePreview();
 }
 
-function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID() } = {}) {
+function manuscriptFrom(text, name, { mode, lang, sample, fromUlysses = false, id = crypto.randomUUID() } = {}) {
   const original = text.replace(/^\uFEFF/u, "");
+  if (fromUlysses) mode = "ulysses";
   mode ??= detectManuscriptMode(original);
   const fixed = mode === "ulysses" ? normalizeManuscript(original) : { text: original, softBreaks: 0 };
   return {
-    id, source: fixed.text, original, mode,
+    id, source: fixed.text, original, mode, fromUlysses,
     lang: lang ?? manuscriptMetadata(original)?.metadata.lang ?? (/[ぁ-んァ-ン]/u.test(text) ? "ja" : state.language),
     name, sample, opened: Date.now(), breaks: fixed.softBreaks,
   };
 }
 
-function revisedManuscript(text, name, prior) {
-  const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang });
+function revisedManuscript(text, name, prior, fromUlysses = prior.fromUlysses) {
+  const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang, fromUlysses });
   return { ...source, modeOverride: prior.modeOverride, cover: prior.cover, toc: prior.toc, imageNoticeDismissed: prior.imageNoticeDismissed };
 }
 
@@ -904,7 +943,7 @@ function confirmReplace(name) {
   });
 }
 
-async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [] } = {}) {
+async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [], fromUlysses = false } = {}) {
   if (version !== loadRevision) return;
   if (!text.trim()) { message("noText", true); return; }
   const looksLikeStyle = !/^\s*[#>`~]/u.test(text) &&
@@ -936,7 +975,7 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
   if (reload && !await confirmReplace(name)) return;
   if (version !== loadRevision) return;
   const prior = reload && state.manuscript?.name === name ? state.manuscript : null;
-  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name);
+  const documentValue = prior ? revisedManuscript(text, name, prior, fromUlysses) : manuscriptFrom(text, name, { fromUlysses });
   const found = files.length ? await readFolderImages(files, documentValue) : [];
   if (version !== loadRevision) return;
   setManuscript(documentValue, handle, !!prior);
@@ -966,7 +1005,7 @@ async function acceptFile(file, purpose, handle, reload = false) {
   if (/\.textpack$/iu.test(file.name)) {
     try {
       const { text, files } = await readTextPack(file);
-      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files });
+      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files, fromUlysses: await writtenByUlysses(files) });
     } catch {
       if (version === loadRevision) message("documentError", true);
     } finally { finishOpen(version); }
@@ -1061,7 +1100,8 @@ async function acceptFolder(entries) {
     if (!text.trim()) { message("noText", true); return; }
     // A TextBundle always calls its manuscript text.md, so its own name says more.
     const bundle = /([^/]+)\.textbundle\/[^/]+$/iu.exec(manuscript.path);
-    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name);
+    const fromUlysses = Boolean(bundle) && await writtenByUlysses(files, manuscript.path.slice(0, manuscript.path.lastIndexOf("/") + 1));
+    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name, { fromUlysses });
     const initialImages = new Map(await readFolderImages(files, draft, manuscript.path));
     if (!current()) return;
     setManuscript(draft, undefined, false, undefined, initialImages);
@@ -1070,25 +1110,6 @@ async function acceptFolder(entries) {
     if (current()) message("folderError", true);
   } finally {
     if (!source) finishOpen(version);
-  }
-}
-
-async function chooseImages() {
-  const source = state.manuscript;
-  if (!active || !source) return;
-  $("srcpane").hidePopover();
-  if (!window.showDirectoryPicker) { $("image-input").click(); return; }
-  const version = loadRevision;
-  const current = () => active && version === loadRevision && state.manuscript?.id === source.id;
-  try {
-    const folder = await window.showDirectoryPicker(manuscriptHandle ? { startIn: manuscriptHandle } : {});
-    if (!current()) return;
-    const found = await readFolderImages(await readDirectory(folder), source);
-    if (!current()) return;
-    if (found.length) addImages(found);
-    else message("noImages", true);
-  } catch (error) {
-    if (error.name !== "AbortError" && current()) message("folderError", true);
   }
 }
 
@@ -1181,13 +1202,10 @@ $("reopen").addEventListener("click", () => {
 });
 window.addEventListener("focus", refreshLocalFile);
 document.addEventListener("visibilitychange", refreshLocalFile);
-$("image-button").addEventListener("click", chooseImages);
-$("image-notice-choose").addEventListener("click", chooseImages);
-for (const id of ["image-files-button", "image-notice-files"]) $(id).addEventListener("click", () => {
+for (const id of ["image-button", "image-notice-files"]) $(id).addEventListener("click", () => {
   $("srcpane").hidePopover();
   $("image-input").click();
 });
-if (!window.showDirectoryPicker) $("image-button").hidden = $("image-notice-choose").hidden = true;
 $("image-notice-close").addEventListener("click", () => {
   if (!state.manuscript) return;
   state.manuscript.imageNoticeDismissed = true;
@@ -1280,15 +1298,6 @@ for (const id of ["page-source", "view-source"]) {
 $("source-previous").addEventListener("click", () => showPageSource(-1));
 $("source-next").addEventListener("click", () => showPageSource(1));
 $("source-dialog").addEventListener("close", () => { $("src").textContent = ""; });
-$("reading-mode").addEventListener("change", event => {
-  if (!event.target.checked) return;
-  const manuscript = state.manuscript;
-  manuscript.modeOverride = event.target.value;
-  const revised = revisedManuscript(manuscript.original, manuscript.name, manuscript);
-  Object.assign(manuscript, { mode: revised.mode, source: revised.source, breaks: revised.breaks });
-  remember();
-  updatePreview(true);
-});
 $("undo-normalize").addEventListener("click", () => {
   state.manuscript.source = state.manuscript.original;
   state.manuscript.breaks = 0;

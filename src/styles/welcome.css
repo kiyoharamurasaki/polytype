@@ -28,16 +28,15 @@
 .welcome-start .sample-links > span { flex-basis: 100%; }
 .welcome-start .sample-links .text-link { padding-inline: 0; margin-inline-end: 12px; }
 
-/* 絵：後ろに原稿（.md）、真ん中に刷り上がり、いちばん手前にスタイル（.ulss）。紙を変えるのはスタイルなので、手前に大きく置く */
+/* 絵：後ろに原稿（.md）、真ん中に刷り上がり、いちばん手前にスタイル（.ulss）。紙を変えるのはスタイルなので、手前に置く。ただし小さく静かに。ファイル名の札は付けない（すぐ左に「Markdown + .ulss」とある） */
 .welcome-picture { position: relative; margin: 0; padding-block: 24px; }
 .welcome-sheet { position: relative; z-index: 1; width: 68%; margin-inline-start: auto; background: var(--sheet); box-shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 18px 48px rgba(0, 0, 0, .28); }
 .welcome-paper { display: block; width: 100%; height: auto; }
 .welcome-file { position: absolute; left: 0; width: 40%; padding: 12px 14px 14px; background: var(--bg); border: 1px solid var(--ui-2); border-radius: var(--radius-l); box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .welcome-file.md { top: 0; padding-inline-end: calc(8% + 12px); }  /* 右の 8% は紙の下に隠れる */
-.welcome-file.ulss { z-index: 2; bottom: 0; width: max-content; padding: 16px 22px 18px; border-color: var(--accent); }
-.welcome-file.ulss pre { font-size: 14px; }
+.welcome-file.ulss { z-index: 2; bottom: 0; width: 52%; padding: 12px 18px; }
 .welcome-file.md { opacity: .7; }
-.welcome-file b { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--tx-2); }
+.welcome-file b { display: none; }
 .welcome-file pre { margin: 0; font: 11px/1.75 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .welcome-file i { font-style: normal; color: var(--accent); }  /* 記号だけ黄色 */
 
@@ -54,11 +53,21 @@
 .setting-source i { font-style: normal; color: var(--flexoki-yellow-600); }
 .setting-strip { position: absolute; background-repeat: no-repeat; }
 
-.welcome-picture[data-preparing] { visibility: hidden; }
+#welcome[data-preparing], .welcome-picture[data-preparing] { visibility: hidden; }
+
+/* ---- 2回目から：ロゴ、入り口、『Plurality』だけの静かな画面（作者、2026-12-30） ---- */
+#welcome[data-quiet] .welcome-hero { grid-template: "intro" "start" / minmax(0, 440px); min-height: 100%; row-gap: 0; padding: 28px 20px; }
+#welcome[data-quiet] :is(.welcome-picture, .welcome-about, .welcome-lead, .welcome-tagline, .welcome-hello) { display: none; }
+#welcome[data-quiet] .welcome-intro { justify-self: center; text-align: center; }
+#welcome[data-quiet] .welcome-intro::before { width: 36px; height: 52px; margin: 0 auto 14px; background-position: center; }
+#welcome[data-quiet] .welcome-title { margin: 0; font-size: 34px; }
+#welcome[data-quiet] .drop-area { margin-top: 24px; }
+#welcome[data-quiet] .sample-links { justify-content: center; margin-top: 18px; }
+#welcome[data-quiet] .sample-links > span { flex-basis: auto; margin-inline-end: 12px; }
 
 /* ---- 2画面目：どんなツールか ---- */
 .welcome-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 56px 48px; width: min(1004px, 100% - 64px); margin: 0 auto; padding: 40px 0 96px; border-top: 1px solid var(--ui); }
-.welcome-about h2 { margin: 0; font: 600 24px/1.4 var(--font-display); }
+.welcome-about h2 { margin: 0; font: 600 20px/1.5 var(--font-ui); }
 .welcome-about :is(p, li) { margin: 0; max-width: 38em; font-size: 15px; line-height: 1.9; text-wrap: pretty; word-break: auto-phrase; }
 .welcome-about p + p { margin-top: 14px; }
 .welcome-about ol { margin: 0; padding-inline-start: 1.5em; }
@@ -73,9 +82,6 @@
   .welcome-start .drop-area { margin-top: 0; }
   .welcome-file pre { font-size: 9px; line-height: 1.65; }
   .welcome-file { padding: 9px 11px 10px; }
-  .welcome-file b { margin-bottom: 4px; font-size: 11px; }
-  .welcome-file.ulss { padding: 11px 14px 12px; }
-  .welcome-file.ulss pre { font-size: 11px; }
   .welcome-about { grid-template-columns: minmax(0, 1fr); width: calc(100% - 40px); gap: 14px; padding: 40px 0 72px; }
   .welcome-about > h2:not(:first-child) { margin-top: 36px; }
 }

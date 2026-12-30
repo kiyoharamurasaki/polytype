@@ -1,0 +1,350 @@
+diff --git a/docs/site/about.de.md b/docs/site/about.de.md
+index 53afc7f..4d60ec6 100644
+--- a/docs/site/about.de.md
++++ b/docs/site/about.de.md
+@@ -8,7 +8,7 @@ Ich mag Ulysses, deshalb habe ich Polytype entwickelt.
+ 
+ ## So geht’s
+ 
+-1. **Manuskript oder Stil öffnen.** Zieh eine .md- oder .ulss-Datei ins Fenster, wähle sie aus oder füge den Inhalt mit ⌘V ein. Das Format wird automatisch erkannt. Bearbeite den Text in deinem Editor und lade ihn hier neu.
++1. **Manuskript oder Stil öffnen.** Zieh eine .md- oder .ulss-Datei ins Fenster oder wähle sie aus. Mit Bildern legst du den ganzen Ordner ab. Aus Ulysses exportierst du als Text im Format TextPack oder TextBundle, dann kommen die Bilder mit. Bearbeite den Text in deinem Editor und lade ihn hier neu.
+ 2. **Vorlage wählen.** Wähle eine Vorlage für den Druck im Ordner oder für ein PDF. Wenn du eine .ulss-Datei geöffnet hast, beginnst du mit diesem Stil.
+ 3. **Anpassen und drucken.** Stelle Papierformat, Ränder, Schrift und Farben ein und drucke den Text oder speichere ihn als PDF. Lade die .ulss-Datei herunter, um eine Kopie deiner Einstellungen zu behalten. Öffne sie in Polytype, um sie wiederherzustellen, auch wenn du Ulysses nicht nutzt.
+ 
+@@ -18,7 +18,7 @@ Für den Druck und PDF-Export japanischer Texte empfehlen wir Chrome, da der Bro
+ 
+ 1. Wähle in Ulysses unter Einstellungen › Stile einen Stil und klicke auf „Stil exportieren“.
+ 2. Speichere den Stil als Ulysses-Stilpaket (.ulstyle) oder als Stylesheet-Datei (.ulss).
+-3. Öffne die gespeicherte Datei in Polytype. Alternativ kannst du in Ulysses „Bearbeiten“ wählen, den gesamten Code kopieren und ihn in Polytype einfügen.
++3. Öffne die gespeicherte Datei in Polytype.
+ 
+ ## Einen Stil zu Ulysses hinzufügen
+ 
+diff --git a/docs/site/about.en.md b/docs/site/about.en.md
+index e648809..da28474 100644
+--- a/docs/site/about.en.md
++++ b/docs/site/about.en.md
+@@ -8,7 +8,7 @@ I made Polytype because I love Ulysses.
+ 
+ ## How to use it
+ 
+-1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file. For a manuscript with images, you can drop the entire folder. Polytype detects the file type automatically. Make edits in your usual editor, then reopen the manuscript here.
++1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file. For a manuscript with images, you can drop the entire folder. From Ulysses, export as Text and pick TextPack or TextBundle to bring the images along. Polytype detects the file type automatically. Make edits in your usual editor, then reopen the manuscript here.
+ 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
+ 3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Download the .ulss file to keep a copy of your settings. Open it in Polytype to bring them back, even if you don’t use Ulysses.
+ 
+diff --git a/docs/site/about.ja.md b/docs/site/about.ja.md
+index 8ca8c74..a63e357 100644
+--- a/docs/site/about.ja.md
++++ b/docs/site/about.ja.md
+@@ -8,7 +8,7 @@ Ulysses が好きだから作りました。
+ 
+ ## 使い方
+ 
+-1. **原稿かスタイルを入れる。** .md か .ulss のファイルをドロップするか選びます。画像つきの原稿はフォルダごとドロップできます。原稿なのかスタイルなのかは、自動で判断します。原稿はお使いのエディタで直し、ここでは開き直すだけです。
++1. **原稿かスタイルを入れる。** .md か .ulss のファイルをドロップするか選びます。画像つきの原稿はフォルダごとドロップできます。Ulysses の原稿は、書き出しの「テキスト」で TextPack か TextBundle を選ぶと、画像も一緒に入ります。原稿なのかスタイルなのかは、自動で判断します。原稿はお使いのエディタで直し、ここでは開き直すだけです。
+ 2. **テンプレートを選ぶ。** 刷って綴じるのか、PDF で読むのか。目的に近いものから始めます。.ulss を入れたときは、そのスタイルから始まります。
+ 3. **調整して、刷る。** 紙の大きさ、余白、文字、色を整えて、印刷するか PDF に。.ulss をダウンロードしておくと、あとで Polytype で開いて同じ設定に戻せます。Ulysses を使っていなくても、設定の控えになります。
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index d1f232e..8185c6e 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -73,10 +73,10 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ ## How is the manuscript read?
+ 
+-- Line breaks can be read in two ways: each line is a paragraph (Ulysses), or blank lines separate paragraphs (Markdown). Polytype decides from the markup and the blank lines. If it is wrong, change “Line breaks” for the manuscript.
+-- In the Ulysses way, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
++- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. If it is wrong, change “Line breaks” for the manuscript.
++- When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+ - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
+-- HTML comments `<!-- -->` are omitted from the printed page. In Ulysses mode, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
++- HTML comments `<!-- -->` are omitted from the printed page. When each line is a paragraph, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
+ - Of HTML, only line breaks, superscript, subscript, ruby and figures are read. Other tags are printed as written.
+ - A missing image is replaced by a line naming its path. Images on other sites are never fetched.
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 29c4bd6..30a1af8 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -73,10 +73,10 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## 原稿はどう読まれる？
+ 
+-- 改行の読み方は2つあります。1行を1段落にする読み方（Ulysses）と、空行で段落を分ける読み方（Markdown）です。中の記号と、段落の間の空行を見て決めます。違っていたら、原稿の「改行の扱い」で変えられます。
+-- Ulysses の読み方では、空行と、行の頭の全角の空白を消します。段落の中の改行は、段落の区切りに直します。元のファイルは変えません。
++- 改行の読み方は2つあります。1行を1段落にする読み方と、空行で段落を分ける読み方です。Ulysses から書き出した TextPack と TextBundle は、いつも1行を1段落にします。.md は、中の記号と、段落の間の空行を見て決めます。違っていたら、原稿の「改行の扱い」で変えられます。
++- 1行を1段落にする読み方では、空行と、行の頭の全角の空白を消します。段落の中の改行は、段落の区切りに直します。元のファイルは変えません。
+ - 原稿の冒頭の `---` で囲んだ欄に `lang: ja`、`lang: en`、`lang: de` があれば、その言語で組みます。指定がなければ、ひらがなかカタカナのある原稿は日本語、ほかの原稿は画面の言語で組みます。
+-- HTML コメント `<!-- -->` は紙面から省きます。Ulysses の読み方では、`%%` のコメント、`++文字++`、`||削除||` も省きます。`==マーカー==` の中身は、ふつうの文字として組みます。
++- HTML コメント `<!-- -->` は紙面から省きます。1行を1段落にする読み方では、`%%` のコメント、`++文字++`、`||削除||` も省きます。`==マーカー==` の中身は、ふつうの文字として組みます。
+ - HTML は、改行・上付き・下付き・ルビ・図だけを読みます。ほかのタグは、書いたままの文字で出します。
+ - 見つからない画像は、場所を知らせる文に替えます。ほかのサイトの画像は読みに行きません。
+ 
+diff --git a/index.html b/index.html
+index 72f3c78..fcbc538 100644
+--- a/index.html
++++ b/index.html
+@@ -69,8 +69,8 @@
+           <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
+           <fieldset id="reading-mode">
+           <legend data-text="readingMode">改行の扱い</legend>
+-          <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする（Ulysses）</span></label>
+-          <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける（ふつうの Markdown）</span></label>
++          <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする</span></label>
++          <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける</span></label>
+         </fieldset>
+         </section>
+         <div class="menu-group">
+@@ -117,6 +117,7 @@
+           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 11v6m-3-3 3 3 3-3"/></svg>
+           <p id="drop-label" data-text="drop">.md か .ulss をここにドロップ</p>
+           <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
++          <p class="drop-folder" data-text="dropUlysses">Ulysses からは、TextPack で書き出す</p>
+           <div class="welcome-actions">
+             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
+           </div>
+diff --git a/src/app.js b/src/app.js
+index 8991555..efc053a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -12,7 +12,7 @@ import { printPages, printSelection } from "./print/index.js";
+ import { loadPlurality } from "./plurality.js";
+ import { mountHeaderPreferences } from "./header-preferences.js";
+ import { createStyleLibrary } from "./style-library.js";
+-import { imagesFor, manuscriptsIn, readDirectory, readEntry } from "./manuscript-folder.js";
++import { imagesFor, manuscriptsIn, readDirectory, readEntry, writtenByUlysses } from "./manuscript-folder.js";
+ import { showPublicLinks } from "./public-links.js";
+ import { createWelcome } from "./welcome.js";
+ import { createProblemReport } from "./problem-report.js";
+@@ -220,7 +220,7 @@ function describeDocument() {
+   }
+   $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
+   $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
+-  $("reading-mode").hidden = Boolean(manuscriptBook);
++  $("reading-mode").hidden = Boolean(manuscriptBook || source.fromUlysses);
+   $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
+   $("normalize-info").hidden = !source.breaks;
+   $("normalize-message").textContent = q().breaks(source.breaks || 0);
+@@ -815,19 +815,20 @@ function applyStyle(style) {
+   updatePreview();
+ }
+ 
+-function manuscriptFrom(text, name, { mode, lang, sample, id = crypto.randomUUID() } = {}) {
++function manuscriptFrom(text, name, { mode, lang, sample, fromUlysses = false, id = crypto.randomUUID() } = {}) {
+   const original = text.replace(/^\uFEFF/u, "");
++  if (fromUlysses) mode = "ulysses";
+   mode ??= detectManuscriptMode(original);
+   const fixed = mode === "ulysses" ? normalizeManuscript(original) : { text: original, softBreaks: 0 };
+   return {
+-    id, source: fixed.text, original, mode,
++    id, source: fixed.text, original, mode, fromUlysses,
+     lang: lang ?? manuscriptMetadata(original)?.metadata.lang ?? (/[ぁ-んァ-ン]/u.test(text) ? "ja" : state.language),
+     name, sample, opened: Date.now(), breaks: fixed.softBreaks,
+   };
+ }
+ 
+-function revisedManuscript(text, name, prior) {
+-  const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang });
++function revisedManuscript(text, name, prior, fromUlysses = prior.fromUlysses) {
++  const source = manuscriptFrom(text, name, { id: prior.id, mode: prior.modeOverride, lang: prior.lang, fromUlysses });
+   return { ...source, modeOverride: prior.modeOverride, cover: prior.cover, toc: prior.toc, imageNoticeDismissed: prior.imageNoticeDismissed };
+ }
+ 
+@@ -904,7 +905,7 @@ function confirmReplace(name) {
+   });
+ }
+ 
+-async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [] } = {}) {
++async function acceptText(text, name, { purpose = "any", handle, reload = false, version, files = [], fromUlysses = false } = {}) {
+   if (version !== loadRevision) return;
+   if (!text.trim()) { message("noText", true); return; }
+   const looksLikeStyle = !/^\s*[#>`~]/u.test(text) &&
+@@ -936,7 +937,7 @@ async function acceptText(text, name, { purpose = "any", handle, reload = false,
+   if (reload && !await confirmReplace(name)) return;
+   if (version !== loadRevision) return;
+   const prior = reload && state.manuscript?.name === name ? state.manuscript : null;
+-  const documentValue = prior ? revisedManuscript(text, name, prior) : manuscriptFrom(text, name);
++  const documentValue = prior ? revisedManuscript(text, name, prior, fromUlysses) : manuscriptFrom(text, name, { fromUlysses });
+   const found = files.length ? await readFolderImages(files, documentValue) : [];
+   if (version !== loadRevision) return;
+   setManuscript(documentValue, handle, !!prior);
+@@ -966,7 +967,7 @@ async function acceptFile(file, purpose, handle, reload = false) {
+   if (/\.textpack$/iu.test(file.name)) {
+     try {
+       const { text, files } = await readTextPack(file);
+-      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files });
++      await acceptText(text, file.name, { purpose: "manuscript", reload, version, files, fromUlysses: await writtenByUlysses(files) });
+     } catch {
+       if (version === loadRevision) message("documentError", true);
+     } finally { finishOpen(version); }
+@@ -1061,7 +1062,8 @@ async function acceptFolder(entries) {
+     if (!text.trim()) { message("noText", true); return; }
+     // A TextBundle always calls its manuscript text.md, so its own name says more.
+     const bundle = /([^/]+)\.textbundle\/[^/]+$/iu.exec(manuscript.path);
+-    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name);
++    const fromUlysses = Boolean(bundle) && await writtenByUlysses(files, manuscript.path.slice(0, manuscript.path.lastIndexOf("/") + 1));
++    const draft = manuscriptFrom(text, bundle ? bundle[1] + ".md" : file.name, { fromUlysses });
+     const initialImages = new Map(await readFolderImages(files, draft, manuscript.path));
+     if (!current()) return;
+     setManuscript(draft, undefined, false, undefined, initialImages);
+diff --git a/src/manuscript-folder.js b/src/manuscript-folder.js
+index 5ea7846..9a07335 100644
+--- a/src/manuscript-folder.js
++++ b/src/manuscript-folder.js
+@@ -1,7 +1,7 @@
+ const imageFile = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic)$/iu;
+ const markdownFile = /\.(?:md|markdown)$/iu;
+ const textFile = /\.txt$/iu;
+-const wanted = name => imageFile.test(name) || markdownFile.test(name) || textFile.test(name);
++const wanted = name => imageFile.test(name) || markdownFile.test(name) || textFile.test(name) || name === "info.json";
+ const skipped = name => name.startsWith(".") || name === "node_modules";
+ const fileLimit = 5000;
+ 
+@@ -38,6 +38,15 @@ export async function readDirectory(handle, files = [], parent = "") {
+   return files;
+ }
+ 
++/** Whether Ulysses wrote this TextBundle. It says so in info.json, and there each line is a paragraph. */
++export async function writtenByUlysses(files, folder = "") {
++  const info = files.find(({ path }) => path === folder + "info.json");
++  if (!info) return false;
++  try {
++    return /^com\.(?:ulyssesapp|soulmen)\./u.test(JSON.parse(await (await info.readFile()).text()).creatorIdentifier);
++  } catch { return false; }
++}
++
+ /** Choose among files at the top level, using .txt only when no Markdown is present. */
+ export function manuscriptsIn(files) {
+   const top = files.filter(file => file.topLevel);
+diff --git a/src/markdown.js b/src/markdown.js
+index 7dc70de..ed151d0 100644
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -325,7 +325,11 @@ export function normalizeManuscript(source, {
+       continue;
+     }
+     if (mode === "ulysses" && removeBlankLines && /^[ \t\u3000]*$/u.test(line) &&
+-        !protectedLines.has(i - 1) && !protectedLines.has(i + 1)) continue;
++        !protectedLines.has(i - 1) && !protectedLines.has(i + 1)) {
++      // The blank line ended the paragraph, so a break at the end of the line above has nothing left to break.
++      if (clean.length && !protectedLines.has(i - 1)) clean[clean.length - 1] = clean.at(-1).replace(/(?: {2,}|(?<!\\)\\)$/u, "");
++      continue;
++    }
+ 
+     const parts = splitManuscriptLine(md, line);
+     softBreaks += parts.length - 1;
+diff --git a/src/strings.js b/src/strings.js
+index 6afe764..96e480f 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -5,8 +5,8 @@ const strings = {
+   documentUpdated: ["原稿の変更を読み込みました。", "Manuscript updated.", "Manuskript aktualisiert."],
+   undo: ["元に戻す", "Undo", "Rückgängig"],
+   readingMode: ["改行の扱い", "Line breaks", "Zeilenumbrüche"],
+-  ulyssesMode: ["1行を1段落にする（Ulysses）", "Each line starts a paragraph (Ulysses)", "Jede Zeile beginnt einen Absatz (Ulysses)"],
+-  markdownMode: ["空行で段落を分ける（ふつうの Markdown）", "Blank lines separate paragraphs (Markdown)", "Leerzeilen trennen Absätze (Markdown)"],
++  ulyssesMode: ["1行を1段落にする", "Each line starts a paragraph", "Jede Zeile beginnt einen Absatz"],
++  markdownMode: ["空行で段落を分ける", "Blank lines separate paragraphs", "Leerzeilen trennen Absätze"],
+   thisManuscript: ["この原稿", "This manuscript", "Dieses Manuskript"],
+   checkManuscript: ["組版チェック用の原稿", "Typesetting check sample", "Satz-Prüfmuster"],
+   listComma: ["、", ", ", ", "],
+@@ -15,7 +15,7 @@ const strings = {
+   replaceTitle: ["原稿を入れ替えますか？", "Switch manuscripts?", "Manuskript wechseln?"],
+   replaceNames: ["いまの原稿は「{old}」です。選んだのは「{new}」です。", "“{old}” is open. You chose “{new}”.", "Geöffnet ist „{old}“. Gewählt hast du „{new}“."],
+   replaceConfirm: ["入れ替える", "Switch", "Wechseln"],
+-  ulyzError: ["Ulysses の .ulyz は開けません。TextBundle で書き出してください。", "Polytype can’t open Ulysses .ulyz files. Export as TextBundle instead.", "Ulysses-Dateien (.ulyz) lassen sich nicht öffnen. Exportiere als TextBundle."],
++  ulyzError: ["Ulysses の .ulyz は開けません。TextPack で書き出してください。", "Polytype can’t open Ulysses .ulyz files. Export as TextPack instead.", "Ulysses-Dateien (.ulyz) lassen sich nicht öffnen. Exportiere als TextPack."],
+   chooseImages: ["画像のフォルダを選ぶ", "Choose image folder", "Bilderordner wählen"],
+   missingImages: ["画像が{n}枚足りません：{names}", "Missing images ({n}): {names}", "Fehlende Bilder ({n}): {names}"],
+   dropFolder: ["画像があるときは、フォルダごと", "With images? Drop the whole folder", "Mit Bildern? Lege den ganzen Ordner ab"],
+@@ -52,6 +52,7 @@ const strings = {
+   welcomeFree: ["登録もいりません。原稿・画像・設定は、このブラウザの中だけで扱います。サーバーには送りません。","No account needed. Your manuscript, images and settings stay in this browser. They are never sent to a server.","Du brauchst kein Konto. Manuskript, Bilder und Einstellungen bleiben in diesem Browser. Sie werden nie an einen Server gesendet."],
+   welcomeManuscript: ["# 玉山からの眺め\n\n> 婆娑之洋、美麗之島、\n> 公民之國、在花之中[^63]。","# A View From Yushan\n\n> Swirling ocean, beautiful islands;\n> A transcultural republic of citizens.[^TROC]","# Ausblick vom Yu Shan\n\n> \"Wirbelnder Ozean, wunderschöne Inseln;\n> eine transkulturelle Republik von Bürger:innen.[^TROC]\""],
+   welcomePageAlt: ["組み上がったページの例", "Example of a finished page", "Beispiel einer fertigen Seite"],
++  dropUlysses: ["Ulysses からは、TextPack で書き出す", "From Ulysses? Export as TextPack", "Aus Ulysses? Als TextPack exportieren"],
+   drop: [".md か .ulss をここにドロップ", "Drop a .md or .ulss file here", ".md- oder .ulss-Datei hier ablegen"],
+   chooseFile: ["ファイルを選ぶ", "Choose a file", "Datei wählen"],
+   bookSource: ["収録版の出典", "Source edition", "Quellausgabe"],
+diff --git a/tests/manuscript-folder.test.mjs b/tests/manuscript-folder.test.mjs
+index 4a81580..457b78f 100644
+--- a/tests/manuscript-folder.test.mjs
++++ b/tests/manuscript-folder.test.mjs
+@@ -1,6 +1,6 @@
+ import assert from "node:assert/strict";
+ import test from "node:test";
+-import { imagesFor, manuscriptsIn, matchImage, readDirectory, readEntry } from "../src/manuscript-folder.js";
++import { imagesFor, manuscriptsIn, matchImage, readDirectory, readEntry, writtenByUlysses } from "../src/manuscript-folder.js";
+ 
+ const list = (...paths) => paths.map(path => ({ path, file: path }));
+ const map = entries => new Map(entries.map(({ path, file }) => [path.normalize("NFC"), file]));
+@@ -48,3 +48,13 @@ test("同じ名前の画像は、書かれた場所に近いものを選ぶ", ()
+   assert.equal(matchImage("無い.png", images), null);
+   assert.equal(matchImage("fig.png", map(list("本/別/fig.png", "本/fig.png"))), "本/fig.png");
+ });
++
++test("Ulysses が書いた TextBundle だけを見分ける", async () => {
++  const bundle = text => [{ path: "本.textbundle/info.json", readFile: async () => ({ text: async () => text }) }];
++  const check = text => writtenByUlysses(bundle(text), "本.textbundle/");
++  assert.equal(await check('{"creatorIdentifier":"com.ulyssesapp.mac"}'), true);
++  assert.equal(await check('{"creatorIdentifier":"net.shinyfrog.bear"}'), false);
++  assert.equal(await check("{}"), false);
++  assert.equal(await check("壊れた JSON"), false);
++  assert.equal(await writtenByUlysses([], "本.textbundle/"), false);
++});
+diff --git a/tests/markdown.test.mjs b/tests/markdown.test.mjs
+index dd6766e..7815d8f 100644
+--- a/tests/markdown.test.mjs
++++ b/tests/markdown.test.mjs
+@@ -34,6 +34,12 @@ test("本文の段落区切りと Ulysses の記法から読み方を選ぶ", ()
+   assert.equal(detectManuscriptMode("一行目  \n同じ段落"), "markdown");
+ });
+ 
++test("Ulysses の読み方でも、空行の前の改行の印で段落をつなげない", () => {
++  const source = "一段落目。  \n\n二段落目。\\\n\n三段落目。  \n同じ段落。";
++  const paragraphs = text => parseMarkdown(normalizeManuscript(text).text).blocks.map(block => block.html);
++  assert.deepEqual(paragraphs(source), ["<p>一段落目。</p>\n", "<p>二段落目。</p>\n", "<p>三段落目。<br>\n同じ段落。</p>\n"]);
++});
++
+ test("太字・強調・太字の強調、語中のアンダースコア", () => {
+   assert.equal(html("**一** __二__ *三* _四_ ***五*** snake_case_name"),
+     "<p><strong>一</strong> <strong>二</strong> <em>三</em> <em>四</em> <em><strong>五</strong></em> snake_case_name</p>\n");
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 735e7ae..44af598 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -2469,8 +2469,32 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   await heading("束の原稿").waitFor();
+   await page.locator("#pages figure img").waitFor();
+   assert.equal(await notice.isHidden(), true);
++  await page.locator("#document-name").click();
++  assert.equal(await page.locator("#reading-mode").isVisible(), true);
++  await page.keyboard.press("Escape");
++
++  // Ulysses says in info.json that it wrote the file. Each line is a paragraph there, even beside a blank line.
++  const fromUlysses = "# 題\n一段落目。\n二段落目。\n\n三段落目。";
++  await page.locator("#file-input").setInputFiles({ name: "Ulysses.textpack", mimeType: "application/zip", buffer: storedZip([
++    ["Content.textbundle/info.json", Buffer.from('{"creatorIdentifier":"com.ulyssesapp.mac"}')],
++    ["Content.textbundle/text.md", Buffer.from(fromUlysses)],
++  ]) });
++  await heading("題").waitFor();
++  assert.deepEqual(await page.locator("#pages .tb p").allTextContents(), ["一段落目。", "二段落目。", "三段落目。"]);
++  for (const reload of [false, true]) {
++    if (reload) { await page.reload(); await heading("題").waitFor(); }
++    await page.locator("#document-name").click();
++    assert.equal(await page.locator("#reopen").isVisible(), true);
++    assert.equal(await page.locator("#reading-mode").isVisible(), false);
++    await page.keyboard.press("Escape");
++  }
++  await page.locator("#file-input").setInputFiles(file("ふつう.md", fromUlysses));
++  await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 2);
++  await page.locator("#document-name").click();
++  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
++  await page.keyboard.press("Escape");
+   await page.locator("#file-input").setInputFiles({ name: "本.ulyz", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
+-  await page.locator("#status").filter({ hasText: /TextBundle で書き出して/u }).waitFor();
++  await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+ });
+ 
+ /** An uncompressed ZIP archive. The reader doesn't check CRCs. */

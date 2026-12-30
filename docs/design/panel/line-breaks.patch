@@ -1,0 +1,317 @@
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 4473795..a216c52 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -73,7 +73,7 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ ## How is the manuscript read?
+ 
+-- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. If it is wrong, change “Line breaks” for the manuscript.
++- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Text on the right, so you can change it.
+ - When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+ - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
+ - HTML comments `<!-- -->` are omitted from the printed page. When each line is a paragraph, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 8ee0457..48487c2 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -73,7 +73,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## 原稿はどう読まれる？
+ 
+-- 改行の読み方は2つあります。1行を1段落にする読み方と、空行で段落を分ける読み方です。Ulysses から書き出した TextPack と TextBundle は、いつも1行を1段落にします。.md は、中の記号と、段落の間の空行を見て決めます。違っていたら、原稿の「改行の扱い」で変えられます。
++- 改行の読み方は2つあります。1行を1段落にする読み方と、空行で段落を分ける読み方です。Ulysses から書き出した TextPack と TextBundle は、いつも1行を1段落にします。.md は、中の記号と、段落の間の空行を見て決めます。読み方で段落が変わる原稿では、右の「本文」に「改行」が出て、変えられます。
+ - 1行を1段落にする読み方では、空行と、行の頭の全角の空白を消します。段落の中の改行は、段落の区切りに直します。元のファイルは変えません。
+ - 原稿の冒頭の `---` で囲んだ欄に `lang: ja`、`lang: en`、`lang: de` があれば、その言語で組みます。指定がなければ、ひらがなかカタカナのある原稿は日本語、ほかの原稿は画面の言語で組みます。
+ - HTML コメント `<!-- -->` は紙面から省きます。1行を1段落にする読み方では、`%%` のコメント、`++文字++`、`||削除||` も省きます。`==マーカー==` の中身は、ふつうの文字として組みます。
+diff --git a/index.html b/index.html
+index f7a509e..8f67cad 100644
+--- a/index.html
++++ b/index.html
+@@ -31,9 +31,9 @@
+ <body>
+ <svg hidden aria-hidden="true">
+   <!-- 揃え。どれも4本。紙はなし -->
+-  <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h18M3 14.3h18M3 19h11"/></symbol>
+-  <symbol id="align-left" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h11M3 14.3h15M3 19h8"/></symbol>
+-  <symbol id="align-center" viewBox="0 0 24 24"><path d="M3 5h18M6.5 9.7h11M4.5 14.3h15M8 19h8"/></symbol>
++  <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 10.5h17M3.5 14.5h17M3.5 18.5h10"/></symbol>
++  <symbol id="align-left" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 10.5h10M3.5 14.5h14M3.5 18.5h7"/></symbol>
++  <symbol id="align-center" viewBox="0 0 24 24"><path d="M3.5 6.5h17M7 10.5h10M5 14.5h14M8.5 18.5h7"/></symbol>
+   <!-- 線画の紙 -->
+   <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-hole" d="M9 5.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8zM9 14.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8z"/></symbol>
+   <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8.5 8.5h7M10 12.5h4"/></symbol>
+@@ -66,11 +66,6 @@
+           <p id="reload-hint"></p>
+           <button class="btn" type="button" id="image-button"><span data-text="pickImages">画像を選ぶ</span><strong data-text="pickImages" hidden>画像を選ぶ</strong></button>
+           <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
+-          <fieldset id="reading-mode">
+-          <legend data-text="readingMode">改行の扱い</legend>
+-          <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする</span></label>
+-          <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける</span></label>
+-        </fieldset>
+         </section>
+         <div class="menu-group">
+           <button class="btn" type="button" id="mobile-finish" data-text="finish">終了</button>
+diff --git a/src/app.js b/src/app.js
+index 3a434d0..805604c 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,4 @@
+-import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
++import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "./markdown.js";
+ import { manuscriptMetadata } from "./markdown/rules.js";
+ import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+ import { interfaceLanguage, quantities, translate } from "./strings.js";
+@@ -37,7 +37,9 @@ const letterChoices = { normal: "T", bold: "B", italic: "I" };
+ const followsBody = new Set(["qa", "fna"]);
+ const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
+ const bookOptionField = key => ({ key, label: key, type: "bookOption", options: { yes: "includeOnPaper", no: "omitFromPaper" } });
+-const segmentedChoices = new Set([...alignmentChoices, "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
++// How the manuscript is read. It belongs to the manuscript, not to the style.
++const lineBreakField = { key: "lineBreaks", label: "lineBreaks", type: "choice", options: { ulysses: "breakParagraph", markdown: "breakJoin" } };
++const segmentedChoices = new Set([...alignmentChoices, "lineBreaks", "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
+ const previous = loadSession();
+ const savedManuscript = previous.manuscript;
+ const state = {
+@@ -218,9 +220,6 @@ function describeDocument() {
+     credit.href = manuscriptBook.reference;
+     credit.textContent = t("bookSource") + " · " + manuscriptBook.provenance;
+   }
+-  $("reading-mode").querySelector('input[value="markdown"]').checked = source.mode === "markdown";
+-  $("reading-mode").querySelector('input[value="ulysses"]').checked = source.mode === "ulysses";
+-  $("reading-mode").hidden = Boolean(manuscriptBook || source.fromUlysses);
+   $("reload-hint").textContent = t(automaticReload ? "automaticReload" : "manualReload");
+   $("normalize-info").hidden = !source.breaks;
+   $("normalize-message").textContent = q().breaks(source.breaks || 0);
+@@ -595,6 +594,7 @@ function drawControls() {
+     const rows = document.createElement("div");
+     rows.id = "settings-group-" + key;
+     rows.append(...fields.map(field => adjustmentRow(field)));
++    if (key === "body") rows.append(adjustmentRow(lineBreakField, state.manuscript?.mode, changeLineBreaks));
+     if (extra) {
+       const details = document.createElement("details");
+       details.id = (key === "headings" ? "heading" : key) + "-details";
+@@ -630,6 +630,26 @@ function drawControls() {
+   showRelevantSettings();
+ }
+ 
++function changeLineBreaks(mode) {
++  const manuscript = state.manuscript;
++  if (!manuscript || manuscript.mode === mode) return;
++  manuscript.modeOverride = mode;
++  const revised = revisedManuscript(manuscript.original, manuscript.name, manuscript);
++  Object.assign(manuscript, { mode: revised.mode, source: revised.source, breaks: revised.breaks });
++  remember();
++  updatePreview(true);
++}
++
++/** Ulysses files are always read the same way. For others, only ask when the answer changes the paragraphs. */
++let checkedBreaks = {};
++function lineBreaksMatter() {
++  const source = state.manuscript;
++  if (!source || manuscriptBook || source.fromUlysses) return false;
++  const text = source.original ?? source.source;
++  if (checkedBreaks.text !== text) checkedBreaks = { text, found: hasBreaksInParagraphs(text) };
++  return checkedBreaks.found;
++}
++
+ /** Only offer settings for things the manuscript has, and children only while their parent is on. */
+ function showRelevantSettings(animate = false) {
+   const { settings } = state;
+@@ -641,6 +661,10 @@ function showRelevantSettings(animate = false) {
+     element.hidden = !visible;
+   };
+   const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
++  showRow("lineBreaks", lineBreaksMatter());
++  for (const button of $("setting-lineBreaks").children) {
++    button.setAttribute("aria-pressed", String(button.dataset.value === state.manuscript?.mode));
++  }
+   showRow("hda", settings.hd !== "none");
+   for (const key of ["dw", "dp"]) showRow(key, Number(settings.dl) > 0);
+   if (state.manuscript && !parsed) return;
+@@ -1260,15 +1284,6 @@ for (const id of ["page-source", "view-source"]) {
+ $("source-previous").addEventListener("click", () => showPageSource(-1));
+ $("source-next").addEventListener("click", () => showPageSource(1));
+ $("source-dialog").addEventListener("close", () => { $("src").textContent = ""; });
+-$("reading-mode").addEventListener("change", event => {
+-  if (!event.target.checked) return;
+-  const manuscript = state.manuscript;
+-  manuscript.modeOverride = event.target.value;
+-  const revised = revisedManuscript(manuscript.original, manuscript.name, manuscript);
+-  Object.assign(manuscript, { mode: revised.mode, source: revised.source, breaks: revised.breaks });
+-  remember();
+-  updatePreview(true);
+-});
+ $("undo-normalize").addEventListener("click", () => {
+   state.manuscript.source = state.manuscript.original;
+   state.manuscript.breaks = 0;
+diff --git a/src/header-preferences.js b/src/header-preferences.js
+index 95dbb9e..a4e0ec6 100644
+--- a/src/header-preferences.js
++++ b/src/header-preferences.js
+@@ -1,5 +1,7 @@
+ import { interfaceLanguages, translate } from "./strings.js";
+ 
++// The light colours wait for a later version. Set this to true to bring the button back.
++const lightTheme = false;
+ const names = { ja: "日本語", en: "English", de: "Deutsch" };
+ 
+ export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
+@@ -61,10 +63,12 @@ export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
+     event.preventDefault();
+     menu.showPopover();
+   });
++  themeButton.hidden = !lightTheme;
+   themeButton.addEventListener("click", changeTheme);
+ 
+   return function update(language, theme) {
+     document.documentElement.lang = language;
++    if (!lightTheme) theme = "dark";
+     document.documentElement.dataset.theme = theme;
+     const themeLabel = translate(language, "theme");
+     themeButton.setAttribute("aria-label", themeLabel);
+diff --git a/src/markdown.js b/src/markdown.js
+index ed151d0..5249646 100644
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -174,6 +174,11 @@ export function detectManuscriptMode(source) {
+   return "markdown";
+ }
+ 
++/** Whether a single line break stands inside a paragraph, so that the two ways of reading differ. */
++export function hasBreaksInParagraphs(source) {
++  return parsers.markdown.parse(source, {}).some(token => token.children?.some(child => child.type === "softbreak"));
++}
++
+ function extractDefinitions(tokens, md, env) {
+   const definitions = new Map();
+   const start = tokens.findIndex(token => token.type === "footnote_block_open");
+diff --git a/src/strings.js b/src/strings.js
+index fe4a37a..8a92f4c 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -4,9 +4,9 @@ const strings = {
+   manualReload: ["直した原稿か、別の原稿を選びます。", "Choose the edited file or another one.", "Geänderte oder andere Datei wählen."],
+   documentUpdated: ["原稿の変更を読み込みました。", "Manuscript updated.", "Manuskript aktualisiert."],
+   undo: ["元に戻す", "Undo", "Rückgängig"],
+-  readingMode: ["改行の扱い", "Line breaks", "Zeilenumbrüche"],
+-  ulyssesMode: ["1行を1段落にする", "Each line starts a paragraph", "Jede Zeile beginnt einen Absatz"],
+-  markdownMode: ["空行で段落を分ける", "Blank lines separate paragraphs", "Leerzeilen trennen Absätze"],
++  lineBreaks: ["改行", "Line breaks", "Zeilenumbrüche"],
++  breakParagraph: ["段落にする", "Paragraph", "Absatz"],
++  breakJoin: ["つなげる", "Join", "Verbinden"],
+   thisManuscript: ["この原稿", "This manuscript", "Dieses Manuskript"],
+   checkManuscript: ["組版チェック用の原稿", "Typesetting check sample", "Satz-Prüfmuster"],
+   listComma: ["、", ", ", ", "],
+diff --git a/tests/markdown.test.mjs b/tests/markdown.test.mjs
+index 7815d8f..f59b8fe 100644
+--- a/tests/markdown.test.mjs
++++ b/tests/markdown.test.mjs
+@@ -1,7 +1,7 @@
+ import assert from "node:assert/strict";
+ import { readdir, readFile } from "node:fs/promises";
+ import test from "node:test";
+-import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
++import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
+ import { correctChapter } from "../tools/plurality-edits.mjs";
+ 
+ const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
+@@ -337,3 +337,9 @@ test("Obsidian の埋め込みと手元の場所の画像を図にし、リン
+   assert.match(figures("![外](file:///x/a.png)"), /data-image-path="file:\/\/\/x\/a.png"/u);
+   assert.doesNotMatch(figures("[外](file:///x/a.md) ![[ノート]] `![[a.png]]`"), /<a |<figure/u);
+ });
++
++test("段落の中に改行がある原稿だけを見分ける", () => {
++  assert.equal(hasBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), false);
++  assert.equal(hasBreaksInParagraphs("# 題\n\n一行目\n二行目"), true);
++  assert.equal(hasBreaksInParagraphs("> 一行目\n> 二行目"), true);
++});
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index c910382..491088c 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -2465,9 +2465,8 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   await heading("束の原稿").waitFor();
+   await page.locator("#pages figure img").waitFor();
+   assert.equal(await notice.isHidden(), true);
+-  await page.locator("#document-name").click();
+-  assert.equal(await page.locator("#reading-mode").isVisible(), true);
+-  await page.keyboard.press("Escape");
++  const lineBreaks = page.locator("#setting-lineBreaks");
++  assert.equal(await lineBreaks.isVisible(), false);
+ 
+   // Ulysses says in info.json that it wrote the file. Each line is a paragraph there, even beside a blank line.
+   const fromUlysses = "# 題\n一段落目。\n二段落目。\n\n三段落目。";
+@@ -2479,16 +2478,15 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   assert.deepEqual(await page.locator("#pages .tb p").allTextContents(), ["一段落目。", "二段落目。", "三段落目。"]);
+   for (const reload of [false, true]) {
+     if (reload) { await page.reload(); await heading("題").waitFor(); }
+-    await page.locator("#document-name").click();
+-    assert.equal(await page.locator("#reopen").isVisible(), true);
+-    assert.equal(await page.locator("#reading-mode").isVisible(), false);
+-    await page.keyboard.press("Escape");
++    assert.equal(await page.locator("#setting-align").isVisible(), true);
++    assert.equal(await lineBreaks.isVisible(), false);
+   }
+   await page.locator("#file-input").setInputFiles(file("ふつう.md", fromUlysses));
+   await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 2);
+-  await page.locator("#document-name").click();
+-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+-  await page.keyboard.press("Escape");
++  assert.equal(await lineBreaks.isVisible(), true);
++  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
++  await lineBreaks.getByRole("button", { name: "段落にする", exact: true }).click();
++  await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 3);
+   await page.locator("#file-input").setInputFiles({ name: "本.ulyz", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
+   await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+ });
+@@ -2552,8 +2550,8 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   assert.equal(await browserNote.isVisible(), false);
+   await page.setViewportSize({ width: 1370, height: 920 });
+   assert.equal(await page.locator("#workbench").isVisible(), false);
+-  await page.locator("#theme-button").click();
+-  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
++  assert.equal(await page.locator("#theme-button").isVisible(), false);
++  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+   const prefaceParagraphs = page.locator("#pages .tb > p");
+ 
+   const preface = await readFile(path.join(root, "samples/plurality-preface-ja.md"), "utf8");
+@@ -2573,7 +2571,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.reload();
+   await prefaceParagraphs.nth(8).waitFor();
+   assert.equal(await prefaceParagraphs.count(), 9);
+-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
++  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
+   await page.locator("#document-name").click();
+   assert.equal(await page.locator("#close-document").count(), 0);
+   await page.locator("#mobile-finish").click();
+@@ -2739,8 +2737,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   assert.equal(await email.evaluate(link => link.closest("dd").textContent.trim()), "info@polytype.ink");
+   await page.goBack();
+   await importHeading.waitFor();
+-  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+-  await page.locator("#theme-button").click();
++  assert.equal(await page.locator("#theme-button").isVisible(), false);
+   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+   await page.locator("#language").click();
+   assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(), ["日本語", "English"]);
+@@ -2779,14 +2776,15 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
+   await page.locator("#document-name").click();
+   assert.match(await page.locator("#reload-hint").textContent(), /load on their own/u);
+-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
+-  await page.locator('#reading-mode [value="markdown"]').check();
++  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "ulysses");
++  await page.keyboard.press("Escape");
++  await page.locator('#setting-lineBreaks [data-value="markdown"]').click();
+   await page.evaluate(async () => {
+     await window.replaceFileContent("# Aktualisiert\n\nEine Zeile\nNoch eine Zeile");
+     window.dispatchEvent(new Event("focus"));
+   });
+   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
++  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
+   await page.reload();
+   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
+   await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("load on their own"));

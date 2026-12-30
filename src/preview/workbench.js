@@ -5,9 +5,12 @@ import { createCoverSheets, fitCoverText } from "./cover.js";
 import { pageMarkdown } from "./page-source.js";
 import { createZoom } from "./zoom.js";
 import { bindPaperNavigation } from "./pan.js";
-import { headingColors, headingLevels, paperSizes } from "../settings.js";
+import { defaults, headingColors, headingLevels, paperSizes } from "../settings.js";
 
-const paintOnlySettings = new Set(["unit", "tc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+const paintOnlySettings = new Set(["unit", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+
+// Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
+const ownInk = value => value === defaults.tc ? "currentColor" : value;
 
 function typography(root, settings) {
   const s = settings;
@@ -18,7 +21,7 @@ function typography(root, settings) {
     "body-font": font + ", " + fallback, "body-weight": s.weight,
     "body-size": s.size + "pt", "body-leading": s.lh / 100, "body-indent": s.indent + "em",
     "body-align": s.align === "justified" ? "justify" : "left", "body-hyphens": s.hyph === "yes" ? "auto" : "manual",
-    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "emphasis-ink": s.ec, "quote-ink": s.qc, "code-color": s.blue,
+    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "code-color": s.blue,
     ...Object.fromEntries(headingLevels.flatMap(level => [
       ["heading-" + level + "-ink", s["hc" + level]],
       ["h" + level + "-size", s["h" + level] + "pt"],
@@ -30,13 +33,13 @@ function typography(root, settings) {
     "math-gap": s.mathGap + "pt",
     "note-size": s.fn + "pt", "note-leading": s.fnlh + "pt", "note-gap": s.fnt + "pt",
     "note-align": (s.fna === "inherit" ? s.align : s.fna) === "justified" ? "justify" : "left",
-    "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-gap": s.ds + "pt",
+    "note-rule-length": s.dl + "mm", "note-rule-weight": s.dw + "pt", "note-rule-scale": s.dw * 4 / 3, "note-rule-gap": s.ds + "pt",
     "note-rule-start": s.dp === "right" ? "auto" : "0", "page-number-bottom": s.pnb + "mm",
   };
   root.toggleAttribute("data-running-head", s.hd === "chapter" && s.paper !== "Kindle");
   for (const [name, value] of Object.entries(values)) {
     const property = "--" + name;
-    if (root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
+    if (root.style.getPropertyValue(property) !== String(value)) root.style.setProperty(property, value);
   }
 }
 

@@ -69,14 +69,14 @@ When a page would end a line or more short, space is added in this order. The la
 
 ## What does Kindle paper change?
 
-- Choosing Kindle paper sets all margins to 6 mm, one-sided, without punch hole guides. Headers and page numbers are left out. Choosing another paper brings your earlier settings back.
+- Choosing Kindle paper sets all margins to 6 mm, one-sided, without punch hole guides. Headers and footers are left out. Choosing another paper brings your earlier settings back.
 
 ## How is the manuscript read?
 
-- Line breaks can be read in two ways: each line is a paragraph (Ulysses), or blank lines separate paragraphs (Markdown). Polytype decides from the markup and the blank lines. If it is wrong, change “Line breaks” for the manuscript.
-- In the Ulysses way, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Text on the right, so you can change it.
+- When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
 - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
-- HTML comments `<!-- -->` are omitted from the printed page. In Ulysses mode, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
+- HTML comments `<!-- -->` are omitted from the printed page. When each line is a paragraph, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
 - Of HTML, only line breaks, superscript, subscript, ruby and figures are read. Other tags are printed as written.
 - A missing image is replaced by a line naming its path. Images on other sites are never fetched.
 

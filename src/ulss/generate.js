@@ -1,4 +1,4 @@
-import { headingLevels, paperSizes, restoreSettings } from "../settings.js";
+import { defaults, headingLevels, paperSizes, restoreSettings } from "../settings.js";
 import { propertyMap } from "./parse.js";
 
 const metadataText = value => String(value ?? "").replace(/[\r\n\u2028\u2029]/gu, " ").trim();
@@ -138,9 +138,9 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     block("block-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-size": Math.max(8, s.size - 1) + "pt" }),
     block("block-code paragraph", { "first-line-indent": "0em", "text-alignment": "left", hyphenation: "no" }),
     block("inline-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-weight": "normal", "font-slant": "normal" }),
-    block("inline-strong", { "font-weight": "bold" }),
+    block("inline-strong", { ...(s.sc !== defaults.tc && { "font-color": s.sc }), "font-weight": "bold" }),
     ...["inline-emphasis", "inline-citation"].map(selector => block(selector, {
-      "font-color": s.ec, ...(s.em === "bold" ? { "font-weight": "bold" } : { "font-slant": s.em }),
+      "font-color": s.ec === defaults.tc ? s.tc : s.ec, ...(s.em === "bold" ? { "font-weight": "bold" } : { "font-slant": s.em }),
     })),
     block("inline-link", linkStyle),
     block("block-quote inline-link", linkStyle),

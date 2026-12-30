@@ -6,6 +6,8 @@ export function createWelcome(root, { firstVisit, markVisited }) {
   const paper = picture.querySelector(".welcome-paper");
   const lead = root.querySelector(".welcome-lead");
   const manuscript = picture.querySelector("[data-welcome-manuscript]");
+  // The full page is for the first visit. After that, only the way in.
+  root.toggleAttribute("data-quiet", !firstVisit);
   let visible = false;
   let language;
 
@@ -42,6 +44,7 @@ export function createWelcome(root, { firstVisit, markVisited }) {
     visible = next;
     if (!visible) {
       firstVisit = false;
+      root.toggleAttribute("data-quiet", true);
       stopSetting();
       return;
     }
@@ -49,7 +52,7 @@ export function createWelcome(root, { firstVisit, markVisited }) {
       markVisited();
       void playSetting(picture, language);
     }
-    picture.removeAttribute("data-preparing");
+    root.removeAttribute("data-preparing");
   }
 
   return { localize, setVisible };

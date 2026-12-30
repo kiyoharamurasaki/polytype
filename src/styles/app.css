@@ -4,7 +4,7 @@
 @supports (corner-shape: squircle) {
   :root { --radius-s: 10px; --radius-l: 20px; }
   * { corner-shape: squircle; }
-  .color-swatch, .color-swatch::after, input[type="color"], .hole { corner-shape: round; }
+  .color-swatch, .color-swatch::after, .hole { corner-shape: round; }
 }
 
 body {
@@ -75,6 +75,8 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 /* 目次・枠線・設定：3つとも違う絵を大きめに。出ているものに地を付ける（作者、2026-12-30） */
 :is(#toc-toggle, #guides-toggle, #panel-toggle) { min-width: 34px; min-height: 30px; padding: 0; border-radius: var(--radius-s); }
 :is(#toc-toggle, #panel-toggle)[aria-expanded="true"], #guides-toggle[aria-pressed="true"] { color: var(--tx); background: var(--ui); }
+/* 設定：出ているときは右矢印（右へしまう）、隠れているときは左矢印 */
+#panel-toggle[aria-expanded="false"] svg { transform: scaleX(-1); }
 .btn[aria-current], #zoom-fit[aria-pressed="true"], #zoom-real[aria-pressed="true"] { color: var(--accent); }
 /* Nothing changes colour under the pointer (docs/DESIGN.md). */
 .btn.primary, #export-button { background: var(--primary); color: var(--on-primary); }
@@ -175,14 +177,16 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #pages .markdown-page .tb h2 { font-size: var(--h2-size, 13pt); margin-block: var(--h2-before, 18pt) var(--h2-size, 13pt); }
 #pages .markdown-page .tb h3 { font-size: var(--h3-size, 11pt); margin-block: var(--h3-before, 12pt) var(--h3-size, 11pt); }
 #pages .markdown-page .tb :is(h2, h3):first-child { margin-block-start: 0; }
+#pages .markdown-page :is(.tb, .fn) strong { color: var(--strong-ink, currentColor); }
 #pages .markdown-page .tb em, #pages .markdown-page .fn em {
   font-style: var(--emphasis-slant, normal); font-weight: var(--emphasis-weight, bold); color: var(--emphasis-ink, currentColor);
 }
 #pages .markdown-page .tb blockquote { font-style: var(--quote-slant, normal); color: var(--quote-ink, currentColor); text-align: var(--quote-align, inherit); }
 #pages .markdown-page .fn { margin-block-start: var(--note-gap, 12pt); }
 #pages .markdown-page .fn::before {
-  width: var(--note-rule-length, 50mm); border-top-width: var(--note-rule-weight, .5pt);
-  margin-block-end: var(--note-rule-gap, 4pt); margin-inline-start: var(--note-rule-start, 0);
+  /* ブラウザは線の太さを 1px 刻みに丸めるので、1px の線を縦に伸び縮みさせる。1px までは場所が変わらない */
+  width: var(--note-rule-length, 50mm); border-top-width: 1px; transform: scaleY(var(--note-rule-scale, .6667)); transform-origin: top;
+  margin-block-end: calc(var(--note-rule-gap, 4pt) + max(0px, var(--note-rule-weight, .5pt) - 1px)); margin-inline-start: var(--note-rule-start, 0);
 }
 
 .page-navigation { justify-content: center; min-height: 40px; border-top: 1px solid var(--bg-2); color: var(--tx-2); }
@@ -258,30 +262,24 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .in > select:focus-visible, .in:has(> input[type="number"]:focus-visible) { outline: 1px solid var(--accent); outline-offset: -1px; }
 .in input[type="number"]:focus-visible { outline: none; }
 .in input::-webkit-inner-spin-button, .in input::-webkit-outer-spin-button { appearance: none; }
-/* Every colour is a round dot, the free-choice input included. */
-.in input[type="color"] { appearance: none; flex: none; width: 22px; height: 22px; padding: 4px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
-.in input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.in input[type="color"]::-webkit-color-swatch { border: 1px solid var(--tx-2); border-radius: 50%; }
-.in input[type="color"]::-moz-color-swatch { border: 1px solid var(--tx-2); border-radius: 50%; }
 .swatches { gap: 2px; flex-wrap: wrap; }
-.swatches:not(:has([aria-pressed="true"])) input[type="color"] { outline: 1px solid var(--accent); outline-offset: -1px; }
-/* While a preset dot is chosen, the free-choice input is a quiet "+", not a second copy of that colour. */
-.swatches:has([aria-pressed="true"]) input[type="color"] {
-  background:
-    linear-gradient(var(--tx-2), var(--tx-2)) center / 9px 1px no-repeat,
-    linear-gradient(var(--tx-2), var(--tx-2)) center / 1px 9px no-repeat;
-}
-.swatches:has([aria-pressed="true"]) input[type="color"]::-webkit-color-swatch { opacity: 0; }
-.swatches:has([aria-pressed="true"]) input[type="color"]::-moz-color-swatch { opacity: 0; }
-.color-swatch:focus-visible, .swatches input[type="color"]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+/* 「＋」：ほかの色。選んだ色が左の丸にないときは、ここにその色を出す */
+.more-colors { display: grid; place-items: center; flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; corner-shape: round;
+  background: linear-gradient(var(--tx-2), var(--tx-2)) center / 9px 1px no-repeat, linear-gradient(var(--tx-2), var(--tx-2)) center / 1px 9px no-repeat; }
+.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { background: none; outline: 1px solid var(--accent); outline-offset: -1px; }
+.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors::after { content: ""; width: 14px; height: 14px; border-radius: 50%; corner-shape: round; background: var(--swatch); border: 1px solid var(--tx-2); }
+:is(.color-swatch, .more-colors):focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+/* Flexoki の全色。横に色、下へ行くほど濃い */
+.color-popover.document-popover { inset: auto; width: auto; padding: 12px; }
+.color-grid { display: grid; grid-template-columns: repeat(9, 24px); }
+.color-grid .color-swatch { display: grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; }
+.color-grid .color-swatch::after { width: 18px; height: 18px; border-color: var(--ui-3); }
+.color-code { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui); color: var(--tx-2); }
+.color-code input { flex: 1; min-width: 0; width: 0; height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); font-variant-numeric: tabular-nums; }
+.color-code input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .swatches .color-swatch { display: grid; place-items: center; width: 22px; min-height: 22px; padding: 0; border-radius: 50%; }
 .color-swatch::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--swatch); border: 1px solid var(--tx-2); }
 .color-swatch[aria-pressed="true"] { outline: 1px solid var(--accent); outline-offset: -1px; }
-.color-swatch[data-color="black"] { --swatch: var(--flexoki-black); }
-.color-swatch[data-color="gray"] { --swatch: var(--flexoki-base-800); }
-.color-swatch[data-color="blue"] { --swatch: var(--flexoki-blue-600); }
-.color-swatch[data-color="purple"] { --swatch: var(--flexoki-purple-600); }
-.color-swatch[data-color="cyan"] { --swatch: var(--flexoki-cyan-600); }
 .u { color: var(--tx-2); }
 .step-buttons { display: flex; flex-direction: column; height: 100%; }
 .step-buttons .btn { padding: 0; border-radius: 0; color: var(--tx-2); }
@@ -303,10 +301,9 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .more-settings summary::-webkit-details-marker { display: none; }
 .typeface-select { font-family: var(--selected-font), var(--font-ui); }
 /* パネルのアイコン（作者、2026-12-30）：線画。紙は細く、伝えたい所だけ太い線。入れる・入れないは絵を1つにして、枠の有無で見せる */
-.segmented svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.icon-sheet { stroke-width: 1.1; }
-.icon-hole { stroke-width: 1.4; }
-.icon-digit { stroke-width: 1.7; }
+.segmented svg { display: block; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sheet { stroke-width: 1; opacity: .7; }
+.icon-hole { stroke-width: 1.2; }
 /* 1つだけのボタンは、隣の行とそろえる（作者、2026-12-30）。製本は上の「片面」と、章名は下の「揃え」の1つ分と同じ幅 */
 .segmented.single { width: 50%; flex: none; margin-inline-start: auto; }
 #setting-hd.single { width: calc(100% / 3); }
@@ -317,9 +314,9 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
   @keyframes row-in { from { margin-block-start: -36px; opacity: 0; } }
 }
 /* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
-.segmented .btn.letter-icon[data-value] { font: 400 17px/1 var(--font-display); }
-.segmented .btn.letter-icon[data-value="bold"] { font-weight: 900; }
-.segmented .btn.letter-icon[data-value="italic"] { font: italic 400 18px/1 Georgia, serif; }
+.segmented .btn.letter-icon[data-value] { font: 400 14px/1 var(--font-ui); }
+.segmented .btn.letter-icon[data-value="bold"] { font-weight: 700; }
+.segmented .btn.letter-icon[data-value="italic"] { font-style: italic; }
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);
@@ -407,11 +404,6 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 .menu-samples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 8px 4px; }
 .menu-samples > span { grid-column: 1 / -1; color: var(--tx-2); }
 .menu-samples .btn { padding: 0 4px; border-radius: var(--radius-s); background: var(--bg-2); }
-#reading-mode { min-width: 0; margin: 6px 8px 0; padding: 0; border: 0; }
-#reading-mode legend { padding: 0; margin-block-end: 4px; color: var(--tx-2); }
-#reading-mode label { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 8px; min-height: 28px; line-height: 1.4; }
-#reading-mode input { width: 14px; height: 14px; min-height: 0; margin: 0; accent-color: var(--accent); }
-#reading-mode:disabled { opacity: .5; }
 .document-menu { display: flex; flex-direction: column; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--ui); color: var(--tx-2); }
 .document-menu .btn { min-height: 28px; }
 /* メニューの最初に来るとき（書き出しメニュー）は、上の線と空きを付けない。書き出しメニューは中身が短いので幅も狭く */
@@ -493,8 +485,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
   #document-name { font-size: 13px; }
   #document-name :is(svg, .chevron) { display: none; }
   .document-popover { inset: 56px 12px auto; width: auto; }
-  #reading-mode label { min-height: 44px; }
-  #language-menu { inset: 56px 12px auto auto; }
+    #language-menu { inset: 56px 12px auto auto; }
   #style-results li { grid-template-columns: repeat(3, auto) 1fr; }
   #style-results li > .btn:first-child { grid-column: 1 / -1; }
   #style-results li > span { grid-area: 2 / 1 / auto / -1; }
@@ -530,10 +521,12 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
   .step-buttons { flex-direction: row; }
   .step-buttons .btn { min-width: 44px; font-size: 18px; }
   .swatches { gap: 0; }
-  .swatches .color-swatch, .in input[type="color"] { width: 44px; height: 44px; min-height: 44px; }
-  .in input[type="color"] { padding: 11px; }
-  .color-swatch::after { width: 22px; height: 22px; }
-  .color-swatch[aria-pressed="true"], .swatches:not(:has([aria-pressed="true"])) input[type="color"] { outline-offset: -8px; }
+  .swatches .color-swatch, .more-colors { width: 44px; height: 44px; min-height: 44px; }
+  .swatches :is(.color-swatch, .more-colors)::after { width: 22px !important; height: 22px !important; }
+  .color-popover.document-popover { inset: auto; width: auto; }
+  .color-grid { grid-template-columns: repeat(9, 34px); }
+  .color-grid .color-swatch { width: 34px; min-height: 34px; }
+  .swatches .color-swatch[aria-pressed="true"], .swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { outline-offset: -8px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

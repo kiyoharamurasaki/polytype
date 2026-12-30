@@ -8,7 +8,7 @@ I made Polytype because I love Ulysses.
 
 ## How to use it
 
-1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file. For a manuscript with images, you can drop the entire folder. Polytype detects the file type automatically. Make edits in your usual editor, then reopen the manuscript here.
+1. **Open a manuscript or a style.** Drop or choose an .md or .ulss file. For a manuscript with images, you can drop the entire folder. From Ulysses, export as Text and pick TextPack or TextBundle to bring the images along. Polytype detects the file type automatically. Make edits in your usual editor, then reopen the manuscript here.
 2. **Choose a template.** Pick one that fits how you’ll read, on paper in a binder or as a PDF. If you opened a .ulss file, you start with that style.
 3. **Adjust and print.** Set the paper size, margins, type and colors, then print or save as PDF. Download the .ulss file to keep a copy of your settings. Open it in Polytype to bring them back, even if you don’t use Ulysses.
 

@@ -379,8 +379,10 @@ test("日本語と英語の全文を連続操作して同じ組版に戻せる",
     await choosePaper("A3", 31);
     await settled();
     assert.notEqual((await starts()).length, baseline.length, language);
-    await changeLanguage(language);
+    // Restore the untouched template before switching back. An edited template follows neither language automatically.
     await choosePaper("A4", 27);
+    await settled();
+    await changeLanguage(language);
     await settled();
     assert.deepEqual(await starts(), baseline, language);
     await page.close();
@@ -615,7 +617,7 @@ test("Plurality は自動で開かず、自分の原稿とスタイルは再開�
   }
 });
 
-test("ウェルカムの動きは初回だけで、原稿を開いたら止まる", async t => {
+test("ウェルカムの説明と動きは初回だけで、2回目からは入り口だけにする", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -624,6 +626,7 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html?test");
   await page.locator(".welcome-picture.is-setting").waitFor();
+  assert.equal(await page.locator(".welcome-about").isVisible(), true);
   assert.equal(await page.getByRole("button", { name: "もう一度動かす" }).count(), 0);
   const mobileNotice = page.locator("#mobile-notice");
   assert.equal(await mobileNotice.isVisible(), true);
@@ -648,13 +651,15 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま�
     localStorage.setItem("polytype.session.v1", JSON.stringify(state));
   });
   await page.reload();
-  await page.locator(".welcome-paper").waitFor();
+  await page.locator("#drop-area").waitFor();
+  for (const part of [".welcome-picture", ".welcome-about", ".welcome-lead"]) assert.equal(await page.locator(part).isVisible(), false);
+  assert.equal(await page.locator("#welcome [data-sample]").first().isVisible(), true);
   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
   assert.equal(await mobileNotice.isVisible(), true);
   await page.locator("#mobile-dismiss").click();
   assert.equal(await mobileNotice.isVisible(), false);
   await page.reload();
-  await page.locator(".welcome-paper").waitFor();
+  await page.locator("#drop-area").waitFor();
   assert.equal(await mobileNotice.isVisible(), true);
 });
 
@@ -718,7 +723,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
     .evaluateAll(rows => rows.map(node => node.id.replace("settings-group-", "")));
   const always = ["paperGroup", "bookbinding", "margins", "body", "headings"];
   await open("少ない.md", "# 少ない\n\n本文だけです。");
-  assert.deepEqual(await shown(), [...always, "header", "pageNumber"]);
+  assert.deepEqual(await shown(), [...always, "header", "footer"]);
   assert.equal(await page.locator("#setting-h1").isVisible(), true);
   assert.equal(await page.locator("#setting-h2").isVisible(), false);
   assert.equal(await page.locator("#heading-details").isVisible(), false);
@@ -733,7 +738,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
   assert.equal(await alignment.isVisible(), true);
 
   await open("多い.md", "# 多い\n\n### 小見出し\n\n**強調**と[リンク](https://example.com)と$x^2$、註[^a]。\n\n> 引用\n\n[^a]: 註の文。");
-  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "linksCode", "maths", "notes", "header", "pageNumber"]);
+  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "linksCode", "maths", "notes", "header", "footer"]);
   await page.locator("#heading-details summary").click();
   assert.equal(await page.locator("#setting-h3").isVisible(), true);
   assert.equal(await page.locator("#setting-h4").isVisible(), false);
@@ -1725,10 +1730,10 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "ページ番号"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "フッター"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
-  assert.equal(await guides.locator('svg rect[stroke-dasharray="2 2"]').count(), 1);
+  assert.equal(await guides.locator('svg rect[stroke-dasharray]').count(), 1);
   await guides.click();
   assert.equal(await guides.getAttribute("aria-pressed"), "false");
   await guides.click();
@@ -1740,9 +1745,9 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   await bodyDetails.locator("summary").click();
   const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
   assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
-  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "purple"]);
-  assert.equal(await page.locator("#setting-tc").inputValue(), "#403e3c");
-  assert.equal(await page.locator("#setting-blue").inputValue(), "#24837b");
+  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "cyan"]);
+  assert.equal(await page.locator("#setting-tc").getAttribute("value"), "#403e3c");
+  assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#24837b");
   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
   assert.equal(await page.locator("#pages blockquote").evaluate(quote => getComputedStyle(quote).color), "rgb(113, 38, 31)");
   assert.equal(await page.locator("#settings-group-colors, #more-settings").count(), 0);
@@ -1754,10 +1759,10 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   for (const level of [3, 4, 5, 6]) {
     for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
   }
-  for (const key of ["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "ec", "qc"]) {
-    assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.style.getPropertyValue("--swatch"))),
-      ["#000000", "#af3029", "#205ea6", "#5e409d"]);
-  }
+  for (const [keys, values] of [
+    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6"], ["#000000", "#af3029", "#205ea6", "#24837b"]],
+    [["sc", "ec"], ["#000000", "#af3029", "#205ea6"]], [["qc"], ["#000000", "#575653", "#6f6e69", "#205ea6"]],
+  ]) for (const key of keys) assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.value)), values);
   assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
   await notesDetails.locator("summary").click();
@@ -1776,26 +1781,26 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   for (const [key, icons] of Object.entries({
     align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
     qa: ["#align-justify", "#align-left"], fna: ["#align-justify", "#align-left"],
-    dp: ["#rule-left", "#rule-right"], hda: ["#header-left", "#header-center", "#header-right"], pna: ["#number-left", "#number-center", "#number-right"],
+    dp: ["#rule-left", "#rule-right"], hda: ["#header-left", "#header-center", "#header-right"], pna: ["#footer-left", "#footer-center", "#footer-right"],
   })) {
     assert.deepEqual(await page.locator(`#setting-${key} use`).evaluateAll(uses =>
       uses.map(use => use.getAttribute("href"))), icons);
   }
   for (const side of ["left", "right"]) assert.equal(await page.locator(`#rule-${side} path`).count(), 2);
-  for (const align of ["left", "center", "right"]) assert.equal(await page.locator(`#number-${align} .icon-digit`).count(), 1);
+  for (const align of ["left", "center", "right"]) assert.equal(await page.locator(`#footer-${align} path`).count(), 2);
   for (const [key, letters, names] of [["em", ["T", "B", "I"], ["普通", "太字", "斜体"]], ["quote", ["T", "I"], ["普通", "斜体"]]]) {
     const buttons = page.locator(`#setting-${key} button`);
     assert.deepEqual(await buttons.allTextContents(), letters);
     assert.deepEqual(await buttons.evaluateAll(rows => rows.map(button => [button.title, button.getAttribute("aria-label")])),
       names.map(name => [name, name]));
   }
-  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "900");
+  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "700");
   assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
-  assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "色");
+  assert.equal(await page.locator('label[for="setting-ec"]').textContent(), "* 色");
   assert.equal(await page.locator("#setting-quote").getAttribute("aria-label"), "文字");
-  assert.equal(await page.locator("#setting-hc6").inputValue(), "#2b4862");
+  assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#2b4862");
   await page.evaluate(() => { window.testOriginalSheet = document.querySelector("#pages .page"); });
   await colors("hc2").and(page.getByRole("button", { name: "赤", exact: true })).click();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
@@ -1835,8 +1840,8 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.equal(await page.locator("#setting-mo").inputValue(), "26");
   assert.equal(await segmentedValue(page, "binding"), "none");
   assert.equal(await page.locator("#template-changes").isVisible(), false);
-  assert.equal(await page.locator("#setting-hc6").inputValue(), "#000000");
-  assert.equal(await page.locator("#setting-blue").inputValue(), "#000000");
+  assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#000000");
+  assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#000000");
   await page.keyboard.press("Meta+z");
   assert.equal(await page.locator("#setting-mi").inputValue(), "37");
 
@@ -2315,9 +2320,6 @@ test("ウェブの画像は取得せず、同名の手元の画像を入れる�
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "showDirectoryPicker", { configurable: true, value: undefined });
-  });
   const origin = "http://127.0.0.1:" + server.address().port;
   const imageURL = "https://example.invalid/figures/drawing.svg?size=80";
   const requests = [];
@@ -2333,7 +2335,6 @@ test("ウェブの画像は取得せず、同名の手元の画像を入れる�
   await figure.getByText("画像を読み込めません：" + imageURL, { exact: true }).waitFor();
   assert.equal(await figure.locator("img").count(), 0);
   await page.locator("#document-name").click();
-  assert.equal(await page.locator("#image-button").isVisible(), false);
   const imageButton = page.locator("#srcpane").getByRole("button", { name: "画像を選ぶ", exact: true });
 
   const picking = page.waitForEvent("filechooser");
@@ -2469,8 +2470,104 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん�
   await heading("束の原稿").waitFor();
   await page.locator("#pages figure img").waitFor();
   assert.equal(await notice.isHidden(), true);
+  const lineBreaks = page.locator("#setting-lineBreaks");
+  assert.equal(await lineBreaks.isVisible(), false);
+
+  // Ulysses says in info.json that it wrote the file. Each line is a paragraph there, even beside a blank line.
+  const fromUlysses = "# 題\n一段落目。\n二段落目。\n\n三段落目。";
+  await page.locator("#file-input").setInputFiles({ name: "Ulysses.textpack", mimeType: "application/zip", buffer: storedZip([
+    ["Content.textbundle/info.json", Buffer.from('{"creatorIdentifier":"com.ulyssesapp.mac"}')],
+    ["Content.textbundle/text.md", Buffer.from(fromUlysses)],
+  ]) });
+  await heading("題").waitFor();
+  assert.deepEqual(await page.locator("#pages .tb p").allTextContents(), ["一段落目。", "二段落目。", "三段落目。"]);
+  for (const reload of [false, true]) {
+    if (reload) { await page.reload(); await heading("題").waitFor(); }
+    assert.equal(await page.locator("#setting-align").isVisible(), true);
+    assert.equal(await lineBreaks.isVisible(), false);
+  }
+  await page.locator("#file-input").setInputFiles(file("ふつう.md", fromUlysses));
+  await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 2);
+  assert.equal(await lineBreaks.isVisible(), true);
+  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
+  await lineBreaks.getByRole("button", { name: "段落にする", exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 3);
   await page.locator("#file-input").setInputFiles({ name: "本.ulyz", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
-  await page.locator("#status").filter({ hasText: /TextBundle で書き出して/u }).waitFor();
+  await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+});
+
+test("** と * の色は別々に効き、「＋」から Flexoki の全色と色番号を選べる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const open = async text => {
+    await page.locator("#file-input").setInputFiles({ name: "色.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+    await page.locator("#pages strong").first().waitFor();
+    await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  };
+  const inkIs = (selector, color) => page.waitForFunction(([selector, color]) =>
+    getComputedStyle(document.querySelector("#pages " + selector)).color === color, [selector, color]);
+  const chip = (key, color) => page.locator(`.row[data-setting="${key}"] [data-color="${color}"]`);
+  await open("# 旅の**記録**\n\n**太い**話。\n\n> 引用の**文**。");
+  assert.equal(await page.locator("#setting-sc").isVisible(), true);
+  assert.equal(await page.locator("#setting-em").isVisible(), false);
+  await chip("hc1", "blue").click();
+  await inkIs("h1 strong", "rgb(32, 94, 166)");
+  await chip("sc", "red").click();
+  for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(175, 48, 41)");
+
+  await open("# 旅\n\n**太い**話と*形だけ*の話。");
+  await inkIs("p em", "rgb(0, 0, 0)");
+  await chip("ec", "blue").click();
+  await inkIs("p em", "rgb(32, 94, 166)");
+  await inkIs("p strong", "rgb(175, 48, 41)");
+
+  const popover = page.locator("#color-popover");
+  const more = page.locator("#setting-sc");
+  await more.click();
+  await popover.waitFor();
+  assert.equal(await more.getAttribute("aria-expanded"), "true");
+  assert.equal(await popover.locator(".color-swatch").count(), 117);
+  assert.equal(await popover.locator('[aria-pressed="true"]').getAttribute("title"), "赤 600");
+  const box = await popover.boundingBox();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280 && box.y + box.height <= 800);
+  await popover.getByRole("button", { name: "緑 700", exact: true }).click();
+  await inkIs("p strong", "rgb(83, 105, 7)");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await inkIs("p strong", "rgb(28, 108, 102)");
+  await popover.locator("input").fill("何か");
+  await popover.locator("input").press("Tab");
+  assert.equal(await popover.locator("input").inputValue(), "#1c6c66");
+  await popover.locator("input").fill("F80");
+  await popover.locator("input").press("Enter");
+  await inkIs("p strong", "rgb(255, 136, 0)");
+  await page.keyboard.press("Escape");
+  assert.equal(await popover.isVisible(), false);
+  assert.equal(await more.getAttribute("value"), "#ff8800");
+});
+
+test("注の区切り線は、選んだ太さのまま PDF に入る", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  await page.locator("#file-input").setInputFiles({ name: "線.md", mimeType: "text/markdown", buffer: Buffer.from("# 題\n\n本文[^a]。\n\n[^a]: 註。") });
+  await page.locator("#pages .fn").first().waitFor();
+  await page.locator("#notes-details summary").click();
+  for (const weight of ["0.5", "0.75", "1", "2"]) {
+    await page.locator("#setting-dw").fill(weight);
+    await page.locator("#setting-dw").press("Tab");
+    await page.waitForFunction(scale => Math.abs(new DOMMatrix(getComputedStyle(document.querySelector("#pages .fn"), "::before").transform).d - scale) < .001,
+      Number(weight) * 4 / 3);
+  }
 });
 
 /** An uncompressed ZIP archive. The reader doesn't check CRCs. */
@@ -2532,8 +2629,8 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await browserNote.isVisible(), false);
   await page.setViewportSize({ width: 1370, height: 920 });
   assert.equal(await page.locator("#workbench").isVisible(), false);
-  await page.locator("#theme-button").click();
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
+  assert.equal(await page.locator("#theme-button").isVisible(), false);
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   const prefaceParagraphs = page.locator("#pages .tb > p");
 
   const preface = await readFile(path.join(root, "samples/plurality-preface-ja.md"), "utf8");
@@ -2553,7 +2650,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.reload();
   await prefaceParagraphs.nth(8).waitFor();
   assert.equal(await prefaceParagraphs.count(), 9);
-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
   await page.locator("#document-name").click();
   assert.equal(await page.locator("#close-document").count(), 0);
   await page.locator("#mobile-finish").click();
@@ -2719,8 +2816,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await email.evaluate(link => link.closest("dd").textContent.trim()), "info@polytype.ink");
   await page.goBack();
   await importHeading.waitFor();
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
-  await page.locator("#theme-button").click();
+  assert.equal(await page.locator("#theme-button").isVisible(), false);
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await page.locator("#language").click();
   assert.deepEqual(await page.getByRole("menuitemradio").allTextContents(), ["日本語", "English"]);
@@ -2759,14 +2855,15 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#pages").getByRole("heading", { name: "Datei", exact: true }).waitFor();
   await page.locator("#document-name").click();
   assert.match(await page.locator("#reload-hint").textContent(), /load on their own/u);
-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "ulysses");
-  await page.locator('#reading-mode [value="markdown"]').check();
+  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "ulysses");
+  await page.keyboard.press("Escape");
+  await page.locator('#setting-lineBreaks [data-value="markdown"]').click();
   await page.evaluate(async () => {
     await window.replaceFileContent("# Aktualisiert\n\nEine Zeile\nNoch eine Zeile");
     window.dispatchEvent(new Event("focus"));
   });
   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
-  assert.equal(await page.locator("#reading-mode input:checked").inputValue(), "markdown");
+  assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
   await page.reload();
   await page.locator("#pages").getByRole("heading", { name: "Aktualisiert", exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector("#reload-hint").textContent.includes("load on their own"));

@@ -174,6 +174,11 @@ export function detectManuscriptMode(source) {
   return "markdown";
 }
 
+/** Whether a single line break stands inside a paragraph, so that the two ways of reading differ. */
+export function hasBreaksInParagraphs(source) {
+  return parsers.markdown.parse(source, {}).some(token => token.children?.some(child => child.type === "softbreak"));
+}
+
 function extractDefinitions(tokens, md, env) {
   const definitions = new Map();
   const start = tokens.findIndex(token => token.type === "footnote_block_open");
@@ -325,7 +330,11 @@ export function normalizeManuscript(source, {
       continue;
     }
     if (mode === "ulysses" && removeBlankLines && /^[ \t\u3000]*$/u.test(line) &&
-        !protectedLines.has(i - 1) && !protectedLines.has(i + 1)) continue;
+        !protectedLines.has(i - 1) && !protectedLines.has(i + 1)) {
+      // The blank line ended the paragraph, so a break at the end of the line above has nothing left to break.
+      if (clean.length && !protectedLines.has(i - 1)) clean[clean.length - 1] = clean.at(-1).replace(/(?: {2,}|(?<!\\)\\)$/u, "");
+      continue;
+    }
 
     const parts = splitManuscriptLine(md, line);
     softBreaks += parts.length - 1;

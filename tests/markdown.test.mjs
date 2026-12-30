@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
-import { detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
+import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
 import { correctChapter } from "../tools/plurality-edits.mjs";
 
 const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
@@ -32,6 +32,12 @@ test("本文の段落区切りと Ulysses の記法から読み方を選ぶ", ()
     assert.equal(detectManuscriptMode("初め\n\n`" + syntax + "`"), "markdown");
   }
   assert.equal(detectManuscriptMode("一行目  \n同じ段落"), "markdown");
+});
+
+test("Ulysses の読み方でも、空行の前の改行の印で段落をつなげない", () => {
+  const source = "一段落目。  \n\n二段落目。\\\n\n三段落目。  \n同じ段落。";
+  const paragraphs = text => parseMarkdown(normalizeManuscript(text).text).blocks.map(block => block.html);
+  assert.deepEqual(paragraphs(source), ["<p>一段落目。</p>\n", "<p>二段落目。</p>\n", "<p>三段落目。<br>\n同じ段落。</p>\n"]);
 });
 
 test("太字・強調・太字の強調、語中のアンダースコア", () => {
@@ -330,4 +336,10 @@ test("Obsidian の埋め込みと手元の場所の画像を図にし、リン�
   assert.match(figures("![[a.png|説明]]"), /data-image-path="a.png" data-image-alt="説明"/u);
   assert.match(figures("![外](file:///x/a.png)"), /data-image-path="file:\/\/\/x\/a.png"/u);
   assert.doesNotMatch(figures("[外](file:///x/a.md) ![[ノート]] `![[a.png]]`"), /<a |<figure/u);
+});
+
+test("段落の中に改行がある原稿だけを見分ける", () => {
+  assert.equal(hasBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), false);
+  assert.equal(hasBreaksInParagraphs("# 題\n\n一行目\n二行目"), true);
+  assert.equal(hasBreaksInParagraphs("> 一行目\n> 二行目"), true);
 });

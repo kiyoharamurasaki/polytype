@@ -1,0 +1,90 @@
+diff --git a/index.html b/index.html
+index 6e0936b..9ea818e 100644
+--- a/index.html
++++ b/index.html
+@@ -91,14 +91,14 @@
+     <button type="button" class="btn icon-button" id="mobile-dismiss" data-label="close">×</button>
+   </div>
+ 
+-  <main id="welcome">
++  <main id="welcome" data-preparing>
+     <div class="welcome-hero">
+       <div class="welcome-intro">
+         <h1 class="welcome-title"><span class="welcome-hello" lang="en">Welcome to</span>Polytype<span>.</span><span class="preview-label" hidden>Preview</span></h1>
+         <p class="welcome-tagline" lang="en">Markdown + .ulss → print</p>
+         <p class="welcome-lead"></p>
+       </div>
+-      <figure class="welcome-picture" data-preparing>
++      <figure class="welcome-picture">
+         <div class="welcome-sheet"><img class="welcome-paper" width="1060" height="1499" src="./src/images/page-ja.png" alt="組み上がったページの例"></div>
+         <div class="welcome-file md" aria-hidden="true"><b>.md</b><pre data-welcome-manuscript></pre></div>
+         <div class="welcome-file ulss" aria-hidden="true"><b>.ulss</b><pre lang="en">heading-1 <i>{</i>
+diff --git a/src/welcome.js b/src/welcome.js
+index 868e59a..8e9b5fa 100644
+--- a/src/welcome.js
++++ b/src/welcome.js
+@@ -6,6 +6,8 @@ export function createWelcome(root, { firstVisit, markVisited }) {
+   const paper = picture.querySelector(".welcome-paper");
+   const lead = root.querySelector(".welcome-lead");
+   const manuscript = picture.querySelector("[data-welcome-manuscript]");
++  // The full page is for the first visit. After that, only the way in.
++  root.toggleAttribute("data-quiet", !firstVisit);
+   let visible = false;
+   let language;
+ 
+@@ -42,6 +44,7 @@ export function createWelcome(root, { firstVisit, markVisited }) {
+     visible = next;
+     if (!visible) {
+       firstVisit = false;
++      root.toggleAttribute("data-quiet", true);
+       stopSetting();
+       return;
+     }
+@@ -49,7 +52,7 @@ export function createWelcome(root, { firstVisit, markVisited }) {
+       markVisited();
+       void playSetting(picture, language);
+     }
+-    picture.removeAttribute("data-preparing");
++    root.removeAttribute("data-preparing");
+   }
+ 
+   return { localize, setVisible };
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index e7ff77a..5322d44 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -615,7 +615,7 @@ test("Plurality は自動で開かず、自分の原稿とスタイルは再開
+   }
+ });
+ 
+-test("ウェルカムの動きは初回だけで、原稿を開いたら止まる", async t => {
++test("ウェルカムの説明と動きは初回だけで、2回目からは入り口だけにする", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -624,6 +624,7 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま
+   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html?test");
+   await page.locator(".welcome-picture.is-setting").waitFor();
++  assert.equal(await page.locator(".welcome-about").isVisible(), true);
+   assert.equal(await page.getByRole("button", { name: "もう一度動かす" }).count(), 0);
+   const mobileNotice = page.locator("#mobile-notice");
+   assert.equal(await mobileNotice.isVisible(), true);
+@@ -648,13 +649,15 @@ test("ウェルカムの動きは初回だけで、原稿を開いたら止ま
+     localStorage.setItem("polytype.session.v1", JSON.stringify(state));
+   });
+   await page.reload();
+-  await page.locator(".welcome-paper").waitFor();
++  await page.locator("#drop-area").waitFor();
++  for (const part of [".welcome-picture", ".welcome-about", ".welcome-lead"]) assert.equal(await page.locator(part).isVisible(), false);
++  assert.equal(await page.locator("#welcome [data-sample]").first().isVisible(), true);
+   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
+   assert.equal(await mobileNotice.isVisible(), true);
+   await page.locator("#mobile-dismiss").click();
+   assert.equal(await mobileNotice.isVisible(), false);
+   await page.reload();
+-  await page.locator(".welcome-paper").waitFor();
++  await page.locator("#drop-area").waitFor();
+   assert.equal(await mobileNotice.isVisible(), true);
+ });
+ 

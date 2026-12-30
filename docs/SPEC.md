@@ -78,7 +78,8 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
 | 数式 | `mathGap` | 独立した数式の前後の空き。 `.ulss` の `@polytype-math-gap` に記録 | pt 0–40 | 10 |
 | 色 | `tc` | 本文の色（`defaults` の `font-color`） | `#rrggbb` | `#000000` |
 | | `hc1`〜`hc6` | 各階層の見出しの色（`heading-1`〜`heading-6` の `font-color`） | `#rrggbb` | すべて `#000000` |
-| | `ec` | 強調・引用元の色（`inline-emphasis` `inline-citation`） | `#rrggbb` | `#000000` |
+| | `sc` | `**…**` の色（`inline-strong`）。黒は周りの文字と同じ色 | `#rrggbb` | `#000000` |
+| | `ec` | `*…*` と引用元の色（`inline-emphasis` `inline-citation`）。黒は周りの文字と同じ色 | `#rrggbb` | `#000000` |
 | | `qc` | 引用ブロックの色（`block-quote`） | `#rrggbb` | `#000000` |
 | | `blue` | リンク・コードの色（変数 `$cool-blue`） | `#rrggbb` | `#000000` |
 | 脚注 | `fn` `fnlh` | 文字サイズ・行送り | pt | 8, 12 |

@@ -64,8 +64,9 @@ export const groups = [
     ...headingFields(headingLevels.slice(2)),
   ]],
   ["emphasis", [
-    choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }),
-    color("ec", "colors"),
+    { ...color("sc", "colors"), mark: "**" },
+    { ...choice("em", "emphasisShape", "bold", { normal: "plainShape", bold: "bold", italic: "italic" }), mark: "*" },
+    { ...color("ec", "colors"), mark: "*" },
   ]],
   ["quoteGroup", [
     choice("quote", "quote", "normal", { normal: "plainShape", italic: "italic" }),
@@ -86,7 +87,7 @@ export const groups = [
     choice("hd", "showHeader", "chapter", { chapter: "includeOnPaper", none: "omitFromPaper" }),
     choice("hda", "alignment", "center", alignments),
   ]],
-  ["pageNumber", [
+  ["footer", [
     choice("pna", "alignment", "center", alignments), num("pnb", "fromBottom", 12, 0, 40, 1, "mm"),
   ]],
 ];
@@ -116,7 +117,8 @@ export function migrateStoredSettings(input, unit) {
 
 export function restoreSettings(input) {
   return Object.fromEntries([...definitions.keys()].map(key => {
-    const fallback = headingColors.includes(key) ? settingValue(key, input?.hc) :
+    // Settings saved before ** had its own colour.
+    const fallback = headingColors.includes(key) ? settingValue(key, input?.hc) : key === "sc" ? settingValue(key, input?.ec) :
       ["h4", "h5", "h6"].includes(key) ? settingValue(key, settingValue("size", input?.size)) : defaults[key];
     return [key, settingValue(key, input?.[key], fallback)];
   }));

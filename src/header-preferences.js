@@ -1,5 +1,7 @@
 import { interfaceLanguages, translate } from "./strings.js";
 
+// The light colours wait for a later version. Set this to true to bring the button back.
+const lightTheme = false;
 const names = { ja: "日本語", en: "English", de: "Deutsch" };
 
 export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
@@ -61,10 +63,12 @@ export function mountHeaderPreferences(host, { changeTheme, changeLanguage }) {
     event.preventDefault();
     menu.showPopover();
   });
+  themeButton.hidden = !lightTheme;
   themeButton.addEventListener("click", changeTheme);
 
   return function update(language, theme) {
     document.documentElement.lang = language;
+    if (!lightTheme) theme = "dark";
     document.documentElement.dataset.theme = theme;
     const themeLabel = translate(language, "theme");
     themeButton.setAttribute("aria-label", themeLabel);

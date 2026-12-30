@@ -4,7 +4,7 @@ Polytype の本体は MIT License（`LICENSE`、Copyright (c) 2026 Kiyohara Mura
 
 ## Flexoki（配色）
 
-画面の配色に Flexoki の色の値を使っている（`src/styles/tokens.css`、印刷用の色見本）。
+画面の配色と印刷用の色見本に Flexoki の色の値を使っている（`src/styles/tokens.css`、`src/flexoki.js`）。
 
 - https://stephango.com/flexoki
 - https://github.com/kepano/flexoki

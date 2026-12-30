@@ -1,7 +1,7 @@
 const imageFile = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic)$/iu;
 const markdownFile = /\.(?:md|markdown)$/iu;
 const textFile = /\.txt$/iu;
-const wanted = name => imageFile.test(name) || markdownFile.test(name) || textFile.test(name);
+const wanted = name => imageFile.test(name) || markdownFile.test(name) || textFile.test(name) || name === "info.json";
 const skipped = name => name.startsWith(".") || name === "node_modules";
 const fileLimit = 5000;
 
@@ -28,14 +28,13 @@ export async function readEntry(entry, files = [], parent = "", root = entry.isD
   }
 }
 
-/** Read a folder that was chosen with the folder dialog. */
-export async function readDirectory(handle, files = [], parent = "") {
-  for await (const child of handle.values()) {
-    if (skipped(child.name)) continue;
-    if (child.kind === "directory") await readDirectory(child, files, parent + child.name + "/");
-    else if (wanted(child.name)) add(files, parent + child.name, parent === "", () => child.getFile());
-  }
-  return files;
+/** Whether Ulysses wrote this TextBundle. It says so in info.json, and there each line is a paragraph. */
+export async function writtenByUlysses(files, folder = "") {
+  const info = files.find(({ path }) => path === folder + "info.json");
+  if (!info) return false;
+  try {
+    return /^com\.(?:ulyssesapp|soulmen)\./u.test(JSON.parse(await (await info.readFile()).text()).creatorIdentifier);
+  } catch { return false; }
 }
 
 /** Choose among files at the top level, using .txt only when no Markdown is present. */

@@ -1,4 +1,4 @@
-import { headingLevels, paperSizes, restoreSettings, settingValue } from "../settings.js";
+import { defaults, headingLevels, paperSizes, restoreSettings, settingValue } from "../settings.js";
 
 const units = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, px: 25.4 / 96 };
 
@@ -22,6 +22,7 @@ export const propertyMap = {
   "paragraph + paragraph": { pgap: ["margin-top", "pt"] },
   "heading-1": { h1b: ["margin-bottom", "pt"], h1a: ["text-alignment"] },
   "block-quote": { quote: ["font-slant"], qa: ["text-alignment"], qc: ["font-color"] },
+  "inline-strong": { sc: ["font-color"] },
   "inline-emphasis": { ec: ["font-color"] },
   "inline-link": { blue: ["font-color"] },
   "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
@@ -59,6 +60,8 @@ export function parseULSS(source, current) {
     settings[key] = normalized;
     found.add(key);
   }
+  // Bold words have the colour of the text unless the stylesheet says otherwise.
+  settings.sc = defaults.sc;
   for (const [selector, keys] of Object.entries(propertyMap)) {
     for (const [key, [property, unit]] of Object.entries(keys)) {
       let value = raw(selector, property);

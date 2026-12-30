@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { headingColors, migrateStoredSettings, presets, restoreSettings } from "../src/settings.js";
+import { defaults, headingColors, migrateStoredSettings, presets, restoreSettings } from "../src/settings.js";
 import { generateULSS } from "../src/ulss/generate.js";
 import { parseULSS } from "../src/ulss/parse.js";
 
@@ -131,4 +131,15 @@ test("Ulysses にない設定の説明は、書き出し直しても一度だけ
   const unchanged = generateULSS(baseline, { imported: { source: plain, baseline } });
   assert.doesNotMatch(unchanged, /Ulysses にない設定/u);
   assert.ok(unchanged.endsWith(plain));
+});
+
+test("** の色は * と別に .ulss で往復し、黒は周りの文字と同じ色にする", () => {
+  const source = generateULSS({ ...defaults, tc: "#403e3c", sc: "#af3029" });
+  assert.match(source, /inline-strong \{\s+font-color: #af3029/u);
+  assert.match(source, /inline-emphasis \{\s+font-color: #403e3c/u);
+  assert.equal(parseULSS(source).settings.sc, "#af3029");
+  const plain = generateULSS({ ...defaults, tc: "#403e3c" });
+  assert.doesNotMatch(plain, /inline-strong \{\s+font-color/u);
+  assert.equal(parseULSS(plain, { ...defaults, sc: "#af3029" }).settings.sc, "#000000");
+  assert.equal(restoreSettings({ ec: "#af3029" }).sc, "#af3029");
 });

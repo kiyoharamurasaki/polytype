@@ -31,9 +31,9 @@
 <body>
 <svg hidden aria-hidden="true">
   <!-- 揃え。どれも4本。紙はなし -->
-  <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h18M3 14.3h18M3 19h11"/></symbol>
-  <symbol id="align-left" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h11M3 14.3h15M3 19h8"/></symbol>
-  <symbol id="align-center" viewBox="0 0 24 24"><path d="M3 5h18M6.5 9.7h11M4.5 14.3h15M8 19h8"/></symbol>
+  <symbol id="align-justify" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 10.5h17M3.5 14.5h17M3.5 18.5h10"/></symbol>
+  <symbol id="align-left" viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 10.5h10M3.5 14.5h14M3.5 18.5h7"/></symbol>
+  <symbol id="align-center" viewBox="0 0 24 24"><path d="M3.5 6.5h17M7 10.5h10M5 14.5h14M8.5 18.5h7"/></symbol>
   <!-- 線画の紙 -->
   <symbol id="paper-holes" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-hole" d="M9 5.8a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8zM9 14.4a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 1 0 0-3.8z"/></symbol>
   <symbol id="paper-cover" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8.5 8.5h7M10 12.5h4"/></symbol>
@@ -47,9 +47,9 @@
   <symbol id="header-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9.5 6h5"/></symbol>
   <symbol id="header-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M11.5 6h5"/></symbol>
   <!-- ページ番号：紙の下に「1」 -->
-  <symbol id="number-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M7.4 13.2l2-1.6v7.6"/></symbol>
-  <symbol id="number-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M11.2 13.2l2-1.6v7.6"/></symbol>
-  <symbol id="number-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path class="icon-digit" d="M14.6 13.2l2-1.6v7.6"/></symbol>
+  <symbol id="footer-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M7.5 18h5"/></symbol>
+  <symbol id="footer-center" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9.5 18h5"/></symbol>
+  <symbol id="footer-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M11.5 18h5"/></symbol>
 </svg>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="Polytype">Polytype<span>.</span><span class="preview-label" hidden>Preview</span></a>
@@ -64,14 +64,8 @@
           <p id="normalize-info" hidden><span id="normalize-message"></span> <button type="button" class="btn" id="undo-normalize" data-text="undo">元に戻す</button></p>
           <button class="btn icon-button" type="button" id="reopen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6l3 3m0-6v6h-6"/></svg> <span data-text="reopen">開き直す</span></button>
           <p id="reload-hint"></p>
-          <button class="btn" type="button" id="image-button"><span data-text="chooseImages">原稿の画像を読み込む</span><strong data-text="chooseImages" hidden>原稿の画像を読み込む</strong></button>
-          <button class="btn" type="button" id="image-files-button" data-text="pickImages">画像を選ぶ</button>
+          <button class="btn" type="button" id="image-button"><span data-text="pickImages">画像を選ぶ</span><strong data-text="pickImages" hidden>画像を選ぶ</strong></button>
           <button class="btn" type="button" id="view-source" aria-haspopup="dialog" data-text="viewSource" hidden disabled>ページの原文</button>
-          <fieldset id="reading-mode">
-          <legend data-text="readingMode">改行の扱い</legend>
-          <label><input type="radio" name="reading-mode" value="ulysses"> <span data-text="ulyssesMode">1行を1段落にする（Ulysses）</span></label>
-          <label><input type="radio" name="reading-mode" value="markdown"> <span data-text="markdownMode">空行で段落を分ける（ふつうの Markdown）</span></label>
-        </fieldset>
         </section>
         <div class="menu-group">
           <button class="btn" type="button" id="mobile-finish" data-text="finish">終了</button>
@@ -97,14 +91,14 @@
     <button type="button" class="btn icon-button" id="mobile-dismiss" data-label="close">×</button>
   </div>
 
-  <main id="welcome">
+  <main id="welcome" data-preparing>
     <div class="welcome-hero">
       <div class="welcome-intro">
         <h1 class="welcome-title"><span class="welcome-hello" lang="en">Welcome to</span>Polytype<span>.</span><span class="preview-label" hidden>Preview</span></h1>
         <p class="welcome-tagline" lang="en">Markdown + .ulss → print</p>
         <p class="welcome-lead"></p>
       </div>
-      <figure class="welcome-picture" data-preparing>
+      <figure class="welcome-picture">
         <div class="welcome-sheet"><img class="welcome-paper" width="1060" height="1499" src="./src/images/page-ja.png" alt="組み上がったページの例"></div>
         <div class="welcome-file md" aria-hidden="true"><b>.md</b><pre data-welcome-manuscript></pre></div>
         <div class="welcome-file ulss" aria-hidden="true"><b>.ulss</b><pre lang="en">heading-1 <i>{</i>
@@ -117,6 +111,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 11v6m-3-3 3 3 3-3"/></svg>
           <p id="drop-label" data-text="drop">.md か .ulss をここにドロップ</p>
           <p class="drop-folder" data-text="dropFolder">画像があるときは、フォルダごと</p>
+          <p class="drop-folder" data-text="dropUlysses">Ulysses からは、TextPack で書き出す</p>
           <div class="welcome-actions">
             <button type="button" class="btn primary" data-open="any" data-text="chooseFile">ファイルを選ぶ</button>
           </div>
@@ -152,8 +147,8 @@
         </div>
         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
         <output id="page-count" aria-live="polite"></output>
-        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8.5" y="6.5" width="7" height="11" stroke-dasharray="2 2"/></svg></button>
-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+        <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 2"/></svg></button>
+        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button>
       </div>
       <div class="preview-body">
         <nav id="toc" data-label="tocLabel" hidden></nav>
@@ -220,7 +215,6 @@
   <div id="image-notice" class="notice" role="status" hidden>
     <span id="image-notice-text" data-count="0"></span>
     <button class="btn" type="button" id="image-notice-files" data-text="pickImages">画像を選ぶ</button>
-    <button class="btn" type="button" id="image-notice-choose" data-text="pickFolder">フォルダを選ぶ</button>
     <button class="btn icon-button" type="button" id="image-notice-close" data-label="close">×</button>
   </div>
   <div id="problem" role="alert" hidden>
@@ -230,6 +224,10 @@
   </div>
 
   <input type="file" id="file-input" accept=".md,.markdown,.txt,.textpack,.ulss,.ulstyle,text/plain,text/markdown" hidden>
+  <section id="color-popover" class="document-popover color-popover" popover>
+    <div class="color-grid"></div>
+    <label class="color-code"><span data-text="colorCode">色番号</span> <input type="text" spellcheck="false" autocomplete="off"></label>
+  </section>
   <input type="file" id="image-input" accept="image/*" multiple hidden>
 
   <dialog id="replace-dialog" aria-labelledby="replace-title">
