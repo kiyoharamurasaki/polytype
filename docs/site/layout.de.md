@@ -37,7 +37,8 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 ## Wie werden Fußnoten gesetzt?
 
 - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
-- Nur wenn dabei mehr als drei Zeilen leer blieben oder die Fußnote länger als eine Seite ist, läuft sie unten auf der nächsten Seite weiter.
+- Bliebe dabei eine große Lücke, geben bis zu vier Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
+- Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
 - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
 - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
 

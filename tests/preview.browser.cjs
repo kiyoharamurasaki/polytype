@@ -1144,9 +1144,11 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら�
     const wholePages = await compose(filler + "\n\n注のある行。[^1]\n\nあとの行。\n\n[^1]: " + shortNote, 106);
     const whole = wholePages.map(sheet => [Boolean(sheet.querySelector(".tb [data-footnote]")),
       sheet.querySelector(".footnote > div")?.textContent.trim() ?? ""]);
-    const tallNotePages = await compose("註を参照します。[^1]\n\n[^1]: 註の冒頭です。\n\n    $$\n    \\rule{8pt}{220pt}\n    $$", 47);
+    const tallNotePages = await compose("註を参照します。[^1]\n\n# 後の章\n\n[^1]: 註の冒頭です。\n\n    $$\n    \\rule{8pt}{220pt}\n    $$", 47);
     const tallNote = tallNotePages.map(sheet => ({
       continuation: Boolean(sheet.querySelector(".fn [data-note-continuation] .katex-display")),
+      heading: sheet.querySelector(".tb h1")?.textContent,
+      hasNote: Boolean(sheet.querySelector(".fn .footnote")),
       overflow: sheet.classList.contains("markdown-page-overflow"),
       zoom: Number(sheet.querySelector(".fn").style.zoom),
     }));
@@ -1160,11 +1162,58 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら�
   assert.ok(result.firstPageHasReference && result.noteParts.every(Boolean));
   assert.equal(result.noteParts.join(""), result.shortNote);
   assert.deepEqual(result.whole, [[false, ""], [true, result.shortNote]]);
-  assert.equal(result.tallNote.length, 2);
+  assert.equal(result.tallNote.length, 3);
   assert.ok(result.tallNote.every(note => !note.overflow));
   assert.ok(result.tallNote[1].continuation && result.tallNote[1].zoom > 0 && result.tallNote[1].zoom < 1);
+  assert.equal(result.tallNote[1].heading, undefined);
+  assert.equal(result.tallNote[2].heading, "後の章");
+  assert.equal(result.tallNote[2].hasNote, false);
   assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
   assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
+});
+
+test("大きな空きができるときは手前のページで調整し、註を1ページに収める", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const results = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const root = document.getElementById("pages");
+    const lines = (count, name) => Array.from({ length: count }, (_, i) => name + (i + 1) + "行目。").join("\n\n");
+    const results = [];
+    // Each of these manuscripts divided its note when only the page with the note could change.
+    for (const [before, sentences] of [[32, 18], [50, 18], [32, 24], [50, 24], [30, 30], [48, 30]]) {
+      const body = lines(before, "前") + "\n\n注のある行。[^1]\n\n" + lines(30, "後");
+      const note = "長い注の文です。".repeat(sentences);
+      const pages = await paginateMarkdown(root, parseMarkdown(body + "\n\n[^1]: " + note, { mode: "markdown" }), {
+        width: 95, height: 130, margins: [5, 5, 5, 5],
+      });
+      const withNote = pages.filter(sheet => sheet.querySelector(".footnote"));
+      results.push({
+        notes: withNote.map(sheet => sheet.querySelector(".footnote > div").textContent.trim() === note),
+        together: Boolean(withNote[0].querySelector(".tb [data-footnote]")),
+        text: pages.map(sheet => sheet.querySelector(".tb").textContent).join("").replace(/[\s\u2060]/gu, ""),
+        expected: body.replace("[^1]", "1").replace(/\s/gu, ""),
+        largestGap: Math.max(...pages.slice(0, -1).map(sheet => {
+          const area = sheet.querySelector(".tb");
+          const last = area.lastElementChild;
+          return (area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight) / parseFloat(getComputedStyle(area).lineHeight);
+        })),
+        restored: pages.every(sheet => sheet.style.getPropertyValue("--paper-bottom") === "5mm"),
+      });
+    }
+    return results;
+  });
+  for (const { largestGap, text, expected, ...result } of results) {
+    assert.deepEqual(result, { notes: [true], together: true, restored: true });
+    assert.equal(text, expected);
+    assert.ok(largestGap < 1);
+  }
 });
 
 test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {
