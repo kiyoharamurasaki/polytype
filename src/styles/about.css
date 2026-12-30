@@ -18,6 +18,7 @@ html:has(> .about-page) { scrollbar-width: thin; scrollbar-color: var(--scrollba
 .about-page li::marker { color: var(--tx-2); }
 .about-page ol { padding-inline-start: 22px; }
 .about-page dl { display: grid; grid-template-columns: minmax(100px, 140px) 1fr; gap: 8px 12px; }
+.about-page h1 + dl { margin-block-start: 32px; }
 .about-page dt, .about-coffee { color: var(--tx-2); }
 .about-page dd { margin: 0; }
 .about-page article a {
@@ -63,3 +64,7 @@ html:has(> .about-page) { scrollbar-width: thin; scrollbar-color: var(--scrollba
 .contact-form :is(textarea, input):focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .contact-form .btn { justify-self: start; min-height: 36px; padding-inline: 20px; }
 .contact-note { margin: 0; font-size: 13px; line-height: 1.7; color: var(--tx-2); }
+/* 下の帯で、リンクと著作権の言葉の間を空ける */
+.about-page .site-footer .text-link + span { margin-inline-start: 12px; }
+/* 「す。」だけの行を作らない。日本語は言葉の切れ目で折り返す */
+.about-page article :is(p, li, dd) { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }

@@ -31,6 +31,14 @@ function paragraphBoundaries(paragraph) {
     });
   }
   visit(paragraph);
+  // Text just before a nested list or quotation ends its own line, as the last line of a paragraph does.
+  let nextBlock;
+  for (const point of [...points].reverse()) {
+    const parent = point.node.nodeType === 1 ? point.node : point.node.parentElement;
+    const block = parent.closest(listItemBlocks + ", li, figcaption");
+    point.blockEnd = Boolean(nextBlock && nextBlock !== block);
+    if (point.text === undefined || point.text.trim()) nextBlock = block;
+  }
   let previous = "";
   const legal = points.slice(0, -1).filter((point, i) => {
     const next = points[i + 1];
@@ -120,14 +128,15 @@ function paragraphParts(paragraph) {
         part.append(mark);
       }
       const lastBreak = [...part.children].findLast(child => child.matches("br"));
-      if (justifyEnd && !point.hardBreak && lastBreak) {
+      const stretch = justifyEnd && !point.hardBreak && !point.blockEnd && !part.querySelector(listItemBlocks);
+      if (stretch && lastBreak) {
         // Only the line cut by the page is stretched, not the lines the author ended with a break.
         const tail = part.ownerDocument.createElement("span");
         tail.className = "justify-tail";
         while (lastBreak.nextSibling) tail.append(lastBreak.nextSibling);
         part.append(tail);
       } else {
-        part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
+        part.toggleAttribute("data-justify-end", stretch);
       }
     } else {
       part.classList.remove("paragraph-split");
@@ -179,6 +188,26 @@ function paragraphParts(paragraph) {
   };
 }
 
+/** A long listing continues on the next page after a whole line. A short one stays together. */
+function codeParts(element, allowShort) {
+  const code = element.firstElementChild;
+  const lines = code?.childElementCount === 0 ? code.textContent.replace(/\n$/u, "").split("\n") : [];
+  const keep = lines.length > 12 ? 3 : 1;
+  return {
+    count: keep === 1 && !allowShort ? 0 : Math.max(0, lines.length - 2 * keep + 1),
+    part(index, before) {
+      const count = index + keep;
+      const part = element.cloneNode(true);
+      const first = lines.slice(0, count).join("\n") + "\n";
+      part.firstElementChild.textContent = before ? first : lines.slice(count).join("\n") + "\n";
+      if (!before && element.hasAttribute("data-source-block")) {
+        part.dataset.fragmentStart = Number(element.dataset.fragmentStart ?? 0) + first.length;
+      }
+      return part;
+    },
+  };
+}
+
 function groupParts(element) {
   const table = element.tagName === "TABLE";
   const rows = table ? [...(element.tBodies[0]?.rows ?? [])] : [...element.children];
@@ -189,6 +218,8 @@ function groupParts(element) {
       const part = element.cloneNode(false);
       let parent = part;
       if (table) {
+        const columns = element.querySelector(":scope > colgroup");
+        if (columns) part.append(columns.cloneNode(true));
         if (element.tHead) part.append(element.tHead.cloneNode(true));
         parent = part.createTBody();
       }
@@ -206,7 +237,8 @@ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = fal
   if (element.querySelector(":scope > .printed-toc-entry")) return null;
   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
     ? paragraphParts(element)
-    : element.matches("table, ol, ul, blockquote, li") ? groupParts(element) : null;
+    : element.matches("table, ol, ul, blockquote, li") ? groupParts(element)
+    : element.matches("pre") ? codeParts(element, allowOneLine) : null;
   if (!parts?.count) return null;
   if (measureLines) parts.realLines?.(measureLines);
 

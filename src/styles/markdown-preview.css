@@ -165,7 +165,9 @@
   text-align: left;
 }
 
-.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; overflow-wrap: break-word; }
+.markdown-page .tb :is(td, th) { padding: 2pt var(--cell-gap, 8pt); vertical-align: top; overflow-wrap: break-word; }
+.markdown-page .tb .table-fitted { table-layout: fixed; }
+.markdown-page .tb .table-fitted :is(td, th) { overflow-wrap: anywhere; }
 .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
 .markdown-page .tb .paragraph-divider { height: 1lh; }
 .markdown-page .katex { font-size: 1.1em; }

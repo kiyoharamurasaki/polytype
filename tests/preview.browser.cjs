@@ -2451,6 +2451,69 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
   t.diagnostic(JSON.stringify({ check: check.map(page => page.start), print: printPages.map(page => page.start) }));
 });
 
+test("長いコード・列の多い表・長い番地の欄が、紙の下でも右でも切れない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  const render = source => page.evaluate(async source => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const root = document.getElementById("pages");
+    await paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }));
+    return [...root.querySelectorAll(".page")].map(sheet => {
+      const body = sheet.querySelector(".tb");
+      const right = body.getBoundingClientRect().right + 1;
+      return {
+        code: [...body.querySelectorAll("pre")].map(pre => pre.textContent).join(""),
+        last: body.lastElementChild?.tagName,
+        text: body.textContent,
+        stretched: body.querySelectorAll("[data-justify-end]").length,
+        cut: body.scrollHeight > body.clientHeight + 1 ||
+          [...body.querySelectorAll("table, td, th, td a")].some(cell => cell.getBoundingClientRect().right > right),
+        narrow: [...body.querySelectorAll("th")].some(cell => cell.offsetHeight > 2.5 * parseFloat(getComputedStyle(cell).lineHeight)),
+      };
+    });
+  }, source);
+
+  const lines = Array.from({ length: 120 }, (_, i) => "line " + (i + 1) + (i % 9 ? "" : "\n")).join("\n") + "\n";
+  const listing = await render("前の段落。\n\n```\n" + lines + "```\n\n後の段落。");
+  assert.ok(listing.length > 2);
+  assert.equal(listing.map(sheet => sheet.code).join(""), lines);
+  assert.ok(listing.every(sheet => !sheet.cut));
+  assert.match(listing[0].code, /line 1\n/u);
+
+  const filler = count => Array.from({ length: count }, (_, i) => "段落" + i + "。").join("\n\n");
+  for (let count = 28; count < 40; count++) {
+    const short = await render(filler(count) + "\n\n```\n一\n二\n三\n四\n```");
+    assert.equal(short.filter(sheet => sheet.code).length, 1, "短いコードは分けない");
+  }
+
+  const row = cells => "| " + cells.join(" | ") + " |\n";
+  const table = (head, ...rows) => row(head) + row(head.map(() => "---")) + rows.map(row).join("");
+  const months = Array.from({ length: 12 }, (_, i) => i + 1 + "月の数");
+  for (const source of [
+    table(months, months.map((_, i) => "1,00" + i)),
+    table(["名前", "番地"], ["一つ目の名前", "https://www.example.com/" + "a-long-path/".repeat(20)], ["二", "短い文。".repeat(30)]),
+  ]) {
+    const sheets = await render(source);
+    assert.ok(sheets.every(sheet => !sheet.cut && !sheet.narrow), source.slice(0, 40));
+  }
+
+  let headings = 0;
+  for (let count = 22; count < 40; count++) {
+    const sheets = await render("# 章\n\n" + filler(count) + "\n\n## 二段目\n\n### 三段目\n\n#### 四段目\n\n本文。");
+    assert.ok(sheets.every(sheet => !/^H\d$/u.test(sheet.last)), "見出しだけをページの下に残さない：" + count);
+    if (sheets.length > 1) headings++;
+    const lists = await render("# 章\n\n" + filler(count) + "\n\n- 項目\n  - 入れ子\n    - もう一段\n- 次");
+    assert.ok(lists.every(sheet => !sheet.stretched), "箇条書きの短い行を広げない：" + count);
+  }
+  assert.ok(headings);
+});
+
 test("ウェブの画像は取得せず、同名の手元の画像を入れるよう案内する", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -3111,4 +3174,44 @@ test("手を入れていないテンプレートは言語に合わせて替わ�
   await page.locator("#pages h1").waitFor();
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   assert.equal(await page.locator("#setting-mt").inputValue(), "30");
+});
+
+test("the page buttons follow the spread being read, down to the last one", async t => {
+  const server = pageServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+  await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+  await page.locator("#file-input").setInputFiles(path.join(root, "samples/check.md"));
+  await page.waitForFunction(() => document.querySelector("#pages > .spread") && !document.getElementById("print-button").disabled);
+  const current = page.locator('#page-buttons [aria-current="page"]');
+  const last = await page.locator("#page-buttons button").last().textContent();
+  await page.locator("#page-buttons button").last().click();
+  // Let the scroll event that follows the jump arrive.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.equal(await current.textContent(), last);
+  assert.equal(await page.locator("#next-page, #next").first().isDisabled(), true);
+  await page.locator("#view").evaluate(view => { view.scrollTop = 0; });
+  await page.waitForFunction(() => document.querySelector('#page-buttons [aria-current="page"]').textContent === "1");
+  await page.locator("#view").evaluate(view => { view.scrollTop = view.scrollHeight; });
+  await page.waitForFunction(text => document.querySelector('#page-buttons [aria-current="page"]').textContent === text, last);
+  const single = await page.locator("#pages > .spread.last").evaluate(spread =>
+    spread.firstElementChild.getBoundingClientRect().left - spread.getBoundingClientRect().left);
+  assert.ok(Math.abs(single) < 1, "a single last page sits on the left of the spread");
+
+  const source = Array.from({ length: 44 }, (_, i) => `# 章 ${i + 1}\n\n本文。`).join("\n\n");
+  await page.locator("#file-input").setInputFiles({ name: "長い目次.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  await page.locator("#toc button").last().waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelectorAll("#toc button").length === 44 && !document.getElementById("print-button").disabled);
+  await page.locator("#page-buttons button").last().click();
+  assert.equal(await page.locator("#toc").isHidden(), true);
+  await page.locator("#toc-toggle").click();
+  assert.ok(await page.locator('#toc [aria-current="true"]').evaluate(button => {
+    const item = button.getBoundingClientRect();
+    const list = button.parentElement.getBoundingClientRect();
+    return button.parentElement.scrollTop > 0 && item.top >= list.top && item.bottom <= list.bottom;
+  }), "opening the contents makes the current heading visible");
 });

@@ -20,7 +20,7 @@ Ulysses comments in the text ++this part does not print++ disappear in the previ
 <!-- This line is an HTML comment. It does not print. -->
 A break tag<br>starts the next line of the same paragraph. <b>This tag</b> is printed as typed.
 ### 1.2　Links
-A link such as [the Polytype site](https://polytype.ink) is shown by colour and underline. This one has a tooltip: [here](https://polytype.ink "The Polytype home page").
+A link such as [the Polytype site](https://polytype.ink) is shown by color and underline. This one has a tooltip: [here](https://polytype.ink "The Polytype home page").
 Reference links keep long addresses out of the text: [a reference link][polytype] or [Polytype][]. An address in angle brackets <https://polytype.ink> and a bare one, https://polytype.ink, both become links. So does an e-mail address, <hello@example.com>. To keep an address from becoming a link, write it as code: `https://polytype.ink`.
 #### A fourth-level heading {#heading-4}
 A fourth-level heading is bold and the same size as the text. `{#heading-4}` does not print; it is the target of [a link to this heading](#heading-4).

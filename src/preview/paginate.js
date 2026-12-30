@@ -1,6 +1,7 @@
 import { matchImage } from "../manuscript-folder.js";
 import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
+import { fitTable } from "./tables.js";
 import { joinRubies, protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
 
 const sampleFigures = {
@@ -513,15 +514,18 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
         }
         const last = page.body.lastElementChild;
         // When possible, keep a section heading with the next block.
-        const carry = page.body.childElementCount > 1 && (last.matches("h2, h3, h4, h5, h6") ||
-          // A credit left on its own follows the line it credits.
-          (isFigureSource(element) && last.matches("p"))) ? last : null;
-        if (carry) {
-          carry.remove();
+        const carried = [];
+        // Headings that follow one another move together.
+        for (let heading = last; heading?.matches("h2, h3, h4, h5, h6"); heading = heading.previousElementSibling) carried.unshift(heading);
+        // A credit left on its own follows the line it credits.
+        if (isFigureSource(element) && last?.matches("p")) carried.push(last);
+        if (carried.length >= page.body.childElementCount) carried.length = 0;
+        if (carried.length) {
+          for (const block of carried) block.remove();
           drawNotes(page, notes);
         }
-        page = newPage(page.remaining, ...(carry ? [carry] : []), element);
-        if (carry) page.body.append(carry);
+        page = newPage(page.remaining, ...carried, element);
+        page.body.append(...carried);
       } else {
         // A block that needs the full page rules this plan out.
         if (page.short) return stopAtNote(-1);
@@ -797,6 +801,7 @@ export async function paginateMarkdown(container, manuscript, {
     await doc.fonts.ready;
     if (renders.get(container) !== request) return null;
     for (const formula of measurement.body.querySelectorAll(".katex-display")) fitFormula(formula);
+    for (const table of measurement.body.querySelectorAll("table")) fitTable(table);
     measurement.page.remove();
 
     const isCurrent = () => renders.get(container) === request;

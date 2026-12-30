@@ -114,10 +114,19 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   let contents = [];
   let currentHeading;
   let clickedHeadingAt;
+  // Where the last jump to a spread ended. Near the end the view cannot scroll far enough to show it at the top.
+  let arrivedAt;
   const spreadSize = () => !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1;
 
   function drawBindingGuides() {
     for (const sheet of [...frontSheets, ...pages]) addBindingGuides(sheet, bindingEdge(sheet, settings), settings);
+  }
+
+  function revealCurrentHeading() {
+    if (!currentHeading || !toc.clientHeight) return;
+    const list = toc.getBoundingClientRect();
+    const item = currentHeading.button.getBoundingClientRect();
+    if (item.top < list.top || item.bottom > list.bottom) toc.scrollTop += item.top - list.top - list.height / 3;
   }
 
   function highlight(entry) {
@@ -125,6 +134,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     currentHeading?.button.removeAttribute("aria-current");
     entry?.button.setAttribute("aria-current", "true");
     currentHeading = entry;
+    revealCurrentHeading();
   }
 
   function trackContents() {
@@ -175,8 +185,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     if (selectedAt !== view.scrollTop) {
       selectedSheet = selectedAt = undefined;
     }
-    if (!selectedSheet && !mobile.matches && spreads.length > 1) {
-      const top = view.getBoundingClientRect().top + 20;
+    if (arrivedAt !== view.scrollTop) arrivedAt = undefined;
+    if (!selectedSheet && arrivedAt === undefined && !mobile.matches && spreads.length > 1) {
+      // The spread a third of the way down is the one being read, not a sliver of the one above it.
+      const top = view.getBoundingClientRect().top + view.clientHeight / 3;
       let low = 0;
       let high = spreads.length - 1;
       while (low < high) {
@@ -184,6 +196,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
         if (spreads[middle].node.getBoundingClientRect().bottom > top) high = middle;
         else low = middle + 1;
       }
+      if (view.scrollTop > 0 && view.scrollTop + view.clientHeight >= view.scrollHeight - 1) low = spreads.length - 1;
       if (low !== active) { active = low; navigation(); }
     }
     trackContents();
@@ -210,6 +223,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
     } else {
       const padding = parseFloat(getComputedStyle(view).paddingTop);
       view.scrollTop += spread.node.getBoundingClientRect().top - view.getBoundingClientRect().top - padding;
+      arrivedAt = view.scrollTop;
     }
     navigation();
     trackContents();
@@ -243,10 +257,11 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       const first = index === 0;
       const right = settings.ts === "yes" && first && !mobile.matches && sheets.length > 1;
       const size = right || (first && frontSheets.length) || mobile.matches ? 1 : Math.min(2, sheets.length - index);
+      const left = size === 1 && !first && !mobile.matches;
       const spreadSheets = sheets.slice(index, index + size);
       const numbers = spreadSheets.map(sheet => sheet.dataset.pageNumber).filter(Boolean);
       const node = document.createElement("div");
-      node.className = "spread" + (right ? " cover" : "");
+      node.className = "spread" + (right ? " cover" : left ? " last" : "");
       node.append(...spreadSheets);
       spreads.push({
         node, start: index,
@@ -335,7 +350,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       if (sheet.dataset.pageNumber && renderedManuscript) return pageMarkdown(sheet, renderedManuscript);
       return "";
     },
-    zoom, navigation, updateContents,
+    zoom, navigation, updateContents, revealCurrentHeading,
     guides: enabled => root.toggleAttribute("data-guides", enabled),
     cancel,
     clear() {

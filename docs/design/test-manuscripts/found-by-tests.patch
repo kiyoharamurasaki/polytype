@@ -1,0 +1,339 @@
+diff --git a/src/markdown.js b/src/markdown.js
+index d396a0b..7c8f467 100644
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -81,8 +81,33 @@ const unspaced = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u300
+ const unspacedStart = new RegExp("^" + unspaced, "u");
+ const unspacedEnd = new RegExp(unspaced + "$", "u");
+ 
++const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\u30fb\u30fc\uff00-\uffee]/u;
++
++/**
++ * CommonMark decides from spaces and punctuation whether ** opens or closes. Japanese has no spaces, so
++ * **「引用」**と would stay as typed. Next to a Japanese character, punctuation does not get in the way.
++ */
++function emphasisBesideCJK(md) {
++  const State = md.inline.State;
++  md.inline.State = class extends State {
++    scanDelims(start, canSplitWord) {
++      const result = super.scanDelims(start, canSplitWord);
++      if (!canSplitWord) return result;
++      const end = start + result.length;
++      const before = [...this.src.slice(Math.max(0, start - 2), start)].at(-1) ?? " ";
++      const after = String.fromCodePoint(this.src.codePointAt(end) ?? 32);
++      if (cjk.test(before) || cjk.test(after)) {
++        if (/\S/u.test(after)) result.can_open ||= cjk.test(after) || cjk.test(before);
++        if (/\S/u.test(before)) result.can_close ||= cjk.test(before) || cjk.test(after);
++      }
++      return result;
++    }
++  };
++}
++
+ function createParser(ulysses) {
+   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
++  emphasisBesideCJK(md);
+   let imageLink = false;
+   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+   md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index c80adb3..951e9b2 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -1,6 +1,7 @@
+ import { matchImage } from "../manuscript-folder.js";
+ import { splitInsideBlock, splitToFit } from "./split.js";
+ import { numberPrintedContents, preparePrintedContents } from "./contents.js";
++import { fitTable } from "./tables.js";
+ import { joinRubies, protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
+ 
+ const sampleFigures = {
+@@ -513,15 +514,18 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+         }
+         const last = page.body.lastElementChild;
+         // When possible, keep a section heading with the next block.
+-        const carry = page.body.childElementCount > 1 && (last.matches("h2, h3, h4, h5, h6") ||
+-          // A credit left on its own follows the line it credits.
+-          (isFigureSource(element) && last.matches("p"))) ? last : null;
+-        if (carry) {
+-          carry.remove();
++        const carried = [];
++        // Headings that follow one another move together.
++        for (let heading = last; heading?.matches("h2, h3, h4, h5, h6"); heading = heading.previousElementSibling) carried.unshift(heading);
++        // A credit left on its own follows the line it credits.
++        if (isFigureSource(element) && last?.matches("p")) carried.push(last);
++        if (carried.length >= page.body.childElementCount) carried.length = 0;
++        if (carried.length) {
++          for (const block of carried) block.remove();
+           drawNotes(page, notes);
+         }
+-        page = newPage(page.remaining, ...(carry ? [carry] : []), element);
+-        if (carry) page.body.append(carry);
++        page = newPage(page.remaining, ...carried, element);
++        page.body.append(...carried);
+       } else {
+         // A block that needs the full page rules this plan out.
+         if (page.short) return stopAtNote(-1);
+@@ -797,6 +801,7 @@ export async function paginateMarkdown(container, manuscript, {
+     await doc.fonts.ready;
+     if (renders.get(container) !== request) return null;
+     for (const formula of measurement.body.querySelectorAll(".katex-display")) fitFormula(formula);
++    for (const table of measurement.body.querySelectorAll("table")) fitTable(table);
+     measurement.page.remove();
+ 
+     const isCurrent = () => renders.get(container) === request;
+diff --git a/src/preview/split.js b/src/preview/split.js
+index feaa57c..b5cc11a 100644
+--- a/src/preview/split.js
++++ b/src/preview/split.js
+@@ -31,6 +31,14 @@ function paragraphBoundaries(paragraph) {
+     });
+   }
+   visit(paragraph);
++  // Text just before a nested list or quotation ends its own line, as the last line of a paragraph does.
++  let nextBlock;
++  for (const point of [...points].reverse()) {
++    const parent = point.node.nodeType === 1 ? point.node : point.node.parentElement;
++    const block = parent.closest(listItemBlocks + ", li, figcaption");
++    point.blockEnd = Boolean(nextBlock && nextBlock !== block);
++    if (point.text === undefined || point.text.trim()) nextBlock = block;
++  }
+   let previous = "";
+   const legal = points.slice(0, -1).filter((point, i) => {
+     const next = points[i + 1];
+@@ -120,14 +128,15 @@ function paragraphParts(paragraph) {
+         part.append(mark);
+       }
+       const lastBreak = [...part.children].findLast(child => child.matches("br"));
+-      if (justifyEnd && !point.hardBreak && lastBreak) {
++      const stretch = justifyEnd && !point.hardBreak && !point.blockEnd && !part.querySelector(listItemBlocks);
++      if (stretch && lastBreak) {
+         // Only the line cut by the page is stretched, not the lines the author ended with a break.
+         const tail = part.ownerDocument.createElement("span");
+         tail.className = "justify-tail";
+         while (lastBreak.nextSibling) tail.append(lastBreak.nextSibling);
+         part.append(tail);
+       } else {
+-        part.toggleAttribute("data-justify-end", justifyEnd && !point.hardBreak);
++        part.toggleAttribute("data-justify-end", stretch);
+       }
+     } else {
+       part.classList.remove("paragraph-split");
+@@ -179,6 +188,26 @@ function paragraphParts(paragraph) {
+   };
+ }
+ 
++/** A long listing continues on the next page after a whole line. A short one stays together. */
++function codeParts(element, allowShort) {
++  const code = element.firstElementChild;
++  const lines = code?.childElementCount === 0 ? code.textContent.replace(/\n$/u, "").split("\n") : [];
++  const keep = lines.length > 12 ? 3 : 1;
++  return {
++    count: keep === 1 && !allowShort ? 0 : Math.max(0, lines.length - 2 * keep + 1),
++    part(index, before) {
++      const count = index + keep;
++      const part = element.cloneNode(true);
++      const first = lines.slice(0, count).join("\n") + "\n";
++      part.firstElementChild.textContent = before ? first : lines.slice(count).join("\n") + "\n";
++      if (!before && element.hasAttribute("data-source-block")) {
++        part.dataset.fragmentStart = Number(element.dataset.fragmentStart ?? 0) + first.length;
++      }
++      return part;
++    },
++  };
++}
++
+ function groupParts(element) {
+   const table = element.tagName === "TABLE";
+   const rows = table ? [...(element.tBodies[0]?.rows ?? [])] : [...element.children];
+@@ -189,6 +218,8 @@ function groupParts(element) {
+       const part = element.cloneNode(false);
+       let parent = part;
+       if (table) {
++        const columns = element.querySelector(":scope > colgroup");
++        if (columns) part.append(columns.cloneNode(true));
+         if (element.tHead) part.append(element.tHead.cloneNode(true));
+         parent = part.createTBody();
+       }
+@@ -206,7 +237,8 @@ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = fal
+   if (element.querySelector(":scope > .printed-toc-entry")) return null;
+   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
+     ? paragraphParts(element)
+-    : element.matches("table, ol, ul, blockquote, li") ? groupParts(element) : null;
++    : element.matches("table, ol, ul, blockquote, li") ? groupParts(element)
++    : element.matches("pre") ? codeParts(element, allowOneLine) : null;
+   if (!parts?.count) return null;
+   if (measureLines) parts.realLines?.(measureLines);
+ 
+diff --git a/src/preview/tables.js b/src/preview/tables.js
+new file mode 100644
+index 0000000..b139734
+--- /dev/null
++++ b/src/preview/tables.js
+@@ -0,0 +1,57 @@
++const sizes = [1, .92, .84, .76, .68, .6, .52];
++const fontPixels = element => parseFloat(getComputedStyle(element).fontSize);
++
++/** Share the width among the columns: narrow ones keep their own width, wide ones divide the rest. */
++function shareWidth(natural, total) {
++  const widths = natural.map(() => 0);
++  let open = natural.map((_, index) => index);
++  let rest = total;
++  while (open.length) {
++    const share = rest / open.length;
++    const narrow = open.filter(index => natural[index] <= share);
++    if (!narrow.length) {
++      for (const index of open) widths[index] = share;
++      break;
++    }
++    for (const index of narrow) {
++      widths[index] = natural[index];
++      rest -= natural[index];
++    }
++    open = open.filter(index => !narrow.includes(index));
++  }
++  return widths;
++}
++
++/**
++ * Keep a table inside the text area. The browser lays out most tables well. One with many columns or a long
++ * address would run off the paper, so give its columns widths, and make its letters smaller if they need it.
++ */
++export function fitTable(table) {
++  const available = table.parentElement.clientWidth;
++  const rows = [...table.rows];
++  const count = Math.max(0, ...rows.map(row => row.cells.length));
++  if (!available || !count || table.offsetWidth <= available + 1) return;
++  const base = fontPixels(table);
++  const columns = table.ownerDocument.createElement("colgroup");
++  for (let i = 0; i < count; i++) columns.append(table.ownerDocument.createElement("col"));
++
++  for (const size of sizes) {
++    const last = size === sizes.at(-1);
++    table.style.cssText = `font-size: ${base * size}px; --cell-gap: ${8 * size}pt; width: max-content; white-space: nowrap;`;
++    const natural = Array(count).fill(0);
++    for (const row of rows) {
++      [...row.cells].forEach((cell, i) => { natural[i] = Math.max(natural[i], cell.getBoundingClientRect().width); });
++    }
++    const scale = table.getBoundingClientRect().width / table.offsetWidth || 1;
++    const wanted = natural.map(width => Math.ceil(width / scale) + 1);
++    const widths = shareWidth(wanted, available);
++    // Four letters to a line are enough to read a column that has to wrap.
++    const readable = widths.every((width, i) => width >= wanted[i] || width >= base * size * 4 + 32 * size * .67);
++    if (!readable && !last) continue;
++    table.style.cssText = `font-size: ${base * size}px; --cell-gap: ${8 * size}pt; width: ${widths.reduce((a, b) => a + b, 0)}px;`;
++    table.classList.add("table-fitted");
++    [...columns.children].forEach((column, i) => { column.style.width = widths[i] + "px"; });
++    table.prepend(columns);
++    return;
++  }
++}
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index 85ad2cf..21873be 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -165,7 +165,9 @@
+   text-align: left;
+ }
+ 
+-.markdown-page .tb :is(td, th) { padding: 2pt 8pt; vertical-align: top; overflow-wrap: break-word; }
++.markdown-page .tb :is(td, th) { padding: 2pt var(--cell-gap, 8pt); vertical-align: top; overflow-wrap: break-word; }
++.markdown-page .tb .table-fitted { table-layout: fixed; }
++.markdown-page .tb .table-fitted :is(td, th) { overflow-wrap: anywhere; }
+ .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
+ .markdown-page .tb .paragraph-divider { height: 1lh; }
+ .markdown-page .katex { font-size: 1.1em; }
+diff --git a/tests/markdown.test.mjs b/tests/markdown.test.mjs
+index 4adddd8..ff223ff 100644
+--- a/tests/markdown.test.mjs
++++ b/tests/markdown.test.mjs
+@@ -45,6 +45,15 @@ test("太字・強調・太字の強調、語中のアンダースコア", () =>
+     "<p><strong>一</strong> <strong>二</strong> <em>三</em> <em>四</em> <em><strong>五</strong></em> snake_case_name</p>\n");
+ });
+ 
++test("日本語の約物と隣り合う太字と強調も効き、欧文の決まりは変えない", () => {
++  for (const [source, expected] of [
++    ["これは**「引用」**です。**次**も", "これは<strong>「引用」</strong>です。<strong>次</strong>も"],
++    ["前**太字。**後", "前<strong>太字。</strong>後"], ["*「強調」*も", "<em>「強調」</em>も"],
++    ["**注意：**次", "<strong>注意：</strong>次"], ["~~「消す」~~と", "<s>「消す」</s>と"],
++    ["** 空き **。", "** 空き **。"], ["foo**(bar)**baz", "foo**(bar)**baz"],
++  ]) assert.equal(html(source, { mode: "markdown" }), "<p>" + expected + "</p>\n");
++});
++
+ test("日本語の行をつなげても空白を残さず、欧文の行のあいだは空ける", () => {
+   for (const [source, expected] of [
+     ["海の話。\nその続き。", "海の話。その続き。"], ["海の**話**\n続き", "海の<strong>話</strong>続き"],
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 51fcf04..8340768 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -2451,6 +2451,69 @@ test("ブラウザでMarkdownを組版し、ページをまたぐ書式・脚注
+   t.diagnostic(JSON.stringify({ check: check.map(page => page.start), print: printPages.map(page => page.start) }));
+ });
+ 
++test("長いコード・列の多い表・長い番地の欄が、紙の下でも右でも切れない", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage();
++  await page.goto("http://127.0.0.1:" + server.address().port);
++  const render = source => page.evaluate(async source => {
++    const { parseMarkdown } = await import("/src/markdown.js");
++    const { paginateMarkdown } = await import("/src/preview/paginate.js");
++    const root = document.getElementById("pages");
++    await paginateMarkdown(root, parseMarkdown(source, { mode: "markdown" }));
++    return [...root.querySelectorAll(".page")].map(sheet => {
++      const body = sheet.querySelector(".tb");
++      const right = body.getBoundingClientRect().right + 1;
++      return {
++        code: [...body.querySelectorAll("pre")].map(pre => pre.textContent).join(""),
++        last: body.lastElementChild?.tagName,
++        text: body.textContent,
++        stretched: body.querySelectorAll("[data-justify-end]").length,
++        cut: body.scrollHeight > body.clientHeight + 1 ||
++          [...body.querySelectorAll("table, td, th, td a")].some(cell => cell.getBoundingClientRect().right > right),
++        narrow: [...body.querySelectorAll("th")].some(cell => cell.offsetHeight > 2.5 * parseFloat(getComputedStyle(cell).lineHeight)),
++      };
++    });
++  }, source);
++
++  const lines = Array.from({ length: 120 }, (_, i) => "line " + (i + 1) + (i % 9 ? "" : "\n")).join("\n") + "\n";
++  const listing = await render("前の段落。\n\n```\n" + lines + "```\n\n後の段落。");
++  assert.ok(listing.length > 2);
++  assert.equal(listing.map(sheet => sheet.code).join(""), lines);
++  assert.ok(listing.every(sheet => !sheet.cut));
++  assert.match(listing[0].code, /line 1\n/u);
++
++  const filler = count => Array.from({ length: count }, (_, i) => "段落" + i + "。").join("\n\n");
++  for (let count = 28; count < 40; count++) {
++    const short = await render(filler(count) + "\n\n```\n一\n二\n三\n四\n```");
++    assert.equal(short.filter(sheet => sheet.code).length, 1, "短いコードは分けない");
++  }
++
++  const row = cells => "| " + cells.join(" | ") + " |\n";
++  const table = (head, ...rows) => row(head) + row(head.map(() => "---")) + rows.map(row).join("");
++  const months = Array.from({ length: 12 }, (_, i) => i + 1 + "月の数");
++  for (const source of [
++    table(months, months.map((_, i) => "1,00" + i)),
++    table(["名前", "番地"], ["一つ目の名前", "https://www.example.com/" + "a-long-path/".repeat(20)], ["二", "短い文。".repeat(30)]),
++  ]) {
++    const sheets = await render(source);
++    assert.ok(sheets.every(sheet => !sheet.cut && !sheet.narrow), source.slice(0, 40));
++  }
++
++  let headings = 0;
++  for (let count = 22; count < 40; count++) {
++    const sheets = await render("# 章\n\n" + filler(count) + "\n\n## 二段目\n\n### 三段目\n\n#### 四段目\n\n本文。");
++    assert.ok(sheets.every(sheet => !/^H\d$/u.test(sheet.last)), "見出しだけをページの下に残さない：" + count);
++    if (sheets.length > 1) headings++;
++    const lists = await render("# 章\n\n" + filler(count) + "\n\n- 項目\n  - 入れ子\n    - もう一段\n- 次");
++    assert.ok(lists.every(sheet => !sheet.stretched), "箇条書きの短い行を広げない：" + count);
++  }
++  assert.ok(headings);
++});
++
+ test("ウェブの画像は取得せず、同名の手元の画像を入れるよう案内する", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");

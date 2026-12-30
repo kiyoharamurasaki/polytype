@@ -45,6 +45,15 @@ test("太字・強調・太字の強調、語中のアンダースコア", () =>
     "<p><strong>一</strong> <strong>二</strong> <em>三</em> <em>四</em> <em><strong>五</strong></em> snake_case_name</p>\n");
 });
 
+test("日本語の約物と隣り合う太字と強調も効き、欧文の決まりは変えない", () => {
+  for (const [source, expected] of [
+    ["これは**「引用」**です。**次**も", "これは<strong>「引用」</strong>です。<strong>次</strong>も"],
+    ["前**太字。**後", "前<strong>太字。</strong>後"], ["*「強調」*も", "<em>「強調」</em>も"],
+    ["**注意：**次", "<strong>注意：</strong>次"], ["~~「消す」~~と", "<s>「消す」</s>と"],
+    ["** 空き **。", "** 空き **。"], ["foo**(bar)**baz", "foo**(bar)**baz"],
+  ]) assert.equal(html(source, { mode: "markdown" }), "<p>" + expected + "</p>\n");
+});
+
 test("日本語の行をつなげても空白を残さず、欧文の行のあいだは空ける", () => {
   for (const [source, expected] of [
     ["海の話。\nその続き。", "海の話。その続き。"], ["海の**話**\n続き", "海の<strong>話</strong>続き"],

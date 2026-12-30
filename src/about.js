@@ -94,7 +94,7 @@ function foldSections() {
 }
 
 function decorateLegal() {
-  document.title = article.querySelector("h1")?.textContent ?? "Polytype";
+  document.title = article.querySelector("h1").textContent + " · Polytype";
   const contact = article.querySelector('a[href="#contact"]');
   if (!contact) return;
   const address = supportContact();

@@ -734,7 +734,7 @@ function drawStyleDifferences(changes) {
   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
   list.replaceChildren(...changes.map(({ group, field, previous }) => {
     const item = document.createElement("li");
-    const label = ["header", "footer"].includes(group) || (field.type === "color" && !field.heading)
+    const label = !field.heading
       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
     const bookOption = field.type === "bookOption";
     const values = displaySetting(field, previous) + " → " +
@@ -1369,6 +1369,7 @@ $("mobile-dismiss").addEventListener("click", () => {
 $("toc-toggle").addEventListener("click", () => {
   $("toc").hidden = !$("toc").hidden;
   $("toc-toggle").setAttribute("aria-expanded", String(!$("toc").hidden));
+  if (!$("toc").hidden) workbench.revealCurrentHeading();
 });
 $("panel-toggle").addEventListener("click", () => {
   state.side = !state.side;

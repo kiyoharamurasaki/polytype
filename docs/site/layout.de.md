@@ -5,10 +5,11 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
 ## Wo wird die Seite umbrochen?
 
 - Eine Überschrift mit `#` beginnt eine neue Seite. Die Fußnoten zählen dort wieder ab 1.
-- Eine Überschrift, die allein am Seitenende stünde, wandert möglichst mit ihrem Absatz auf die nächste Seite.
+- Überschriften am Seitenende wandern möglichst gemeinsam mit dem folgenden Absatz auf die nächste Seite.
 - Läuft ein Absatz über die Seite, wird er so geteilt, dass keine einzelne Zeile auf der nächsten Seite steht. Im Japanischen darf eine Zeile stehen bleiben, wenn sie länger als ein Drittel der Satzbreite ist. Auch wenn sonst eine große Lücke entstünde, kann eine kurze Zeile bleiben.
 - Würden nur die letzten Zeilen eines Kapitels überlaufen, wird der Zeilenabstand der Seite um bis zu 4 % verringert. Dieselben 4 % können eine Überschrift und den Anfang ihres Absatzes zusammenhalten.
 - Tabellen werden zwischen Zeilen, Listen zwischen Punkten geteilt. Eine fortgesetzte Tabelle wiederholt ihre Kopfzeile.
+- Codeblöcke ab 13 Zeilen können zwischen zwei Zeilen auf der nächsten Seite fortgesetzt werden. Kürzere Blöcke bleiben auf einer Seite, auf der sie Platz finden.
 - Oben auf der Seite entfällt der Abstand über einer Überschrift, außer bei `#`.
 
 ## Was passiert, wenn unten Platz bleibt?
@@ -23,7 +24,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 
 - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
 - Der Abstand unter `##` und `###` entspricht ihrer Schriftgröße. Ab `####` gibt es keinen Abstand darunter.
-- Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt 7 pt für Tabellen und 8 pt für Codeblöcke.
+- Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
 - Bildunterschriften und Quellen haben 86 % der Schriftgröße, Formeln 110 %.
 - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
 - `---` druckt keine Linie, sondern lässt eine Zeile frei.

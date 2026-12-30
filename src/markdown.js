@@ -81,8 +81,33 @@ const unspaced = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u300
 const unspacedStart = new RegExp("^" + unspaced, "u");
 const unspacedEnd = new RegExp(unspaced + "$", "u");
 
+const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\u30fb\u30fc\uff00-\uffee]/u;
+
+/**
+ * CommonMark decides from spaces and punctuation whether ** opens or closes. Japanese has no spaces, so
+ * **「引用」**と would stay as typed. Next to a Japanese character, punctuation does not get in the way.
+ */
+function emphasisBesideCJK(md) {
+  const State = md.inline.State;
+  md.inline.State = class extends State {
+    scanDelims(start, canSplitWord) {
+      const result = super.scanDelims(start, canSplitWord);
+      if (!canSplitWord) return result;
+      const end = start + result.length;
+      const before = [...this.src.slice(Math.max(0, start - 2), start)].at(-1) ?? " ";
+      const after = String.fromCodePoint(this.src.codePointAt(end) ?? 32);
+      if (cjk.test(before) || cjk.test(after)) {
+        if (/\S/u.test(after)) result.can_open ||= cjk.test(after) || cjk.test(before);
+        if (/\S/u.test(before)) result.can_close ||= cjk.test(before) || cjk.test(after);
+      }
+      return result;
+    }
+  };
+}
+
 function createParser(ulysses) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+  emphasisBesideCJK(md);
   let imageLink = false;
   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
   md.use(footnote).use(deflist).use(mark).use(sub).use(sup).use(taskLists, { enabled: false });

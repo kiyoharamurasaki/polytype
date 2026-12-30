@@ -149,6 +149,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .spread { display: flex; justify-content: center; margin-block-end: calc(40px / var(--zoom-scale, 1)); }
 .spread.cover { justify-content: end; }
 .spread.cover > .page { margin-inline-start: var(--paper-width); }
+/* 最後に1枚だけ残ったページは、見開きの左に置く */
+.spread.last { justify-content: start; }
 #pages .page { background: var(--sheet); color: var(--ink, var(--flexoki-black)); flex: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--flexoki-black) 40%, transparent), 0 12px 32px color-mix(in srgb, var(--flexoki-black) 55%, transparent); }
 /* The right-hand sheet must not cast its shadow on the left one. */
 #pages .spread .page + .page { clip-path: inset(-60px -60px -60px 0); }
@@ -198,7 +200,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #toc { width: 200px; overflow: auto; flex: none; padding: 12px 8px; color: var(--tx-2); }
 #toc button[aria-current] { color: var(--tx); }
 #toc button[aria-current] { background: var(--bg-2); }
-#toc button { display: block; text-align: start; width: 100%; overflow-wrap: anywhere; }
+#toc button { display: block; text-align: start; width: 100%; overflow-wrap: anywhere; line-break: strict; word-break: auto-phrase; }
 #toc button[data-level="3"] { padding-inline-start: 16px; }
 #toc button:is([data-level="4"], [data-level="5"], [data-level="6"]) { padding-inline-start: 24px; }
 #side { width: 328px; flex: none; overflow: auto; scrollbar-gutter: stable; padding: 12px 16px 32px; font-size: 13px; border-inline-start: 1px solid var(--bg-2); }
@@ -297,6 +299,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 }
 .segmented { gap: 0; }
 .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
+/* 英語の言葉は長いので、枠との間を空ける */
+#side:lang(en) .segmented .btn { font-size: 12px; }
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
 /* 3つ並ぶとき、言葉を1行に収める */
 .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
@@ -333,7 +337,7 @@ dialog { width: 400px; max-width: calc(100vw - 24px); padding: 18px 20px; }
 dialog::backdrop { background: color-mix(in srgb, var(--flexoki-black) 45%, transparent); }
 dialog h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
 dialog p { margin: 0 0 10px; }
-dialog :is(p, li), #finished p { text-wrap: pretty; }
+dialog :is(p, li), #finished p { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }
 dialog label { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 dialog ul { margin: 0; padding-inline-start: 1.2em; }
 dialog li + li { margin-block-start: 4px; }
@@ -343,7 +347,10 @@ dialog :is(textarea, input:not([type="radio"], [type="checkbox"])) {
 }
 dialog select { height: 30px; padding-inline-start: 10px; border: 0; border-radius: var(--radius-s); background-color: var(--bg-2); }
 dialog textarea { display: block; width: 100%; padding: 8px; resize: vertical; }
-dialog ::placeholder { color: var(--tx-2); opacity: 1; }
+dialog ::placeholder { color: var(--tx-2); opacity: .65; }
+/* 欄の枠は、パネルと同じく欄の内側に出す。外に出すと、上下の欄より大きく見える */
+dialog :is(select, textarea, input:not([type="radio"], [type="checkbox"])):focus-visible { outline-offset: -1px; }
+dialog .menu-samples { margin-inline: 0; }
 /* チェックボックスは黄色にしない（作者、2026-12-22）。キーボードで来たときだけ枠を出す */
 /* チェックボックスは枠とチェックの印だけ。塗りつぶさない（作者、2026-12-22） */
 dialog input[type="checkbox"], #controls input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 15px; height: 15px; min-height: 0; margin: 0; border: 1px solid var(--tx-2); border-radius: 3px; background: transparent center / 15px 15px no-repeat; cursor: pointer; }
@@ -364,7 +371,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #style-results:empty { display: none; }
 #style-results li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); align-items: center; margin: 0; padding-block: 8px; border-block-end: 1px solid var(--ui); }
 #style-results li > .btn:first-child { grid-column: 1; padding: 0; min-height: 22px; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
-#style-results li > span { grid-area: 2 / 1; font-size: 12px; color: var(--tx-2); }
+#style-results li > span { grid-area: 2 / 1; font-size: 12px; color: var(--tx-2); word-break: keep-all; }
 #style-results li > .btn:not(:first-child) { grid-row: 1 / 3; color: var(--tx-2); }
 #export-form p { color: var(--tx-2); }
 #export-form p.hint { margin-block-end: 0; }
@@ -441,7 +448,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #export-menu.document-popover { width: 220px; padding: 6px; }
 #export-menu .document-menu { color: var(--tx); }
 #export-menu .document-menu .btn { min-height: 38px; padding-inline: 12px; font-size: 14px; }
-#export-menu .menu-note { margin: -4px 12px 8px; font-size: 12px; line-height: 1.5; color: var(--tx-2); }
+#export-menu .menu-note { margin: -4px 12px 8px; font-size: 12px; line-height: 1.5; color: var(--tx-2); text-wrap: balance; word-break: auto-phrase; }
 
 #finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
 #finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }
@@ -509,6 +516,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
   #pages[data-guides] .ta { outline: none; }
   #pages[data-guides] :is(.hole, .binding-guide) { display: none; }
   .spread.cover > .page { margin-inline-start: 0; }
+  .spread.last { justify-content: center; }
   .page-navigation { min-height: 60px; justify-content: start; gap: 12px; padding-inline: 8px; }
   .page-navigation .icon-button { min-width: 44px; font-size: 22px; }
   #page-buttons { min-width: 48px; justify-content: center; }

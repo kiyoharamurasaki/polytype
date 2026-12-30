@@ -44,16 +44,16 @@ Ulysses にない設定（用紙の名前、単位、パンチ穴の目印、本
 ## 謝辞
 
 配色
-: [Flexoki](https://stephango.com/flexoki) （Steph Ango、MIT ライセンス）
+: [Flexoki](https://stephango.com/flexoki)（Steph Ango、MIT ライセンス）
 
 見本の文章
-: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/) （いずれも CC0）。Polytype の公開版では、各言語で他社の画面やロゴを含む4つの図と、序章冒頭のダライ・ラマ14世の引用1つを外しています。
+: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/)（いずれも CC0）。Polytype の公開版では、各言語で他社の画面やロゴを含む4つの図と、序章冒頭のダライ・ラマ14世の引用1つを外しています。
 
 Markdown の解釈
-: [markdown-it](https://github.com/markdown-it/markdown-it) （MIT ライセンス）
+: [markdown-it](https://github.com/markdown-it/markdown-it)（MIT ライセンス）
 
 数式
-: [KaTeX](https://katex.org/) （MIT ライセンス）
+: [KaTeX](https://katex.org/)（MIT ライセンス）
 
 Ulysses
 : Polytype は Ulysses の公式のツールではありません。.ulss の書き方は公開されている資料に沿っています。

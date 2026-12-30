@@ -1,0 +1,403 @@
+diff --git a/README.md b/README.md
+index e393049..ee54f85 100644
+--- a/README.md
++++ b/README.md
+@@ -13,10 +13,11 @@ A4 のプレビューを見ながら余白・書体・行送り・見出し・
+ - 両面印刷・左綴じ（フラットファイル）向けの余白
+ - できたスタイル（.ulss）のダウンロード
+ - 今使っている .ulss を読み込んで、続きから調整
+-- みんなが作ったスタイルを選んで試す／自分のスタイルを投稿する
++- 入っているスタイルを選んで試す、自分のスタイルに名前を付けて残す
++- （将来）自分のスタイルを投稿して、ほかの人のスタイルを試す
+ - （将来）国立国会図書館の見開き画像を1ページずつに切り分けて、A4 に組み直して印刷する
+ 
+-**入れた文章や画像は、あなたのブラウザの中だけで処理し、どこにも送りません。** 組版・画像の処理・印刷・PDF 化はすべてブラウザの中で行います（スタイルを投稿フォームで自分から送る場合だけ、そのスタイルが送られます）。
++**入れた文章や画像は、あなたのブラウザの中だけで処理し、どこにも送りません。** 組版・画像の処理・印刷・PDF 化はすべてブラウザの中で行います（連絡フォームに自分で書いて送ったものだけが、外に出ます）。
+ 
+ ## 開発者向け
+ 
+@@ -40,4 +41,4 @@ Kiyohara Murasaki
+ 
+ ## ライセンス
+ 
+-[MIT License](LICENSE)。投稿されたスタイルも MIT License で公開されます。
++[MIT License](LICENSE)
+diff --git a/docs/site/about.en.md b/docs/site/about.en.md
+index da28474..9b66510 100644
+--- a/docs/site/about.en.md
++++ b/docs/site/about.en.md
+@@ -36,7 +36,7 @@ Manuscripts, images, PDFs and settings are handled in your browser. Polytype sav
+ 
+ - [Layout rules](./layout.html): what Polytype does on its own
+ - [Ask Gemini](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
+-- [Roadmap](#roadmap): what works, what doesn't yet, and what comes next
++- [Roadmap](#roadmap): what works, what doesn’t yet, and what comes next
+ - [Changelog](#changelog): what has changed
+ - [Source](#source): public on GitHub
+ - [Contact](#contact): problems and ideas
+diff --git a/docs/site/about.ja.md b/docs/site/about.ja.md
+index 29d87ff..382d0a5 100644
+--- a/docs/site/about.ja.md
++++ b/docs/site/about.ja.md
+@@ -44,16 +44,16 @@ Ulysses にない設定（用紙の名前、単位、パンチ穴の目印、本
+ ## 謝辞
+ 
+ 配色
+-: [Flexoki](https://stephango.com/flexoki) （Steph Ango、MIT ライセンス）
++: [Flexoki](https://stephango.com/flexoki)（Steph Ango、MIT ライセンス）
+ 
+ 見本の文章
+-: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/) （いずれも CC0）。Polytype の公開版では、各言語で他社の画面やロゴを含む4つの図と、序章冒頭のダライ・ラマ14世の引用1つを外しています。
++: E・グレン・ワイル、オードリー・タンと ⿻ コミュニティ『Plurality』の[英語の原書](https://plurality.net/)、[日本語版](https://plurality.net/ja/)、[ドイツ語版](https://plurality.net/de/)（いずれも CC0）。Polytype の公開版では、各言語で他社の画面やロゴを含む4つの図と、序章冒頭のダライ・ラマ14世の引用1つを外しています。
+ 
+ Markdown の解釈
+-: [markdown-it](https://github.com/markdown-it/markdown-it) （MIT ライセンス）
++: [markdown-it](https://github.com/markdown-it/markdown-it)（MIT ライセンス）
+ 
+ 数式
+-: [KaTeX](https://katex.org/) （MIT ライセンス）
++: [KaTeX](https://katex.org/)（MIT ライセンス）
+ 
+ Ulysses
+ : Polytype は Ulysses の公式のツールではありません。.ulss の書き方は公開されている資料に沿っています。
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 61780dc..60260a2 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -1,6 +1,6 @@
+ # Layout rules
+ 
+-Everything Polytype does on its own, in the same way for every manuscript. Where a setting exists, it is named here. The rest can't be changed yet.
++Everything Polytype does on its own, in the same way for every manuscript. Where a setting exists, it is named here. The rest can’t be changed yet.
+ 
+ ## Where do pages break?
+ 
+@@ -31,15 +31,15 @@ When a page would end a line or more short, space is added in this order. The la
+ ## How are figures and sources set?
+ 
+ - Figures are at most 120 mm wide.
+-- When a figure is too tall for the remaining space and there is room for text, Polytype tries shrinking it by up to 10%. If it still doesn't fit, Polytype tries placing the following text first. If space remains, it tries shrinking the figure by up to 30%.
++- When a figure is too tall for the remaining space and there is room for text, Polytype tries shrinking it by up to 10%. If it still doesn’t fit, Polytype tries placing the following text first. If space remains, it tries shrinking the figure by up to 30%.
+ - A paragraph that starts with “Source:”, “出典：” or “Quelle:” is set small and centered as the source of a figure. Straight after a figure, it stays on the same page. Only these three words work, and the colon is required.
+ 
+ ## How are notes set?
+ 
+-- Notes go at the foot of the page that refers to them. If a note doesn't fit, it moves to the next page together with the line that refers to it.
++- Notes go at the foot of the page that refers to them. If a note doesn’t fit, it moves to the next page together with the line that refers to it.
+ - If that would leave a large gap, up to six pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
+ - A note continues on the next page only if none of this works.
+-- A single note that can't be divided and doesn't fit the page is made smaller.
++- A single note that can’t be divided and doesn’t fit the page is made smaller.
+ - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
+ 
+ ## How are formulas set?
+@@ -52,7 +52,7 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ - Space between adjoining brackets and punctuation marks is closed up.
+ - A little space is added between Japanese and Latin letters or digits.
+-- Lines don't start with punctuation or small kana. A last line of a single character is avoided where possible.
++- Lines don’t start with punctuation or small kana. A last line of a single character is avoided where possible.
+ - “――” and “……” are never split between lines.
+ - When a long English word or URL leaves wide gaps in a line, the line breaks are changed if that helps.
+ - In a manuscript with ruby, line spacing is never less than 1.55 times the text size.
+@@ -75,7 +75,7 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ ## How is the manuscript read?
+ 
+-- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Text on the right, so you can change it.
++- Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Body on the right, so you can change it.
+ - When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+ - When blank lines separate paragraphs, the lines inside a paragraph are joined. No space is added between two Japanese or Chinese characters.
+ - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
+@@ -85,5 +85,5 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ ## How is .ulss read?
+ 
+-- Settings that Polytype doesn't have are not shown. They are kept when you export, and only what you changed is added.
+-- Settings with no place in .ulss are written at the top of the file, as comments that begin with `// @polytype-`. There are six: paper name, unit, punch-hole marks, body weight, Latin font, and the space around formulas. Polytype restores them when you open the file.
++- Settings that Polytype doesn’t have are not shown. They are kept when you export, and only what you changed is added.
++- Settings with no place in .ulss are written at the top of the file, as comments that begin with `// @polytype-`. There are six: paper name, unit, punch hole guides, body weight, Latin font, and the space around formulas. Polytype restores them when you open the file.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 307d420..e0cc079 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -4,7 +4,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## ページはどこで分かれる？
+ 
+-- `#` の見出しは、新しいページから始めます。註の番号も1に戻ります。
++- `#` の見出しは、新しいページから始めます。注の番号も1に戻ります。
+ - 見出しだけがページの下に残るときは、できるだけ次の段落と一緒に次のページへ送ります。
+ - 段落がページをまたぐときは、次のページに1行だけ残らないように切ります。日本語では、行の3分の1より長ければ1行でも残します。場所が大きくあくときは、短い行を残すことがあります。
+ - 章の最後の数行だけが次のページに出そうなときは、そのページの行送りを最大4%詰めて収めます。見出しと段落の始まりを同じページに置くためにも、4%詰めることがあります。
+@@ -34,13 +34,13 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ - 図がページに入りきらず、本文を置く余地があるときは、図を90%まで縮めて収まるか試します。それでも入らなければ、後ろの文を先に置けるか試します。空きが残るときは、図を最大30%縮めて収まるか試します。
+ - 「出典：」「Source:」「Quelle:」で始まる段落は、図の出典として小さく中央に組みます。図のすぐ後にあれば、図と同じページに置きます。反応するのはこの3つの言葉だけで、後ろにコロン（：か :）が要ります。
+ 
+-## 註は？
++## 注は？
+ 
+-- 註は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
+-- 前のページの空きが大きくなるときは、手前の最大6ページから1〜3行ずつ送るか、行送りを最大4%詰めて、註が1ページに収まるようにします。
+-- それでも収まらない註だけ、続きを次のページの下に送ります。
+-- 分けられない註が1つだけで紙に入りきらないときは、縮めます。
+-- 図が動いて註の順番が変わったら、番号を章の中で付け直します。
++- 注は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
++- 前のページの空きが大きくなるときは、手前の最大6ページから1〜3行ずつ送るか、行送りを最大4%詰めて、注が1ページに収まるようにします。
++- それでも収まらない注だけ、続きを次のページの下に送ります。
++- 分けられない注が1つだけで紙に入りきらないときは、縮めます。
++- 図が動いて注の順番が変わったら、番号を章の中で付け直します。
+ 
+ ## 数式は？
+ 
+diff --git a/index.html b/index.html
+index f6869d4..08aae99 100644
+--- a/index.html
++++ b/index.html
+@@ -141,7 +141,7 @@
+           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
+           <output id="zoom-value">100%</output>
+           <button class="btn icon-button" type="button" id="zoom-in" data-label="zoomIn">+</button>
+-          <button class="btn" type="button" id="zoom-real" aria-pressed="true">全体</button>
++          <button class="btn" type="button" id="zoom-real" data-text="zoomFull" aria-pressed="true">全体</button>
+           <button class="btn" type="button" id="zoom-fit" data-text="fit" aria-pressed="false">幅に合わせる</button>
+         </div>
+         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
+diff --git a/samples/check.en.md b/samples/check.en.md
+index f6777ab..7b820a3 100644
+--- a/samples/check.en.md
++++ b/samples/check.en.md
+@@ -20,7 +20,7 @@ Ulysses comments in the text ++this part does not print++ disappear in the previ
+ <!-- This line is an HTML comment. It does not print. -->
+ A break tag<br>starts the next line of the same paragraph. <b>This tag</b> is printed as typed.
+ ### 1.2　Links
+-A link such as [the Polytype site](https://polytype.ink) is shown by colour and underline. This one has a tooltip: [here](https://polytype.ink "The Polytype home page").
++A link such as [the Polytype site](https://polytype.ink) is shown by color and underline. This one has a tooltip: [here](https://polytype.ink "The Polytype home page").
+ Reference links keep long addresses out of the text: [a reference link][polytype] or [Polytype][]. An address in angle brackets <https://polytype.ink> and a bare one, https://polytype.ink, both become links. So does an e-mail address, <hello@example.com>. To keep an address from becoming a link, write it as code: `https://polytype.ink`.
+ #### A fourth-level heading {#heading-4}
+ A fourth-level heading is bold and the same size as the text. `{#heading-4}` does not print; it is the target of [a link to this heading](#heading-4).
+diff --git a/src/about.js b/src/about.js
+index 2a15820..0c0d5b3 100644
+--- a/src/about.js
++++ b/src/about.js
+@@ -94,7 +94,7 @@ function foldSections() {
+ }
+ 
+ function decorateLegal() {
+-  document.title = article.querySelector("h1")?.textContent ?? "Polytype";
++  document.title = article.querySelector("h1").textContent + " · Polytype";
+   const contact = article.querySelector('a[href="#contact"]');
+   if (!contact) return;
+   const address = supportContact();
+diff --git a/src/app.js b/src/app.js
+index dec3e21..b9820d1 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -734,7 +734,7 @@ function drawStyleDifferences(changes) {
+   const focused = [...list.querySelectorAll("button")].indexOf(document.activeElement);
+   list.replaceChildren(...changes.map(({ group, field, previous }) => {
+     const item = document.createElement("li");
+-    const label = ["header", "footer"].includes(group) || (field.type === "color" && !field.heading)
++    const label = !field.heading
+       ? t(group) + " · " + settingLabel(field) : settingLabel(field);
+     const bookOption = field.type === "bookOption";
+     const values = displaySetting(field, previous) + " → " +
+diff --git a/src/preview/workbench.js b/src/preview/workbench.js
+index d805490..6ea9e41 100644
+--- a/src/preview/workbench.js
++++ b/src/preview/workbench.js
+@@ -114,6 +114,8 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+   let contents = [];
+   let currentHeading;
+   let clickedHeadingAt;
++  // Where the last jump to a spread ended. Near the end the view cannot scroll far enough to show it at the top.
++  let arrivedAt;
+   const spreadSize = () => !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1;
+ 
+   function drawBindingGuides() {
+@@ -125,6 +127,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+     currentHeading?.button.removeAttribute("aria-current");
+     entry?.button.setAttribute("aria-current", "true");
+     currentHeading = entry;
++    if (!entry || !toc.clientHeight) return;
++    const list = toc.getBoundingClientRect();
++    const item = entry.button.getBoundingClientRect();
++    if (item.top < list.top || item.bottom > list.bottom) toc.scrollTop += item.top - list.top - list.height / 3;
+   }
+ 
+   function trackContents() {
+@@ -175,8 +181,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+     if (selectedAt !== view.scrollTop) {
+       selectedSheet = selectedAt = undefined;
+     }
+-    if (!selectedSheet && !mobile.matches && spreads.length > 1) {
+-      const top = view.getBoundingClientRect().top + 20;
++    if (arrivedAt !== view.scrollTop) arrivedAt = undefined;
++    if (!selectedSheet && arrivedAt === undefined && !mobile.matches && spreads.length > 1) {
++      // The spread a third of the way down is the one being read, not a sliver of the one above it.
++      const top = view.getBoundingClientRect().top + view.clientHeight / 3;
+       let low = 0;
+       let high = spreads.length - 1;
+       while (low < high) {
+@@ -184,6 +192,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+         if (spreads[middle].node.getBoundingClientRect().bottom > top) high = middle;
+         else low = middle + 1;
+       }
++      if (view.scrollTop > 0 && view.scrollTop + view.clientHeight >= view.scrollHeight - 1) low = spreads.length - 1;
+       if (low !== active) { active = low; navigation(); }
+     }
+     trackContents();
+@@ -210,6 +219,7 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+     } else {
+       const padding = parseFloat(getComputedStyle(view).paddingTop);
+       view.scrollTop += spread.node.getBoundingClientRect().top - view.getBoundingClientRect().top - padding;
++      arrivedAt = view.scrollTop;
+     }
+     navigation();
+     trackContents();
+@@ -243,10 +253,11 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+       const first = index === 0;
+       const right = settings.ts === "yes" && first && !mobile.matches && sheets.length > 1;
+       const size = right || (first && frontSheets.length) || mobile.matches ? 1 : Math.min(2, sheets.length - index);
++      const left = size === 1 && !first && !mobile.matches;
+       const spreadSheets = sheets.slice(index, index + size);
+       const numbers = spreadSheets.map(sheet => sheet.dataset.pageNumber).filter(Boolean);
+       const node = document.createElement("div");
+-      node.className = "spread" + (right ? " cover" : "");
++      node.className = "spread" + (right ? " cover" : left ? " last" : "");
+       node.append(...spreadSheets);
+       spreads.push({
+         node, start: index,
+diff --git a/src/styles/about.css b/src/styles/about.css
+index b998000..873c2fd 100644
+--- a/src/styles/about.css
++++ b/src/styles/about.css
+@@ -18,6 +18,7 @@ html:has(> .about-page) { scrollbar-width: thin; scrollbar-color: var(--scrollba
+ .about-page li::marker { color: var(--tx-2); }
+ .about-page ol { padding-inline-start: 22px; }
+ .about-page dl { display: grid; grid-template-columns: minmax(100px, 140px) 1fr; gap: 8px 12px; }
++.about-page h1 + dl { margin-block-start: 32px; }
+ .about-page dt, .about-coffee { color: var(--tx-2); }
+ .about-page dd { margin: 0; }
+ .about-page article a {
+@@ -63,3 +64,7 @@ html:has(> .about-page) { scrollbar-width: thin; scrollbar-color: var(--scrollba
+ .contact-form :is(textarea, input):focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+ .contact-form .btn { justify-self: start; min-height: 36px; padding-inline: 20px; }
+ .contact-note { margin: 0; font-size: 13px; line-height: 1.7; color: var(--tx-2); }
++/* 下の帯で、リンクと著作権の言葉の間を空ける */
++.about-page .site-footer .text-link + span { margin-inline-start: 12px; }
++/* 「す。」だけの行を作らない。日本語は言葉の切れ目で折り返す */
++.about-page article :is(p, li, dd) { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 7bdb3a1..25065eb 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -149,6 +149,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ .spread { display: flex; justify-content: center; margin-block-end: calc(40px / var(--zoom-scale, 1)); }
+ .spread.cover { justify-content: end; }
+ .spread.cover > .page { margin-inline-start: var(--paper-width); }
++/* 最後に1枚だけ残ったページは、見開きの左に置く */
++.spread.last { justify-content: start; }
+ #pages .page { background: var(--sheet); color: var(--ink, var(--flexoki-black)); flex: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--flexoki-black) 40%, transparent), 0 12px 32px color-mix(in srgb, var(--flexoki-black) 55%, transparent); }
+ /* The right-hand sheet must not cast its shadow on the left one. */
+ #pages .spread .page + .page { clip-path: inset(-60px -60px -60px 0); }
+@@ -198,7 +200,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ #toc { width: 200px; overflow: auto; flex: none; padding: 12px 8px; color: var(--tx-2); }
+ #toc button[aria-current] { color: var(--tx); }
+ #toc button[aria-current] { background: var(--bg-2); }
+-#toc button { display: block; text-align: start; width: 100%; overflow-wrap: anywhere; }
++#toc button { display: block; text-align: start; width: 100%; overflow-wrap: anywhere; line-break: strict; word-break: auto-phrase; }
+ #toc button[data-level="3"] { padding-inline-start: 16px; }
+ #toc button:is([data-level="4"], [data-level="5"], [data-level="6"]) { padding-inline-start: 24px; }
+ #side { width: 328px; flex: none; overflow: auto; scrollbar-gutter: stable; padding: 12px 16px 32px; font-size: 13px; border-inline-start: 1px solid var(--bg-2); }
+@@ -297,6 +299,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ }
+ .segmented { gap: 0; }
+ .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
++/* 英語の言葉は長いので、枠との間を空ける */
++#side:lang(en) .segmented .btn { font-size: 12px; }
+ /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
+ /* 3つ並ぶとき、言葉を1行に収める */
+ .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
+@@ -333,7 +337,7 @@ dialog { width: 400px; max-width: calc(100vw - 24px); padding: 18px 20px; }
+ dialog::backdrop { background: color-mix(in srgb, var(--flexoki-black) 45%, transparent); }
+ dialog h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
+ dialog p { margin: 0 0 10px; }
+-dialog :is(p, li), #finished p { text-wrap: pretty; }
++dialog :is(p, li), #finished p { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }
+ dialog label { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+ dialog ul { margin: 0; padding-inline-start: 1.2em; }
+ dialog li + li { margin-block-start: 4px; }
+@@ -343,7 +347,10 @@ dialog :is(textarea, input:not([type="radio"], [type="checkbox"])) {
+ }
+ dialog select { height: 30px; padding-inline-start: 10px; border: 0; border-radius: var(--radius-s); background-color: var(--bg-2); }
+ dialog textarea { display: block; width: 100%; padding: 8px; resize: vertical; }
+-dialog ::placeholder { color: var(--tx-2); opacity: 1; }
++dialog ::placeholder { color: var(--tx-2); opacity: .65; }
++/* 欄の枠は、パネルと同じく欄の内側に出す。外に出すと、上下の欄より大きく見える */
++dialog :is(select, textarea, input:not([type="radio"], [type="checkbox"])):focus-visible { outline-offset: -1px; }
++dialog .menu-samples { margin-inline: 0; }
+ /* チェックボックスは黄色にしない（作者、2026-12-22）。キーボードで来たときだけ枠を出す */
+ /* チェックボックスは枠とチェックの印だけ。塗りつぶさない（作者、2026-12-22） */
+ dialog input[type="checkbox"], #controls input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 15px; height: 15px; min-height: 0; margin: 0; border: 1px solid var(--tx-2); border-radius: 3px; background: transparent center / 15px 15px no-repeat; cursor: pointer; }
+@@ -364,7 +371,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+ #style-results:empty { display: none; }
+ #style-results li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); align-items: center; margin: 0; padding-block: 8px; border-block-end: 1px solid var(--ui); }
+ #style-results li > .btn:first-child { grid-column: 1; padding: 0; min-height: 22px; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+-#style-results li > span { grid-area: 2 / 1; font-size: 12px; color: var(--tx-2); }
++#style-results li > span { grid-area: 2 / 1; font-size: 12px; color: var(--tx-2); word-break: keep-all; }
+ #style-results li > .btn:not(:first-child) { grid-row: 1 / 3; color: var(--tx-2); }
+ #export-form p { color: var(--tx-2); }
+ #export-form p.hint { margin-block-end: 0; }
+@@ -441,7 +448,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+ #export-menu.document-popover { width: 220px; padding: 6px; }
+ #export-menu .document-menu { color: var(--tx); }
+ #export-menu .document-menu .btn { min-height: 38px; padding-inline: 12px; font-size: 14px; }
+-#export-menu .menu-note { margin: -4px 12px 8px; font-size: 12px; line-height: 1.5; color: var(--tx-2); }
++#export-menu .menu-note { margin: -4px 12px 8px; font-size: 12px; line-height: 1.5; color: var(--tx-2); text-wrap: balance; word-break: auto-phrase; }
+ 
+ #finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
+ #finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }
+@@ -509,6 +516,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+   #pages[data-guides] .ta { outline: none; }
+   #pages[data-guides] :is(.hole, .binding-guide) { display: none; }
+   .spread.cover > .page { margin-inline-start: 0; }
++  .spread.last { justify-content: center; }
+   .page-navigation { min-height: 60px; justify-content: start; gap: 12px; padding-inline: 8px; }
+   .page-navigation .icon-button { min-width: 44px; font-size: 22px; }
+   #page-buttons { min-width: 48px; justify-content: center; }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 8340768..ec3e107 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3175,3 +3175,30 @@ test("手を入れていないテンプレートは言語に合わせて替わ
+   assert.equal(await page.locator("html").getAttribute("lang"), "en");
+   assert.equal(await page.locator("#setting-mt").inputValue(), "30");
+ });
++
++test("the page buttons follow the spread being read, down to the last one", async t => {
++  const server = pageServer();
++  server.listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
++  await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
++  await page.locator("#file-input").setInputFiles(path.join(root, "samples/check.md"));
++  await page.waitForFunction(() => document.querySelector("#pages > .spread") && !document.getElementById("print-button").disabled);
++  const current = page.locator('#page-buttons [aria-current="page"]');
++  const last = await page.locator("#page-buttons button").last().textContent();
++  await page.locator("#page-buttons button").last().click();
++  // Let the scroll event that follows the jump arrive.
++  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
++  assert.equal(await current.textContent(), last);
++  assert.equal(await page.locator("#next-page, #next").first().isDisabled(), true);
++  await page.locator("#view").evaluate(view => { view.scrollTop = 0; });
++  await page.waitForFunction(() => document.querySelector('#page-buttons [aria-current="page"]').textContent === "1");
++  await page.locator("#view").evaluate(view => { view.scrollTop = view.scrollHeight; });
++  await page.waitForFunction(text => document.querySelector('#page-buttons [aria-current="page"]').textContent === text, last);
++  const single = await page.locator("#pages > .spread.last").evaluate(spread =>
++    spread.firstElementChild.getBoundingClientRect().left - spread.getBoundingClientRect().left);
++  assert.ok(Math.abs(single) < 1, "a single last page sits on the left of the spread");
++});
