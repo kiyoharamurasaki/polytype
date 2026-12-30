@@ -1,0 +1,282 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index bda5e2d..8c1159d 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -37,7 +37,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
+ ## Wie werden Fußnoten gesetzt?
+ 
+ - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
+-- Bliebe dabei eine große Lücke, geben bis zu vier Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
++- Bliebe dabei eine große Lücke, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
+ - Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
+ - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
+ - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
+@@ -77,6 +77,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
+ 
+ - Zeilenumbrüche lassen sich auf zwei Arten lesen: Jede Zeile ist ein Absatz (Ulysses), oder Leerzeilen trennen Absätze (Markdown). Polytype entscheidet nach den Zeichen und den Leerzeilen. Passt es nicht, ändere beim Manuskript „Zeilenumbrüche“.
+ - Bei Ulysses entfallen Leerzeilen und breite Leerzeichen am Zeilenanfang, und Umbrüche im Absatz werden zu neuen Absätzen. Deine Datei bleibt unverändert.
++- Trennen Leerzeilen die Absätze, werden die Zeilen innerhalb eines Absatzes verbunden. Zwischen japanischen oder chinesischen Zeichen entsteht kein Leerraum.
+ - Die Sprache legst du mit `lang: ja`, `lang: en` oder `lang: de` zwischen `---`-Zeilen am Anfang des Manuskripts fest. Fehlt die Angabe, verwendet Polytype Japanisch für Manuskripte mit Hiragana oder Katakana und die Sprache der Oberfläche für alle anderen.
+ - HTML-Kommentare `<!-- -->` entfallen im Druck. Im Ulysses-Modus entfallen auch `%%`-Kommentare, `++Text++` und `||Gelöschtes||`. Der Inhalt von `==Markiertes==` erscheint als normaler Text.
+ - Von HTML werden nur Zeilenumbrüche, Hoch- und Tiefstellung, Ruby und Abbildungen gelesen. Andere Tags erscheinen so, wie sie geschrieben sind.
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 644bb4e..61780dc 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -37,7 +37,7 @@ When a page would end a line or more short, space is added in this order. The la
+ ## How are notes set?
+ 
+ - Notes go at the foot of the page that refers to them. If a note doesn't fit, it moves to the next page together with the line that refers to it.
+-- If that would leave a large gap, up to four pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
++- If that would leave a large gap, up to six pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
+ - A note continues on the next page only if none of this works.
+ - A single note that can't be divided and doesn't fit the page is made smaller.
+ - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
+@@ -77,6 +77,7 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ - Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Text on the right, so you can change it.
+ - When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
++- When blank lines separate paragraphs, the lines inside a paragraph are joined. No space is added between two Japanese or Chinese characters.
+ - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
+ - HTML comments `<!-- -->` are omitted from the printed page. When each line is a paragraph, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
+ - Of HTML, only line breaks, superscript, subscript, ruby and figures are read. Other tags are printed as written.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index bf1ebf8..307d420 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -37,7 +37,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ ## 註は？
+ 
+ - 註は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
+-- 前のページの空きが大きくなるときは、手前の最大4ページから1〜3行ずつ送るか、行送りを最大4%詰めて、註が1ページに収まるようにします。
++- 前のページの空きが大きくなるときは、手前の最大6ページから1〜3行ずつ送るか、行送りを最大4%詰めて、註が1ページに収まるようにします。
+ - それでも収まらない註だけ、続きを次のページの下に送ります。
+ - 分けられない註が1つだけで紙に入りきらないときは、縮めます。
+ - 図が動いて註の順番が変わったら、番号を章の中で付け直します。
+@@ -77,6 +77,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ - 改行の読み方は2つあります。1行を1段落にする読み方と、空行で段落を分ける読み方です。Ulysses から書き出した TextPack と TextBundle は、いつも1行を1段落にします。.md は、中の記号と、段落の間の空行を見て決めます。読み方で段落が変わる原稿では、右の「本文」に「改行」が出て、変えられます。
+ - 1行を1段落にする読み方では、空行と、行の頭の全角の空白を消します。段落の中の改行は、段落の区切りに直します。元のファイルは変えません。
++- 空行で段落を分ける読み方では、段落の中の行をつなげます。日本語どうしのつなぎ目には、空白を入れません。
+ - 原稿の冒頭の `---` で囲んだ欄に `lang: ja`、`lang: en`、`lang: de` があれば、その言語で組みます。指定がなければ、ひらがなかカタカナのある原稿は日本語、ほかの原稿は画面の言語で組みます。
+ - HTML コメント `<!-- -->` は紙面から省きます。1行を1段落にする読み方では、`%%` のコメント、`++文字++`、`||削除||` も省きます。`==マーカー==` の中身は、ふつうの文字として組みます。
+ - HTML は、改行・上付き・下付き・ルビ・図だけを読みます。ほかのタグは、書いたままの文字で出します。
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 66dcdce..fad3df5 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -230,15 +230,24 @@ function renumberNotes(pages) {
+ 
+ /**
+  * Fill the pages of one chapter. When keeping a note whole would leave too large a gap, stop and return
+- * { divided: page index }, unless plan.divided allows that page to divide its note.
+- * plan.short and plan.tight give some pages fewer or closer lines.
++ * { divided: page index, pages, starts }, unless plan.divided allows that page to divide its note.
++ * plan.short and plan.tight give some pages fewer or closer lines. kept has the pages that stay as they are,
++ * and what follows them.
+  */
+-async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan) {
+-  const pages = [];
++async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan, kept) {
++  const pages = [...kept.pages];
++  // What each page starts with, to continue from there in another attempt.
++  const starts = [...kept.starts];
+   const resized = plan.resized;
+-  for (const image of resized) image.style.removeProperty("max-height");
+-  resized.clear();
+-  const newPage = (carried) => {
++  for (const image of resized) {
++    if (kept.pages.some(sheet => sheet.contains(image))) continue;
++    image.style.removeProperty("max-height");
++    resized.delete(image);
++  }
++  let position = kept.start?.position ?? 0;
++  const deferred = [...kept.start?.blocks ?? []];
++  const newPage = (carried, ...blocks) => {
++    starts[pages.length] = { carried, position, blocks: [...blocks, ...deferred] };
+     const page = makePage(root, firstIndex + pages.length, options);
+     page.index = pages.length;
+     page.short = plan.short.get(page.index) ?? 0;
+@@ -256,7 +265,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     }
+     return page;
+   };
+-  let page = newPage();
++  let page = newPage(kept.start?.carried);
+   const checkedLooseLines = new WeakSet();
+   const append = element => {
+     page.body.append(element);
+@@ -271,8 +280,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     drawNotes(page, notes);
+     return false;
+   };
+-  let position = 0;
+-  const deferred = [];
+   const take = () => deferred.shift() ?? content[position++];
+   // Tighten the leading a little rather than send the last few lines of a chapter to a page of their own.
+   function finishChapter(element) {
+@@ -320,9 +327,9 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     return lines > Math.min(plan.loose.has(page.index) ? 4.5 : 3.5, spreadableLines(page.body, line) + .9);
+   };
+   const stopAtNote = (index = page.index) => {
+-    plan.effort.pages += pages.length;
+-    for (const sheet of pages) sheet.remove();
+-    return { divided: index };
++    plan.effort.pages += pages.length - kept.pages.length;
++    for (const sheet of pages.slice(kept.pages.length)) sheet.remove();
++    return { divided: index, pages, starts };
+   };
+   const hasRoomForText = () => {
+     const body = page.body;
+@@ -400,7 +407,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     }
+     if (page.page.classList.contains("markdown-page-overflow") ||
+         (original.matches("h1, [data-start-page]") && page.body.childElementCount)) {
+-      page = newPage(page.remaining);
++      page = newPage(page.remaining, original);
+     }
+     let element = original;
+     while (element && !append(element)) {
+@@ -488,7 +495,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+         drawNotes(page, notes);
+         element = parts[1];
+         if (element) {
+-          page = newPage(page.remaining);
++          page = newPage(page.remaining, element);
+         }
+       } else if (page.body.childElementCount || page.carried) {
+         if (page.body.childElementCount && element.matches("figure:has(img)") && hasRoomForText()) {
+@@ -511,7 +518,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+           carry.remove();
+           drawNotes(page, notes);
+         }
+-        page = newPage(page.remaining);
++        page = newPage(page.remaining, ...(carry ? [carry] : []), element);
+         if (carry) page.body.append(carry);
+       } else {
+         // A block that needs the full page rules this plan out.
+@@ -535,13 +542,30 @@ function notePlans(index) {
+   const pages = count => Array.from({ length: count }, (_, i) => index - i);
+   const tighter = count => ({ tight: pages(count) });
+   const shorter = (count, lines) => ({ short: pages(count + 1).slice(1).map(page => [page, lines]) });
++  // A different number of lines on each of the three pages before, the smallest changes first.
++  const uneven = [];
++  for (let total = 1; total <= 9; total++) {
++    for (let first = 0; first <= 3; first++) {
++      for (let second = 0; second <= 3; second++) {
++        const third = total - first - second;
++        if (third < 0 || third > 3) continue;
++        const short = [[index - 1, first], [index - 2, second], [index - 3, third]].filter(([, lines]) => lines);
++        uneven.push({ short }, { short, tight: [index] });
++      }
++    }
++  }
+   return [tighter(1), shorter(1, 1), shorter(1, 2), tighter(2), shorter(1, 3), shorter(2, 2), shorter(2, 3), tighter(3),
+-    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] }]
++    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] },
++    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven]
+     .filter(({ tight = [], short = [] }) => [...tight, ...short.map(([page]) => page)].every(page => page >= 0));
+ }
+ 
+-// The A4 editions of Plurality need at most 28 for a chapter.
++// The most pages before a note that a plan changes.
++const plannedPagesBefore = 6;
++// Pages filled while looking for a plan: for each chapter, and beyond that for the whole manuscript.
++// Plurality needs at most 400 of the shared ones, in the English A4 template.
+ const maxPlannedPages = 60;
++const sharedPlannedPages = 500;
+ 
+ async function fillPages(root, content, notes, options, isCurrent) {
+   const chapters = [];
+@@ -550,38 +574,51 @@ async function fillPages(root, content, notes, options, isCurrent) {
+     chapters.at(-1).push(element);
+   }
+   const pages = [];
++  let reserve = sharedPlannedPages;
+   for (const chapter of chapters) {
+     const effort = { pages: 0 };
+-    const fill = plan => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan);
++    let kept = { pages: [], starts: [] };
++    const fill = plan => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan, kept);
++    // No later plan changes the pages far enough before a note: keep them instead of filling them again.
++    const keepPages = result => {
++      const count = result.divided - plannedPagesBefore;
++      if (count <= kept.pages.length) return;
++      root.append(...result.pages.slice(kept.pages.length, count));
++      kept = { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
++    };
+     const unadjusted = { short: new Map(), tight: new Set(), loose: new Set(), divided: new Set(), resized: new Set(), effort };
+     let plan = unadjusted;
+     let result = await fill(plan);
+-    while (result && !result.pages) {
++    while (result && "divided" in result) {
+       const { divided } = result;
+       if (divided < 0) {
+         // Allowing earlier notes to divide can move a tall block onto a shortened page.
+         // Finish this chapter with its normal page heights instead of retrying that plan.
++        for (const sheet of kept.pages) sheet.remove();
++        kept = { pages: [], starts: [] };
+         result = await fill({ ...unadjusted, divided: { has: () => true } });
+         break;
+       }
++      keepPages(result);
+       const before = plan;
+       result = undefined;
+       for (const { tight = [], short = [], loose = [] } of notePlans(divided)) {
+-        if (effort.pages > maxPlannedPages) break;
++        if (effort.pages > maxPlannedPages + reserve) break;
+         plan = { ...before, short: new Map([...before.short, ...short]), tight: new Set([...before.tight, ...tight]),
+           loose: new Set([...before.loose, ...loose]) };
+         const attempt = await fill(plan);
+         if (!attempt) return null;
+-        if (attempt.pages || attempt.divided > divided) { result = attempt; break; }
++        if (!("divided" in attempt) || attempt.divided > divided) { result = attempt; break; }
+       }
+       if (!result) {
+         // Small paper with many long notes would need too many attempts: divide the remaining notes as needed.
+-        const rest = effort.pages > maxPlannedPages;
++        const rest = effort.pages > maxPlannedPages + reserve;
+         plan = { ...before, divided: rest ? { has: () => true } : new Set([...before.divided, divided]) };
+         result = await fill(plan);
+       }
+     }
+     if (!result) return null;
++    reserve -= Math.max(0, effort.pages - maxPlannedPages);
+     pages.push(...result.pages);
+   }
+   return pages;
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index de5e2eb..25557e5 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -176,6 +176,30 @@ test("ページ先頭の新しい段落は字下げし、段落の続きは字
+   }
+ });
+ 
++test("A4 のどのテンプレートでも、『Plurality』の註は2ページに分かれない", fullLibraryOnly, async t => {
++  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  for (const [preset, language] of [["binder", "ja"], ["basic", "ja"], ["binderEn", "en"], ["basicEn", "en"]]) {
++    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
++    await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++    await page.evaluate(async preset => {
++      const { presets } = await import("/src/settings.js");
++      const { saveSession } = await import("/src/storage.js");
++      saveSession({ settings: presets[preset].settings });
++    }, preset);
++    await page.reload();
++    await page.locator(`[data-sample="${language}"]`).click();
++    await page.waitForFunction(() => document.querySelectorAll("#pages .markdown-page").length > 200 &&
++      !document.getElementById("print-button").disabled, null, { timeout: 90000 });
++    assert.deepEqual(await page.evaluate(() => [".fn [data-note-continuation]", ".markdown-page-overflow"].map(selector =>
++      document.querySelectorAll("#pages " + selector).length)), [0, 0], preset);
++    await page.close();
++  }
++});
++
+ test("表示倍率を変えて組み直しても日本語版全文の改ページと印刷が一致する", fullLibraryOnly, async t => {
+   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
+   await once(server, "listening");

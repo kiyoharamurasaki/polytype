@@ -37,7 +37,7 @@ When a page would end a line or more short, space is added in this order. The la
 ## How are notes set?
 
 - Notes go at the foot of the page that refers to them. If a note doesn't fit, it moves to the next page together with the line that refers to it.
-- If that would leave a large gap, up to four pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
+- If that would leave a large gap, up to six pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
 - A note continues on the next page only if none of this works.
 - A single note that can't be divided and doesn't fit the page is made smaller.
 - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
@@ -77,6 +77,7 @@ When a page would end a line or more short, space is added in this order. The la
 
 - Line breaks can be read in two ways: each line is a paragraph, or blank lines separate paragraphs. A TextPack or TextBundle from Ulysses always uses the first. For .md files, Polytype decides from the markup and the blank lines. Where the two give different paragraphs, “Line breaks” appears under Text on the right, so you can change it.
 - When each line is a paragraph, blank lines and full-width spaces at the start of a line are removed, and breaks inside a paragraph become new paragraphs. Your file is not changed.
+- When blank lines separate paragraphs, the lines inside a paragraph are joined. No space is added between two Japanese or Chinese characters.
 - Set the manuscript language with `lang: ja`, `lang: en`, or `lang: de` between `---` lines at the start. If you omit this, Polytype uses Japanese for manuscripts with hiragana or katakana and the interface language for other manuscripts.
 - HTML comments `<!-- -->` are omitted from the printed page. When each line is a paragraph, `%%` comments, `++text++`, and `||deleted||` are also omitted. The text inside `==marked==` is set as ordinary text.
 - Of HTML, only line breaks, superscript, subscript, ruby and figures are read. Other tags are printed as written.

@@ -5,6 +5,7 @@ const strings = {
   documentUpdated: ["原稿の変更を読み込みました。", "Manuscript updated.", "Manuskript aktualisiert."],
   undo: ["元に戻す", "Undo", "Rückgängig"],
   lineBreaks: ["改行", "Line breaks", "Zeilenumbrüche"],
+  lineBreakCount: ["（{count}か所）", " ({count})", " ({count})"],
   breakParagraph: ["段落にする", "Paragraph", "Absatz"],
   breakJoin: ["つなげる", "Join", "Verbinden"],
   thisManuscript: ["この原稿", "This manuscript", "Dieses Manuskript"],

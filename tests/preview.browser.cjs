@@ -176,6 +176,30 @@ test("ページ先頭の新しい段落は字下げし、段落の続きは字�
   }
 });
 
+test("A4 のどのテンプレートでも、『Plurality』の註は2ページに分かれない", fullLibraryOnly, async t => {
+  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  for (const [preset, language] of [["binder", "ja"], ["basic", "ja"], ["binderEn", "en"], ["basicEn", "en"]]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+    await page.evaluate(async preset => {
+      const { presets } = await import("/src/settings.js");
+      const { saveSession } = await import("/src/storage.js");
+      saveSession({ settings: presets[preset].settings });
+    }, preset);
+    await page.reload();
+    await page.locator(`[data-sample="${language}"]`).click();
+    await page.waitForFunction(() => document.querySelectorAll("#pages .markdown-page").length > 200 &&
+      !document.getElementById("print-button").disabled, null, { timeout: 90000 });
+    assert.deepEqual(await page.evaluate(() => [".fn [data-note-continuation]", ".markdown-page-overflow"].map(selector =>
+      document.querySelectorAll("#pages " + selector).length)), [0, 0], preset);
+    await page.close();
+  }
+});
+
 test("表示倍率を変えて組み直しても日本語版全文の改ページと印刷が一致する", fullLibraryOnly, async t => {
   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -1830,7 +1854,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   await bodyDetails.locator("summary").click();
   const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
   assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
-  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "red", "blue", "purple"]);
+  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "purple"]);
   assert.equal(await page.locator("#setting-tc").getAttribute("value"), "#403e3c");
   assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#24837b");
   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
@@ -1845,14 +1869,14 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
   }
   for (const [keys, values] of [
-    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#af3029", "#205ea6", "#5e409d"]],
+    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#205ea6", "#5e409d"]],
   ]) for (const key of keys) assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.value)), values);
   assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
   await notesDetails.locator("summary").click();
   const choices = {
     ts: ["yes", "no"], hyph: ["yes", "no"],
-    h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
+    h1a: ["left", "center"], em: ["bold", "italic"], quote: ["italic"],
     qa: ["justified", "left"], dp: ["left", "right"], hda: ["left", "center", "right"], pna: ["left", "center", "right"],
     align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
   };
@@ -1860,7 +1884,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
     const group = page.locator("#setting-" + key);
     assert.equal(await group.getAttribute("role"), "group");
     assert.deepEqual(await group.locator("button").evaluateAll(buttons => buttons.map(button => button.dataset.value)), values);
-    assert.equal(await group.locator('[aria-pressed="true"]').count(), 1);
+    assert.equal(await group.locator('[aria-pressed="true"]').count(), key === "quote" ? 0 : 1);
   }
   for (const [key, icons] of Object.entries({
     align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
@@ -1872,14 +1896,18 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   }
   for (const side of ["left", "right"]) assert.equal(await page.locator(`#rule-${side} path`).count(), 2);
   for (const align of ["left", "center", "right"]) assert.equal(await page.locator(`#footer-${align} path`).count(), 2);
-  for (const [key, letters, names] of [["em", ["T", "B", "I"], ["普通", "太字", "斜体"]], ["quote", ["T", "I"], ["普通", "斜体"]]]) {
+  for (const [key, letters, names] of [["em", ["#letter-bold", "#letter-italic"], ["太字", "斜体"]], ["quote", ["#letter-italic"], ["斜体"]]]) {
     const buttons = page.locator(`#setting-${key} button`);
-    assert.deepEqual(await buttons.allTextContents(), letters);
+    assert.deepEqual(await buttons.locator("use").evaluateAll(uses => uses.map(use => use.getAttribute("href"))), letters);
     assert.deepEqual(await buttons.evaluateAll(rows => rows.map(button => [button.title, button.getAttribute("aria-label")])),
       names.map(name => [name, name]));
   }
-  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "700");
-  assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
+  const italicQuote = page.locator("#setting-quote button");
+  for (const style of ["italic", "normal"]) {
+    await italicQuote.click();
+    await page.waitForFunction(style => getComputedStyle(document.querySelector("#pages blockquote")).fontStyle === style, style);
+    assert.equal(await italicQuote.getAttribute("aria-pressed"), String(style === "italic"));
+  }
   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
   assert.equal(await page.locator('label[for="setting-sc"]').textContent(), "色");
@@ -1887,10 +1915,10 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.equal(await page.locator("#setting-quote").getAttribute("aria-label"), "文字");
   assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#2b4862");
   await page.evaluate(() => { window.testOriginalSheet = document.querySelector("#pages .page"); });
-  await colors("hc2").and(page.getByRole("button", { name: "赤", exact: true })).click();
+  await colors("hc2").and(page.getByRole("button", { name: "青", exact: true })).click();
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.ok(await page.evaluate(() => window.testOriginalSheet === document.querySelector("#pages .page")));
-  assert.equal(await page.locator("#pages h2").evaluate(element => getComputedStyle(element).color), "rgb(175, 48, 41)");
+  assert.equal(await page.locator("#pages h2").evaluate(element => getComputedStyle(element).color), "rgb(32, 94, 166)");
   assert.equal(await page.locator("#pages h6").evaluate(element => getComputedStyle(element).color), "rgb(43, 72, 98)");
   assert.deepEqual(await page.locator("#pages :is(h5, h6)").evaluateAll(elements => elements.map(element => getComputedStyle(element).textAlign)), ["left", "left"]);
   await page.keyboard.press("Meta+z");
@@ -2574,11 +2602,45 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん�
   await page.locator("#file-input").setInputFiles(file("ふつう.md", fromUlysses));
   await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 2);
   assert.equal(await lineBreaks.isVisible(), true);
+  assert.equal(await page.locator('[data-setting="lineBreaks"] > label').textContent(), "改行（1か所）");
   assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
   await lineBreaks.getByRole("button", { name: "段落にする", exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 3);
   await page.locator("#file-input").setInputFiles({ name: "本.ulyz", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
   await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+});
+
+test("パンチ穴の目印は紙面を組み直さずに出し入れし、紙を動かしても画面に枠が付かない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "ja-JP" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const source = "# 題\n\n" + "本文の行を並べます。".repeat(400);
+  await page.locator("#file-input").setInputFiles({ name: "穴.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
+  await page.locator("#pages .markdown-page").nth(1).waitFor();
+  await page.evaluate(() => { window.firstPage = document.querySelector("#pages .markdown-page"); });
+  const holes = () => page.locator("#pages > .spread > .page").evaluateAll(pages => pages.map(sheet =>
+    [...sheet.querySelectorAll(".hole")].map(hole => hole.dataset.edge)));
+  const button = page.locator("#setting-binding button");
+  const before = (await holes())[0].length > 0;
+  for (const shown of [!before, before, !before]) {
+    await button.click();
+    await page.waitForFunction(shown => Boolean(document.querySelector("#pages .hole")) === shown, shown);
+    assert.equal(await button.getAttribute("aria-pressed"), String(shown));
+    assert.equal(await page.evaluate(() => window.firstPage === document.querySelector("#pages .markdown-page")), true);
+  }
+  if (before) await button.click();
+  const edges = await holes();
+  assert.ok(edges.every((sheet, index) => sheet.length === 2 && sheet.every(edge => edge === (index % 2 ? "right" : "left"))));
+
+  const view = page.locator("#view");
+  await view.click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press("Space");
+  assert.equal(await view.evaluate(element => element.matches(":focus-visible")), true);
+  assert.equal(await view.evaluate(element => getComputedStyle(element).outlineStyle), "none");
 });
 
 test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色と色番号を選べる", async t => {
@@ -2602,11 +2664,11 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め�
   assert.equal(await page.locator("#setting-em").isVisible(), false);
   await chip("hc1", "blue").click();
   await inkIs("h1 strong", "rgb(32, 94, 166)");
-  await chip("sc", "red").click();
-  for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(175, 48, 41)");
+  await chip("sc", "purple").click();
+  for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(94, 64, 157)");
 
   await open("# 旅\n\n**太い**話と*形だけ*の話。");
-  await inkIs("p em", "rgb(175, 48, 41)");
+  await inkIs("p em", "rgb(94, 64, 157)");
   await chip("sc", "purple").click();
   await inkIs("p em", "rgb(94, 64, 157)");
   await inkIs("p strong", "rgb(94, 64, 157)");
@@ -2652,9 +2714,9 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め�
     return [sc, ec];
   };
   assert.deepEqual(await exportedColors(), ["#af3029", "#205ea6"]);
-  await chip("sc", "red").click();
-  await inkIs("p em", "rgb(175, 48, 41)");
-  assert.deepEqual(await exportedColors(), ["#af3029", "#af3029"]);
+  await chip("sc", "purple").click();
+  await inkIs("p em", "rgb(94, 64, 157)");
+  assert.deepEqual(await exportedColors(), ["#5e409d", "#5e409d"]);
 });
 
 test("注の区切り線は、選んだ太さのまま PDF に入る", async t => {

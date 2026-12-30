@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
-import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
+import { countBreaksInParagraphs, detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
 import { correctChapter } from "../tools/plurality-edits.mjs";
 
 const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
@@ -20,7 +20,7 @@ test("Ulysses の一行一段落と CommonMark の段落、行番号、段落内
   const result = parseMarkdown(source);
   assert.deepEqual(result.blocks.map(block => block.lines), [[0, 3], [4, 5], [5, 6]]);
   assert.equal(result.blocks[0].html, "<p>一<br>\n二<br>\n三</p>\n");
-  assert.match(html(source, { mode: "markdown" }), /<p>四\n五<\/p>/u);
+  assert.match(html(source, { mode: "markdown" }), /<p>四五<\/p>/u);
   assert.equal(html("一\u2028二\u000B三\u0085四\u2029五"), "<p>一<br>\n二<br>\n三<br>\n四</p>\n<p>五</p>\n");
 });
 
@@ -45,10 +45,17 @@ test("太字・強調・太字の強調、語中のアンダースコア", () =>
     "<p><strong>一</strong> <strong>二</strong> <em>三</em> <em>四</em> <em><strong>五</strong></em> snake_case_name</p>\n");
 });
 
+test("日本語の行をつなげても空白を残さず、欧文の行のあいだは空ける", () => {
+  for (const [source, expected] of [
+    ["海の話。\nその続き。", "海の話。その続き。"], ["海の**話**\n続き", "海の<strong>話</strong>続き"],
+    ["an English\nline", "an English\nline"], ["日本語\nEnglish", "日本語\nEnglish"], ["한국어\n띄어쓰기", "한국어\n띄어쓰기"],
+  ]) assert.equal(html(source, { mode: "markdown" }), "<p>" + expected + "</p>\n");
+});
+
 test("引用を連結し、一段ずつ入れ子にする", () => {
   const source = "> 一\n> 二\n>> 三\n> > 四\n> 五\n本文";
   assert.equal(html(source), "<blockquote>\n<p>一</p>\n<p>二</p>\n<blockquote>\n<p>三</p>\n<p>四</p>\n</blockquote>\n<p>五</p>\n</blockquote>\n<p>本文</p>\n");
-  assert.equal(parseMarkdown("> 一\n> 二", { mode: "markdown" }).blocks[0].html, "<blockquote>\n<p>一\n二</p>\n</blockquote>\n");
+  assert.equal(parseMarkdown("> 一\n> 二", { mode: "markdown" }).blocks[0].html, "<blockquote>\n<p>一二</p>\n</blockquote>\n");
 });
 
 test("箇条書き、途中から始まる番号、二字の入れ子、空白とタブの続き行", () => {
@@ -120,7 +127,7 @@ test("画像だけの行に空行なしで続く紹介は本文になる", () =>
   assert.deepEqual(blocks.map(block => block.sourceText), [picture + "  ", bio]);
   assert.match(blocks[0].html, /<figcaption><\/figcaption>/u);
   assert.equal(blocks[1].html, "<p><strong>著者紹介</strong><br>\nここは本文です。</p>\n");
-  assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。\n続き。</p>\n");
+  assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。続き。</p>\n");
 });
 
 test("HTML の図と Markdown の説明を組み、図の外の出典は本文にする", () => {
@@ -339,7 +346,8 @@ test("Obsidian の埋め込みと手元の場所の画像を図にし、リン�
 });
 
 test("段落の中に改行がある原稿だけを見分ける", () => {
-  assert.equal(hasBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), false);
-  assert.equal(hasBreaksInParagraphs("# 題\n\n一行目\n二行目"), true);
-  assert.equal(hasBreaksInParagraphs("> 一行目\n> 二行目"), true);
+  assert.equal(countBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), 0);
+  assert.equal(countBreaksInParagraphs("# 題\n\n一行目\n二行目\n三行目\n\n次の段落"), 2);
+  assert.equal(countBreaksInParagraphs("> 一行目\n> 二行目"), 1);
+  assert.equal(countBreaksInParagraphs("![](a.png)\n**名前**  \n紹介の文。\n\n次の段落"), 0);
 });

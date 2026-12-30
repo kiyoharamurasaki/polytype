@@ -37,7 +37,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 ## Wie werden Fußnoten gesetzt?
 
 - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
-- Bliebe dabei eine große Lücke, geben bis zu vier Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
+- Bliebe dabei eine große Lücke, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
 - Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
 - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
 - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
@@ -77,6 +77,7 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
 
 - Zeilenumbrüche lassen sich auf zwei Arten lesen: Jede Zeile ist ein Absatz (Ulysses), oder Leerzeilen trennen Absätze (Markdown). Polytype entscheidet nach den Zeichen und den Leerzeilen. Passt es nicht, ändere beim Manuskript „Zeilenumbrüche“.
 - Bei Ulysses entfallen Leerzeilen und breite Leerzeichen am Zeilenanfang, und Umbrüche im Absatz werden zu neuen Absätzen. Deine Datei bleibt unverändert.
+- Trennen Leerzeilen die Absätze, werden die Zeilen innerhalb eines Absatzes verbunden. Zwischen japanischen oder chinesischen Zeichen entsteht kein Leerraum.
 - Die Sprache legst du mit `lang: ja`, `lang: en` oder `lang: de` zwischen `---`-Zeilen am Anfang des Manuskripts fest. Fehlt die Angabe, verwendet Polytype Japanisch für Manuskripte mit Hiragana oder Katakana und die Sprache der Oberfläche für alle anderen.
 - HTML-Kommentare `<!-- -->` entfallen im Druck. Im Ulysses-Modus entfallen auch `%%`-Kommentare, `++Text++` und `||Gelöschtes||`. Der Inhalt von `==Markiertes==` erscheint als normaler Text.
 - Von HTML werden nur Zeilenumbrüche, Hoch- und Tiefstellung, Ruby und Abbildungen gelesen. Andere Tags erscheinen so, wie sie geschrieben sind.

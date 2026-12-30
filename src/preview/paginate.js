@@ -230,15 +230,24 @@ function renumberNotes(pages) {
 
 /**
  * Fill the pages of one chapter. When keeping a note whole would leave too large a gap, stop and return
- * { divided: page index }, unless plan.divided allows that page to divide its note.
- * plan.short and plan.tight give some pages fewer or closer lines.
+ * { divided: page index, pages, starts }, unless plan.divided allows that page to divide its note.
+ * plan.short and plan.tight give some pages fewer or closer lines. kept has the pages that stay as they are,
+ * and what follows them.
  */
-async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan) {
-  const pages = [];
+async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan, kept) {
+  const pages = [...kept.pages];
+  // What each page starts with, to continue from there in another attempt.
+  const starts = [...kept.starts];
   const resized = plan.resized;
-  for (const image of resized) image.style.removeProperty("max-height");
-  resized.clear();
-  const newPage = (carried) => {
+  for (const image of resized) {
+    if (kept.pages.some(sheet => sheet.contains(image))) continue;
+    image.style.removeProperty("max-height");
+    resized.delete(image);
+  }
+  let position = kept.start?.position ?? 0;
+  const deferred = [...kept.start?.blocks ?? []];
+  const newPage = (carried, ...blocks) => {
+    starts[pages.length] = { carried, position, blocks: [...blocks, ...deferred] };
     const page = makePage(root, firstIndex + pages.length, options);
     page.index = pages.length;
     page.short = plan.short.get(page.index) ?? 0;
@@ -256,7 +265,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     }
     return page;
   };
-  let page = newPage();
+  let page = newPage(kept.start?.carried);
   const checkedLooseLines = new WeakSet();
   const append = element => {
     page.body.append(element);
@@ -271,8 +280,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     drawNotes(page, notes);
     return false;
   };
-  let position = 0;
-  const deferred = [];
   const take = () => deferred.shift() ?? content[position++];
   // Tighten the leading a little rather than send the last few lines of a chapter to a page of their own.
   function finishChapter(element) {
@@ -320,9 +327,9 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     return lines > Math.min(plan.loose.has(page.index) ? 4.5 : 3.5, spreadableLines(page.body, line) + .9);
   };
   const stopAtNote = (index = page.index) => {
-    plan.effort.pages += pages.length;
-    for (const sheet of pages) sheet.remove();
-    return { divided: index };
+    plan.effort.pages += pages.length - kept.pages.length;
+    for (const sheet of pages.slice(kept.pages.length)) sheet.remove();
+    return { divided: index, pages, starts };
   };
   const hasRoomForText = () => {
     const body = page.body;
@@ -400,7 +407,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     }
     if (page.page.classList.contains("markdown-page-overflow") ||
         (original.matches("h1, [data-start-page]") && page.body.childElementCount)) {
-      page = newPage(page.remaining);
+      page = newPage(page.remaining, original);
     }
     let element = original;
     while (element && !append(element)) {
@@ -488,7 +495,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
         drawNotes(page, notes);
         element = parts[1];
         if (element) {
-          page = newPage(page.remaining);
+          page = newPage(page.remaining, element);
         }
       } else if (page.body.childElementCount || page.carried) {
         if (page.body.childElementCount && element.matches("figure:has(img)") && hasRoomForText()) {
@@ -511,7 +518,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
           carry.remove();
           drawNotes(page, notes);
         }
-        page = newPage(page.remaining);
+        page = newPage(page.remaining, ...(carry ? [carry] : []), element);
         if (carry) page.body.append(carry);
       } else {
         // A block that needs the full page rules this plan out.
@@ -535,13 +542,30 @@ function notePlans(index) {
   const pages = count => Array.from({ length: count }, (_, i) => index - i);
   const tighter = count => ({ tight: pages(count) });
   const shorter = (count, lines) => ({ short: pages(count + 1).slice(1).map(page => [page, lines]) });
+  // A different number of lines on each of the three pages before, the smallest changes first.
+  const uneven = [];
+  for (let total = 1; total <= 9; total++) {
+    for (let first = 0; first <= 3; first++) {
+      for (let second = 0; second <= 3; second++) {
+        const third = total - first - second;
+        if (third < 0 || third > 3) continue;
+        const short = [[index - 1, first], [index - 2, second], [index - 3, third]].filter(([, lines]) => lines);
+        uneven.push({ short }, { short, tight: [index] });
+      }
+    }
+  }
   return [tighter(1), shorter(1, 1), shorter(1, 2), tighter(2), shorter(1, 3), shorter(2, 2), shorter(2, 3), tighter(3),
-    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] }]
+    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] },
+    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven]
     .filter(({ tight = [], short = [] }) => [...tight, ...short.map(([page]) => page)].every(page => page >= 0));
 }
 
-// The A4 editions of Plurality need at most 28 for a chapter.
+// The most pages before a note that a plan changes.
+const plannedPagesBefore = 6;
+// Pages filled while looking for a plan: for each chapter, and beyond that for the whole manuscript.
+// Plurality needs at most 400 of the shared ones, in the English A4 template.
 const maxPlannedPages = 60;
+const sharedPlannedPages = 500;
 
 async function fillPages(root, content, notes, options, isCurrent) {
   const chapters = [];
@@ -550,38 +574,51 @@ async function fillPages(root, content, notes, options, isCurrent) {
     chapters.at(-1).push(element);
   }
   const pages = [];
+  let reserve = sharedPlannedPages;
   for (const chapter of chapters) {
     const effort = { pages: 0 };
-    const fill = plan => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan);
+    let kept = { pages: [], starts: [] };
+    const fill = plan => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan, kept);
+    // No later plan changes the pages far enough before a note: keep them instead of filling them again.
+    const keepPages = result => {
+      const count = result.divided - plannedPagesBefore;
+      if (count <= kept.pages.length) return;
+      root.append(...result.pages.slice(kept.pages.length, count));
+      kept = { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
+    };
     const unadjusted = { short: new Map(), tight: new Set(), loose: new Set(), divided: new Set(), resized: new Set(), effort };
     let plan = unadjusted;
     let result = await fill(plan);
-    while (result && !result.pages) {
+    while (result && "divided" in result) {
       const { divided } = result;
       if (divided < 0) {
         // Allowing earlier notes to divide can move a tall block onto a shortened page.
         // Finish this chapter with its normal page heights instead of retrying that plan.
+        for (const sheet of kept.pages) sheet.remove();
+        kept = { pages: [], starts: [] };
         result = await fill({ ...unadjusted, divided: { has: () => true } });
         break;
       }
+      keepPages(result);
       const before = plan;
       result = undefined;
       for (const { tight = [], short = [], loose = [] } of notePlans(divided)) {
-        if (effort.pages > maxPlannedPages) break;
+        if (effort.pages > maxPlannedPages + reserve) break;
         plan = { ...before, short: new Map([...before.short, ...short]), tight: new Set([...before.tight, ...tight]),
           loose: new Set([...before.loose, ...loose]) };
         const attempt = await fill(plan);
         if (!attempt) return null;
-        if (attempt.pages || attempt.divided > divided) { result = attempt; break; }
+        if (!("divided" in attempt) || attempt.divided > divided) { result = attempt; break; }
       }
       if (!result) {
         // Small paper with many long notes would need too many attempts: divide the remaining notes as needed.
-        const rest = effort.pages > maxPlannedPages;
+        const rest = effort.pages > maxPlannedPages + reserve;
         plan = { ...before, divided: rest ? { has: () => true } : new Set([...before.divided, divided]) };
         result = await fill(plan);
       }
     }
     if (!result) return null;
+    reserve -= Math.max(0, effort.pages - maxPlannedPages);
     pages.push(...result.pages);
   }
   return pages;

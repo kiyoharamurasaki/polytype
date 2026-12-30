@@ -1,4 +1,4 @@
-import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "./markdown.js";
+import { countBreaksInParagraphs, detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
 import { manuscriptMetadata } from "./markdown/rules.js";
 import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
 import { interfaceLanguage, quantities, translate } from "./strings.js";
@@ -22,12 +22,13 @@ import { createProblemReport } from "./problem-report.js";
 const $ = id => document.getElementById(id);
 const mobile = matchMedia("(max-width: 767px)");
 const japanesePreface = "plurality-preface-ja.md";
-// The same four colours everywhere, except for the text itself. The + button opens the rest.
-const inks = { black: defaults.tc, red: flexoki("red", 600), blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
+// The same three colours everywhere, except for the text itself. The + button opens the rest.
+const inks = { black: defaults.tc, blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
 const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
-const letterChoices = { normal: "T", bold: "B", italic: "I" };
+// Bold and italic are buttons that switch on and off. With neither, the text is plain.
+const letterFields = new Set(["em", "quote"]);
 // Quotes and notes start with the alignment of the text. The panel shows which one that is.
 const followsBody = new Set(["qa", "fna"]);
 const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
@@ -411,7 +412,7 @@ function panelIcon(field, value) {
   } else if (alignmentChoices.has(field)) {
     const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "footer-" : "align-";
     name = kind + (value === "justified" ? "justify" : value);
-  }
+  } else if (letterFields.has(field)) name = "letter-" + value;
   if (!name) return null;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -501,7 +502,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
     }
     const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
     for (const [key, text] of Object.entries(field.options)) {
-      if (followsBody.has(field.key) && key === "inherit") continue;
+      if ((followsBody.has(field.key) && key === "inherit") || (letterFields.has(field.key) && key === "normal")) continue;
       const button = document.createElement("button");
       button.className = "btn";
       button.type = "button";
@@ -510,20 +511,17 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       button.setAttribute("aria-label", t(text));
       button.setAttribute("aria-pressed", String(shown === key));
       const icon = panelIcon(field.key, key);
-      if (icon) {
-        button.append(icon);
-      } else if (field.key === "em" || field.key === "quote") {
-        button.classList.add("letter-icon");
-        button.textContent = letterChoices[key];
-      } else button.textContent = t(text);
+      if (icon) button.append(icon);
+      else button.textContent = t(text);
       button.addEventListener("click", () => {
-        onChange(key);
+        const chosen = letterFields.has(field.key) && button.getAttribute("aria-pressed") === "true" ? "normal" : key;
+        onChange(chosen);
         if (field.key === "align") for (const name of followsBody) {
           if (state.settings[name] !== "inherit") continue;
           for (const member of $("setting-" + name).children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
         }
         const group = $(id);
-        for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
+        for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === chosen));
         if (group !== line) group.querySelector('[aria-pressed="true"]').focus();
       });
       line.append(button);
@@ -647,12 +645,12 @@ function changeLineBreaks(mode) {
 
 /** Ulysses files are always read the same way. For others, only ask when the answer changes the paragraphs. */
 let checkedBreaks = {};
-function lineBreaksMatter() {
+function changeableBreaks() {
   const source = state.manuscript;
-  if (!source || manuscriptBook || source.fromUlysses) return false;
+  if (!source || manuscriptBook || source.fromUlysses) return 0;
   const text = source.original ?? source.source;
-  if (checkedBreaks.text !== text) checkedBreaks = { text, found: hasBreaksInParagraphs(text) };
-  return checkedBreaks.found;
+  if (checkedBreaks.text !== text) checkedBreaks = { text, count: countBreaksInParagraphs(text) };
+  return checkedBreaks.count;
 }
 
 /** Only offer settings for things the manuscript has, and children only while their parent is on. */
@@ -666,7 +664,10 @@ function showRelevantSettings(animate = false) {
     element.hidden = !visible;
   };
   const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
-  showRow("lineBreaks", lineBreaksMatter());
+  const breaks = changeableBreaks();
+  showRow("lineBreaks", breaks > 0 || state.manuscript?.modeOverride === "ulysses");
+  // In a long manuscript, only a few places may change. Say how many.
+  $("controls").querySelector('[data-setting="lineBreaks"] > label').textContent = t("lineBreaks") + (breaks ? t("lineBreakCount").replace("{count}", breaks) : "");
   for (const button of $("setting-lineBreaks").children) {
     button.setAttribute("aria-pressed", String(button.dataset.value === state.manuscript?.mode));
   }

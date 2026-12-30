@@ -1,0 +1,473 @@
+diff --git a/index.html b/index.html
+index 3dcc5d5..9cedc3d 100644
+--- a/index.html
++++ b/index.html
+@@ -40,6 +40,8 @@
+   <symbol id="paper-contents" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M8 7.5h4.5M16 7.5v.01M8 12h4.5M16 12v.01M8 16.5h4.5M16 16.5v.01"/></symbol>
+   <symbol id="paper-chapter" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path d="M9 6h6"/><path class="icon-sheet" d="M8 12.5h8M8 15.5h8M8 18.5h5"/></symbol>
+   <!-- 註の区切り線：紙の端から出る棒だけ（作者、2026-12-29） -->
++  <symbol id="letter-bold" viewBox="0 0 24 24"><path stroke-width="2.6" d="M8 6h5a3 3 0 0 1 0 6H8zM8 12h5.8a3 3 0 0 1 0 6H8z"/></symbol>
++  <symbol id="letter-italic" viewBox="0 0 24 24"><path stroke-width="1.4" d="M10.5 6h6M7.5 18h6M13.5 6l-3 12"/></symbol>
+   <symbol id="rule-left" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M4.5 14h9"/></symbol>
+   <symbol id="rule-right" viewBox="0 0 24 24"><path class="icon-sheet" d="M4.5 2h15v20h-15z"/><path stroke-linecap="butt" d="M19.5 14h-9"/></symbol>
+   <!-- ヘッダー：紙の上に横線 -->
+@@ -145,7 +147,7 @@
+         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
+         <output id="page-count" aria-live="polite"></output>
+         <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" stroke-dasharray="3 2"/></svg></button>
+-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></svg></button>
++        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M14.5 5v14M17 8.5h1.5M17 11h1.5M17 13.5h1.5"/></svg></button>
+       </div>
+       <div class="preview-body">
+         <nav id="toc" data-label="tocLabel" hidden></nav>
+diff --git a/src/app.js b/src/app.js
+index 812c048..952f1fc 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,4 @@
+-import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "./markdown.js";
++import { countBreaksInParagraphs, detectManuscriptMode, normalizeManuscript, parseMarkdown } from "./markdown.js";
+ import { manuscriptMetadata } from "./markdown/rules.js";
+ import { defaults, fonts, groups, headingColors, headingLevels, kindleLayout, languageFonts, localPreset, paperSizes, paperUnit, presets, restoreSettings, settingValue } from "./settings.js";
+ import { interfaceLanguage, quantities, translate } from "./strings.js";
+@@ -22,12 +22,13 @@ import { createProblemReport } from "./problem-report.js";
+ const $ = id => document.getElementById(id);
+ const mobile = matchMedia("(max-width: 767px)");
+ const japanesePreface = "plurality-preface-ja.md";
+-// The same four colours everywhere, except for the text itself. The + button opens the rest.
+-const inks = { black: defaults.tc, red: flexoki("red", 600), blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
++// The same three colours everywhere, except for the text itself. The + button opens the rest.
++const inks = { black: defaults.tc, blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
+ const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
+ const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
+ const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
+-const letterChoices = { normal: "T", bold: "B", italic: "I" };
++// Bold and italic are buttons that switch on and off. With neither, the text is plain.
++const letterFields = new Set(["em", "quote"]);
+ // Quotes and notes start with the alignment of the text. The panel shows which one that is.
+ const followsBody = new Set(["qa", "fna"]);
+ const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
+@@ -411,7 +412,7 @@ function panelIcon(field, value) {
+   } else if (alignmentChoices.has(field)) {
+     const kind = field === "dp" ? "rule-" : field === "hda" ? "header-" : field === "pna" ? "footer-" : "align-";
+     name = kind + (value === "justified" ? "justify" : value);
+-  }
++  } else if (letterFields.has(field)) name = "letter-" + value;
+   if (!name) return null;
+   const ns = "http://www.w3.org/2000/svg";
+   const svg = document.createElementNS(ns, "svg");
+@@ -501,7 +502,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
+     }
+     const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
+     for (const [key, text] of Object.entries(field.options)) {
+-      if (followsBody.has(field.key) && key === "inherit") continue;
++      if ((followsBody.has(field.key) && key === "inherit") || (letterFields.has(field.key) && key === "normal")) continue;
+       const button = document.createElement("button");
+       button.className = "btn";
+       button.type = "button";
+@@ -510,20 +511,17 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
+       button.setAttribute("aria-label", t(text));
+       button.setAttribute("aria-pressed", String(shown === key));
+       const icon = panelIcon(field.key, key);
+-      if (icon) {
+-        button.append(icon);
+-      } else if (field.key === "em" || field.key === "quote") {
+-        button.classList.add("letter-icon");
+-        button.textContent = letterChoices[key];
+-      } else button.textContent = t(text);
++      if (icon) button.append(icon);
++      else button.textContent = t(text);
+       button.addEventListener("click", () => {
+-        onChange(key);
++        const chosen = letterFields.has(field.key) && button.getAttribute("aria-pressed") === "true" ? "normal" : key;
++        onChange(chosen);
+         if (field.key === "align") for (const name of followsBody) {
+           if (state.settings[name] !== "inherit") continue;
+           for (const member of $("setting-" + name).children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
+         }
+         const group = $(id);
+-        for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === key));
++        for (const member of group.children) member.setAttribute("aria-pressed", String(member.dataset.value === chosen));
+         if (group !== line) group.querySelector('[aria-pressed="true"]').focus();
+       });
+       line.append(button);
+@@ -647,12 +645,12 @@ function changeLineBreaks(mode) {
+ 
+ /** Ulysses files are always read the same way. For others, only ask when the answer changes the paragraphs. */
+ let checkedBreaks = {};
+-function lineBreaksMatter() {
++function changeableBreaks() {
+   const source = state.manuscript;
+-  if (!source || manuscriptBook || source.fromUlysses) return false;
++  if (!source || manuscriptBook || source.fromUlysses) return 0;
+   const text = source.original ?? source.source;
+-  if (checkedBreaks.text !== text) checkedBreaks = { text, found: hasBreaksInParagraphs(text) };
+-  return checkedBreaks.found;
++  if (checkedBreaks.text !== text) checkedBreaks = { text, count: countBreaksInParagraphs(text) };
++  return checkedBreaks.count;
+ }
+ 
+ /** Only offer settings for things the manuscript has, and children only while their parent is on. */
+@@ -666,7 +664,10 @@ function showRelevantSettings(animate = false) {
+     element.hidden = !visible;
+   };
+   const showRow = (key, visible) => show($("controls").querySelector(`[data-setting="${key}"]`), visible);
+-  showRow("lineBreaks", lineBreaksMatter());
++  const breaks = changeableBreaks();
++  showRow("lineBreaks", breaks > 0 || state.manuscript?.modeOverride === "ulysses");
++  // In a long manuscript, only a few places may change. Say how many.
++  $("controls").querySelector('[data-setting="lineBreaks"] > label').textContent = t("lineBreaks") + (breaks ? t("lineBreakCount").replace("{count}", breaks) : "");
+   for (const button of $("setting-lineBreaks").children) {
+     button.setAttribute("aria-pressed", String(button.dataset.value === state.manuscript?.mode));
+   }
+diff --git a/src/markdown.js b/src/markdown.js
+index 5249646..d396a0b 100644
+--- a/src/markdown.js
++++ b/src/markdown.js
+@@ -77,6 +77,10 @@ function configureOutput(md) {
+ 
+ const embeddedImage = /^!\[\[([^\]|#\n]+\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic))(?:\|([^\]\n]*))?\]\]/iu;
+ 
++const unspaced = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\u30fb\\u30fc\\uff00-\\uff60]";
++const unspacedStart = new RegExp("^" + unspaced, "u");
++const unspacedEnd = new RegExp(unspaced + "$", "u");
++
+ function createParser(ulysses) {
+   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+   let imageLink = false;
+@@ -147,6 +151,15 @@ function createParser(ulysses) {
+     }
+   });
+   md.use(configureOutput);
++  // Japanese and Chinese have no space between words: joining two lines must not leave one.
++  const softbreak = md.renderer.rules.softbreak;
++  md.renderer.rules.softbreak = (tokens, index, options, ...rest) => {
++    const before = tokens.slice(0, index).findLast(token => token.content || token.type === "image");
++    const after = tokens.slice(index + 1).find(token => token.content || token.type === "image");
++    const joined = !options.breaks && before?.type === "text" && after?.type === "text" &&
++      unspacedEnd.test(before.content) && unspacedStart.test(after.content);
++    return joined ? "" : softbreak(tokens, index, options, ...rest);
++  };
+   return md;
+ }
+ 
+@@ -174,9 +187,10 @@ export function detectManuscriptMode(source) {
+   return "markdown";
+ }
+ 
+-/** Whether a single line break stands inside a paragraph, so that the two ways of reading differ. */
+-export function hasBreaksInParagraphs(source) {
+-  return parsers.markdown.parse(source, {}).some(token => token.children?.some(child => child.type === "softbreak"));
++/** The number of single line breaks between two lines of text. A line beside a picture stands alone either way. */
++export function countBreaksInParagraphs(source) {
++  return parsers.markdown.parse(source, {}).reduce((count, token) => count + (token.children?.filter((child, index, all) =>
++    child.type === "softbreak" && all[index - 1]?.type !== "image" && all[index + 1]?.type !== "image").length ?? 0), 0);
+ }
+ 
+ function extractDefinitions(tokens, md, env) {
+diff --git a/src/preview/workbench.js b/src/preview/workbench.js
+index 2b8dc30..a67e7ce 100644
+--- a/src/preview/workbench.js
++++ b/src/preview/workbench.js
+@@ -7,7 +7,8 @@ import { createZoom } from "./zoom.js";
+ import { bindPaperNavigation } from "./pan.js";
+ import { defaults, headingColors, headingLevels, paperSizes } from "../settings.js";
+ 
+-const paintOnlySettings = new Set(["unit", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
++// These never move text to another line or page.
++const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+ 
+ // Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
+ const ownInk = value => value === defaults.tc ? "currentColor" : value;
+@@ -73,11 +74,15 @@ function addPageFurniture(page, pageNumber, settings, chapter) {
+     head.textContent = chapter;
+     page.append(head);
+   }
+-  const edge = settings.ts === "yes" && pageNumber % 2 === 0 ? "right" : "left";
+-  addBindingGuides(page, edge, settings);
++}
++
++function bindingEdge(sheet, settings) {
++  if (sheet.dataset.front) return sheet.dataset.front === "blank" ? "right" : "left";
++  return settings.ts === "yes" && sheet.dataset.pageNumber % 2 === 0 ? "right" : "left";
+ }
+ 
+ function addBindingGuides(page, edge, settings) {
++  page.querySelectorAll(":scope > :is(.binding-guide, .hole)").forEach(guide => guide.remove());
+   if (settings.binding !== "file") return;
+   for (const [className, position] of [["binding-guide", ""], ["hole", "top"], ["hole", "bottom"]]) {
+     const guide = document.createElement("span");
+@@ -107,6 +112,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+   let clickedHeadingAt;
+   const spreadSize = () => !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1;
+ 
++  function drawBindingGuides() {
++    for (const sheet of [...frontSheets, ...pages]) addBindingGuides(sheet, bindingEdge(sheet, settings), settings);
++  }
++
+   function highlight(entry) {
+     if (currentHeading === entry) return;
+     currentHeading?.button.removeAttribute("aria-current");
+@@ -347,7 +356,9 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+           if (newSettings[key] === layout.settings[key]) continue;
+           for (const element of root.querySelectorAll(selector)) element.style.textAlign = newSettings[key];
+         }
++        const bindingChanged = newSettings.binding !== layout.settings.binding;
+         layout.settings = newSettings;
++        if (bindingChanged) drawBindingGuides();
+         return;
+       }
+       const [width, height] = paperSizes[newSettings.paper];
+@@ -370,9 +381,9 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+           coverSource = front?.sourceText;
+           const showCover = Boolean(front) && !frontSheets.length;
+           frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
+-          frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
+           const heads = runningHeads(pages);
+           pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings, heads[index]));
++          drawBindingGuides();
+           arrange(showCover, previousSheet, readingPosition);
+           if (frontSheets.length) fitCoverText(frontSheets[0]);
+           layout = { images, language, coverKey, contentsTitle, settings: newSettings };
+diff --git a/src/strings.js b/src/strings.js
+index 1b788a5..ea89b63 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -5,6 +5,7 @@ const strings = {
+   documentUpdated: ["原稿の変更を読み込みました。", "Manuscript updated.", "Manuskript aktualisiert."],
+   undo: ["元に戻す", "Undo", "Rückgängig"],
+   lineBreaks: ["改行", "Line breaks", "Zeilenumbrüche"],
++  lineBreakCount: ["（{count}か所）", " ({count})", " ({count})"],
+   breakParagraph: ["段落にする", "Paragraph", "Absatz"],
+   breakJoin: ["つなげる", "Join", "Verbinden"],
+   thisManuscript: ["この原稿", "This manuscript", "Dieses Manuskript"],
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 2430ed4..f57a07b 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -320,10 +320,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+   .row.appearing { animation: row-in .25s ease-out both; }
+   @keyframes row-in { from { margin-block-start: -36px; opacity: 0; } }
+ }
+-/* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
+-.segmented .btn.letter-icon[data-value] { font: 400 14px/1 var(--font-ui); }
+-.segmented .btn.letter-icon[data-value="bold"] { font-weight: 700; }
+-.segmented .btn.letter-icon[data-value="italic"] { font-style: italic; }
++/* 強調と引用の文字：太字 B・斜体 I。もう一度押すと普通に戻る（作者、2026-12-30） */
++#setting-quote.segmented { width: 50%; flex: none; margin-inline-start: auto; }
+ 
+ dialog, .document-popover {
+   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);
+diff --git a/tests/markdown.test.mjs b/tests/markdown.test.mjs
+index f59b8fe..4adddd8 100644
+--- a/tests/markdown.test.mjs
++++ b/tests/markdown.test.mjs
+@@ -1,7 +1,7 @@
+ import assert from "node:assert/strict";
+ import { readdir, readFile } from "node:fs/promises";
+ import test from "node:test";
+-import { detectManuscriptMode, hasBreaksInParagraphs, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
++import { countBreaksInParagraphs, detectManuscriptMode, normalizeManuscript, parseMarkdown } from "../src/markdown.js";
+ import { correctChapter } from "../tools/plurality-edits.mjs";
+ 
+ const html = (source, options) => parseMarkdown(source, options).blocks.map(block => block.html).join("");
+@@ -20,7 +20,7 @@ test("Ulysses の一行一段落と CommonMark の段落、行番号、段落内
+   const result = parseMarkdown(source);
+   assert.deepEqual(result.blocks.map(block => block.lines), [[0, 3], [4, 5], [5, 6]]);
+   assert.equal(result.blocks[0].html, "<p>一<br>\n二<br>\n三</p>\n");
+-  assert.match(html(source, { mode: "markdown" }), /<p>四\n五<\/p>/u);
++  assert.match(html(source, { mode: "markdown" }), /<p>四五<\/p>/u);
+   assert.equal(html("一\u2028二\u000B三\u0085四\u2029五"), "<p>一<br>\n二<br>\n三<br>\n四</p>\n<p>五</p>\n");
+ });
+ 
+@@ -45,10 +45,17 @@ test("太字・強調・太字の強調、語中のアンダースコア", () =>
+     "<p><strong>一</strong> <strong>二</strong> <em>三</em> <em>四</em> <em><strong>五</strong></em> snake_case_name</p>\n");
+ });
+ 
++test("日本語の行をつなげても空白を残さず、欧文の行のあいだは空ける", () => {
++  for (const [source, expected] of [
++    ["海の話。\nその続き。", "海の話。その続き。"], ["海の**話**\n続き", "海の<strong>話</strong>続き"],
++    ["an English\nline", "an English\nline"], ["日本語\nEnglish", "日本語\nEnglish"], ["한국어\n띄어쓰기", "한국어\n띄어쓰기"],
++  ]) assert.equal(html(source, { mode: "markdown" }), "<p>" + expected + "</p>\n");
++});
++
+ test("引用を連結し、一段ずつ入れ子にする", () => {
+   const source = "> 一\n> 二\n>> 三\n> > 四\n> 五\n本文";
+   assert.equal(html(source), "<blockquote>\n<p>一</p>\n<p>二</p>\n<blockquote>\n<p>三</p>\n<p>四</p>\n</blockquote>\n<p>五</p>\n</blockquote>\n<p>本文</p>\n");
+-  assert.equal(parseMarkdown("> 一\n> 二", { mode: "markdown" }).blocks[0].html, "<blockquote>\n<p>一\n二</p>\n</blockquote>\n");
++  assert.equal(parseMarkdown("> 一\n> 二", { mode: "markdown" }).blocks[0].html, "<blockquote>\n<p>一二</p>\n</blockquote>\n");
+ });
+ 
+ test("箇条書き、途中から始まる番号、二字の入れ子、空白とタブの続き行", () => {
+@@ -120,7 +127,7 @@ test("画像だけの行に空行なしで続く紹介は本文になる", () =>
+   assert.deepEqual(blocks.map(block => block.sourceText), [picture + "  ", bio]);
+   assert.match(blocks[0].html, /<figcaption><\/figcaption>/u);
+   assert.equal(blocks[1].html, "<p><strong>著者紹介</strong><br>\nここは本文です。</p>\n");
+-  assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。\n続き。</p>\n");
++  assert.equal(html(picture + " と同じ行の本文。\n続き。", { mode: "markdown" }), "<p>［画像：代替テキスト］ と同じ行の本文。続き。</p>\n");
+ });
+ 
+ test("HTML の図と Markdown の説明を組み、図の外の出典は本文にする", () => {
+@@ -339,7 +346,8 @@ test("Obsidian の埋め込みと手元の場所の画像を図にし、リン
+ });
+ 
+ test("段落の中に改行がある原稿だけを見分ける", () => {
+-  assert.equal(hasBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), false);
+-  assert.equal(hasBreaksInParagraphs("# 題\n\n一行目\n二行目"), true);
+-  assert.equal(hasBreaksInParagraphs("> 一行目\n> 二行目"), true);
++  assert.equal(countBreaksInParagraphs("---\ntitle: 題\nauthor: 名\n---\n\n# 題\n\n一段落目。\n\n- 項目\n- 項目"), 0);
++  assert.equal(countBreaksInParagraphs("# 題\n\n一行目\n二行目\n三行目\n\n次の段落"), 2);
++  assert.equal(countBreaksInParagraphs("> 一行目\n> 二行目"), 1);
++  assert.equal(countBreaksInParagraphs("![](a.png)\n**名前**  \n紹介の文。\n\n次の段落"), 0);
+ });
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 693e5a3..e9a3b19 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -1825,7 +1825,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   await bodyDetails.locator("summary").click();
+   const colors = key => page.locator(".row:has(#setting-" + key + ") .color-swatch");
+   assert.deepEqual(await colors("tc").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black"]);
+-  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "red", "blue", "purple"]);
++  assert.deepEqual(await colors("blue").evaluateAll(buttons => buttons.map(b => b.dataset.color)), ["black", "blue", "purple"]);
+   assert.equal(await page.locator("#setting-tc").getAttribute("value"), "#403e3c");
+   assert.equal(await page.locator("#setting-blue").getAttribute("value"), "#24837b");
+   assert.equal(await page.locator("#pages blockquote a").evaluate(a => getComputedStyle(a).color), "rgb(36, 131, 123)");
+@@ -1840,14 +1840,14 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+     for (const key of ["h" + level, "h" + level + "t", "hc" + level]) assert.equal(await page.locator("#setting-" + key).isVisible(), true);
+   }
+   for (const [keys, values] of [
+-    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#af3029", "#205ea6", "#5e409d"]],
++    [["hc1", "hc2", "hc3", "hc4", "hc5", "hc6", "sc", "qc"], ["#000000", "#205ea6", "#5e409d"]],
+   ]) for (const key of keys) assert.deepEqual(await colors(key).evaluateAll(buttons => buttons.map(b => b.value)), values);
+   assert.equal(await headingDetails.locator("#setting-h1b, #setting-h1a").count(), 0);
+   assert.deepEqual(await notesDetails.locator(".row > label").allTextContents(), ["線の太さ", "行送り", "線の上", "線の下", "線の位置"]);
+   await notesDetails.locator("summary").click();
+   const choices = {
+     ts: ["yes", "no"], hyph: ["yes", "no"],
+-    h1a: ["left", "center"], em: ["normal", "bold", "italic"], quote: ["normal", "italic"],
++    h1a: ["left", "center"], em: ["bold", "italic"], quote: ["italic"],
+     qa: ["justified", "left"], dp: ["left", "right"], hda: ["left", "center", "right"], pna: ["left", "center", "right"],
+     align: ["justified", "left"], fna: ["justified", "left"], unit: ["mm", "in"],
+   };
+@@ -1855,7 +1855,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+     const group = page.locator("#setting-" + key);
+     assert.equal(await group.getAttribute("role"), "group");
+     assert.deepEqual(await group.locator("button").evaluateAll(buttons => buttons.map(button => button.dataset.value)), values);
+-    assert.equal(await group.locator('[aria-pressed="true"]').count(), 1);
++    assert.equal(await group.locator('[aria-pressed="true"]').count(), key === "quote" ? 0 : 1);
+   }
+   for (const [key, icons] of Object.entries({
+     align: ["#align-justify", "#align-left"], h1a: ["#align-left", "#align-center"],
+@@ -1867,14 +1867,18 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   }
+   for (const side of ["left", "right"]) assert.equal(await page.locator(`#rule-${side} path`).count(), 2);
+   for (const align of ["left", "center", "right"]) assert.equal(await page.locator(`#footer-${align} path`).count(), 2);
+-  for (const [key, letters, names] of [["em", ["T", "B", "I"], ["普通", "太字", "斜体"]], ["quote", ["T", "I"], ["普通", "斜体"]]]) {
++  for (const [key, letters, names] of [["em", ["#letter-bold", "#letter-italic"], ["太字", "斜体"]], ["quote", ["#letter-italic"], ["斜体"]]]) {
+     const buttons = page.locator(`#setting-${key} button`);
+-    assert.deepEqual(await buttons.allTextContents(), letters);
++    assert.deepEqual(await buttons.locator("use").evaluateAll(uses => uses.map(use => use.getAttribute("href"))), letters);
+     assert.deepEqual(await buttons.evaluateAll(rows => rows.map(button => [button.title, button.getAttribute("aria-label")])),
+       names.map(name => [name, name]));
+   }
+-  assert.equal(await page.locator('#setting-em [data-value="bold"]').evaluate(button => getComputedStyle(button).fontWeight), "700");
+-  assert.equal(await page.locator('#setting-em [data-value="italic"]').evaluate(button => getComputedStyle(button).fontStyle), "italic");
++  const italicQuote = page.locator("#setting-quote button");
++  for (const style of ["italic", "normal"]) {
++    await italicQuote.click();
++    await page.waitForFunction(style => getComputedStyle(document.querySelector("#pages blockquote")).fontStyle === style, style);
++    assert.equal(await italicQuote.getAttribute("aria-pressed"), String(style === "italic"));
++  }
+   assert.equal(await page.locator('label[for="setting-h1"]').textContent(), "# 大きさ");
+   assert.equal(await page.locator('label[for="setting-hc6"]').textContent(), "###### 色");
+   assert.equal(await page.locator('label[for="setting-sc"]').textContent(), "色");
+@@ -1882,10 +1886,10 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   assert.equal(await page.locator("#setting-quote").getAttribute("aria-label"), "文字");
+   assert.equal(await page.locator("#setting-hc6").getAttribute("value"), "#2b4862");
+   await page.evaluate(() => { window.testOriginalSheet = document.querySelector("#pages .page"); });
+-  await colors("hc2").and(page.getByRole("button", { name: "赤", exact: true })).click();
++  await colors("hc2").and(page.getByRole("button", { name: "青", exact: true })).click();
+   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+   assert.ok(await page.evaluate(() => window.testOriginalSheet === document.querySelector("#pages .page")));
+-  assert.equal(await page.locator("#pages h2").evaluate(element => getComputedStyle(element).color), "rgb(175, 48, 41)");
++  assert.equal(await page.locator("#pages h2").evaluate(element => getComputedStyle(element).color), "rgb(32, 94, 166)");
+   assert.equal(await page.locator("#pages h6").evaluate(element => getComputedStyle(element).color), "rgb(43, 72, 98)");
+   assert.deepEqual(await page.locator("#pages :is(h5, h6)").evaluateAll(elements => elements.map(element => getComputedStyle(element).textAlign)), ["left", "left"]);
+   await page.keyboard.press("Meta+z");
+@@ -2569,6 +2573,7 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   await page.locator("#file-input").setInputFiles(file("ふつう.md", fromUlysses));
+   await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 2);
+   assert.equal(await lineBreaks.isVisible(), true);
++  assert.equal(await page.locator('[data-setting="lineBreaks"] > label').textContent(), "改行（1か所）");
+   assert.equal(await page.locator('#setting-lineBreaks [aria-pressed="true"]').getAttribute("data-value"), "markdown");
+   await lineBreaks.getByRole("button", { name: "段落にする", exact: true }).click();
+   await page.waitForFunction(() => document.querySelectorAll("#pages .tb p").length === 3);
+@@ -2576,6 +2581,39 @@ test("Obsidian の画像と TextPack を読み、違う名前の原稿を選ん
+   await page.locator("#status").filter({ hasText: /TextPack で書き出して/u }).waitFor();
+ });
+ 
++test("パンチ穴の目印は紙面を組み直さずに出し入れし、紙を動かしても画面に枠が付かない", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "ja-JP" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const source = "# 題\n\n" + "本文の行を並べます。".repeat(400);
++  await page.locator("#file-input").setInputFiles({ name: "穴.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
++  await page.locator("#pages .markdown-page").nth(1).waitFor();
++  await page.evaluate(() => { window.firstPage = document.querySelector("#pages .markdown-page"); });
++  const holes = () => page.locator("#pages > .spread > .page").evaluateAll(pages => pages.map(sheet =>
++    [...sheet.querySelectorAll(".hole")].map(hole => hole.dataset.edge)));
++  const button = page.locator("#setting-binding button");
++  const before = (await holes())[0].length > 0;
++  for (const shown of [!before, before, !before]) {
++    await button.click();
++    await page.waitForFunction(shown => Boolean(document.querySelector("#pages .hole")) === shown, shown);
++    assert.equal(await button.getAttribute("aria-pressed"), String(shown));
++    assert.equal(await page.evaluate(() => window.firstPage === document.querySelector("#pages .markdown-page")), true);
++  }
++  if (before) await button.click();
++  const edges = await holes();
++  assert.ok(edges.every((sheet, index) => sheet.length === 2 && sheet.every(edge => edge === (index % 2 ? "right" : "left"))));
++
++  const view = page.locator("#view");
++  await view.click({ position: { x: 8, y: 8 } });
++  await page.keyboard.press("Space");
++  assert.equal(await view.evaluate(element => element.matches(":focus-visible")), true);
++  assert.equal(await view.evaluate(element => getComputedStyle(element).outlineStyle), "none");
++});
++
+ test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色と色番号を選べる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+@@ -2597,11 +2635,11 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め
+   assert.equal(await page.locator("#setting-em").isVisible(), false);
+   await chip("hc1", "blue").click();
+   await inkIs("h1 strong", "rgb(32, 94, 166)");
+-  await chip("sc", "red").click();
+-  for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(175, 48, 41)");
++  await chip("sc", "purple").click();
++  for (const place of ["p strong", "h1 strong", "blockquote strong"]) await inkIs(place, "rgb(94, 64, 157)");
+ 
+   await open("# 旅\n\n**太い**話と*形だけ*の話。");
+-  await inkIs("p em", "rgb(175, 48, 41)");
++  await inkIs("p em", "rgb(94, 64, 157)");
+   await chip("sc", "purple").click();
+   await inkIs("p em", "rgb(94, 64, 157)");
+   await inkIs("p strong", "rgb(94, 64, 157)");
+@@ -2647,9 +2685,9 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め
+     return [sc, ec];
+   };
+   assert.deepEqual(await exportedColors(), ["#af3029", "#205ea6"]);
+-  await chip("sc", "red").click();
+-  await inkIs("p em", "rgb(175, 48, 41)");
+-  assert.deepEqual(await exportedColors(), ["#af3029", "#af3029"]);
++  await chip("sc", "purple").click();
++  await inkIs("p em", "rgb(94, 64, 157)");
++  assert.deepEqual(await exportedColors(), ["#5e409d", "#5e409d"]);
+ });
+ 
+ test("注の区切り線は、選んだ太さのまま PDF に入る", async t => {

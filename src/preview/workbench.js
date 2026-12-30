@@ -7,7 +7,8 @@ import { createZoom } from "./zoom.js";
 import { bindPaperNavigation } from "./pan.js";
 import { defaults, headingColors, headingLevels, paperSizes } from "../settings.js";
 
-const paintOnlySettings = new Set(["unit", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+// These never move text to another line or page.
+const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
 
 // Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
 const ownInk = value => value === defaults.tc ? "currentColor" : value;
@@ -73,11 +74,15 @@ function addPageFurniture(page, pageNumber, settings, chapter) {
     head.textContent = chapter;
     page.append(head);
   }
-  const edge = settings.ts === "yes" && pageNumber % 2 === 0 ? "right" : "left";
-  addBindingGuides(page, edge, settings);
+}
+
+function bindingEdge(sheet, settings) {
+  if (sheet.dataset.front) return sheet.dataset.front === "blank" ? "right" : "left";
+  return settings.ts === "yes" && sheet.dataset.pageNumber % 2 === 0 ? "right" : "left";
 }
 
 function addBindingGuides(page, edge, settings) {
+  page.querySelectorAll(":scope > :is(.binding-guide, .hole)").forEach(guide => guide.remove());
   if (settings.binding !== "file") return;
   for (const [className, position] of [["binding-guide", ""], ["hole", "top"], ["hole", "bottom"]]) {
     const guide = document.createElement("span");
@@ -106,6 +111,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
   let currentHeading;
   let clickedHeadingAt;
   const spreadSize = () => !mobile.matches && (pages.length > 1 || frontSheets.length === 2) ? 2 : 1;
+
+  function drawBindingGuides() {
+    for (const sheet of [...frontSheets, ...pages]) addBindingGuides(sheet, bindingEdge(sheet, settings), settings);
+  }
 
   function highlight(entry) {
     if (currentHeading === entry) return;
@@ -347,7 +356,9 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           if (newSettings[key] === layout.settings[key]) continue;
           for (const element of root.querySelectorAll(selector)) element.style.textAlign = newSettings[key];
         }
+        const bindingChanged = newSettings.binding !== layout.settings.binding;
         layout.settings = newSettings;
+        if (bindingChanged) drawBindingGuides();
         return;
       }
       const [width, height] = paperSizes[newSettings.paper];
@@ -370,9 +381,9 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           coverSource = front?.sourceText;
           const showCover = Boolean(front) && !frontSheets.length;
           frontSheets = front ? createCoverSheets(pages[0], front, ts === "yes") : [];
-          frontSheets.forEach(sheet => addBindingGuides(sheet, sheet.dataset.front === "blank" ? "right" : "left", newSettings));
           const heads = runningHeads(pages);
           pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings, heads[index]));
+          drawBindingGuides();
           arrange(showCover, previousSheet, readingPosition);
           if (frontSheets.length) fitCoverText(frontSheets[0]);
           layout = { images, language, coverKey, contentsTitle, settings: newSettings };

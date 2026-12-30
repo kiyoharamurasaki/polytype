@@ -77,6 +77,10 @@ function configureOutput(md) {
 
 const embeddedImage = /^!\[\[([^\]|#\n]+\.(?:png|jpe?g|gif|webp|avif|svg|bmp|tiff?|heic))(?:\|([^\]\n]*))?\]\]/iu;
 
+const unspaced = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\u3000-\\u303f\\u30fb\\u30fc\\uff00-\\uff60]";
+const unspacedStart = new RegExp("^" + unspaced, "u");
+const unspacedEnd = new RegExp(unspaced + "$", "u");
+
 function createParser(ulysses) {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
   let imageLink = false;
@@ -147,6 +151,15 @@ function createParser(ulysses) {
     }
   });
   md.use(configureOutput);
+  // Japanese and Chinese have no space between words: joining two lines must not leave one.
+  const softbreak = md.renderer.rules.softbreak;
+  md.renderer.rules.softbreak = (tokens, index, options, ...rest) => {
+    const before = tokens.slice(0, index).findLast(token => token.content || token.type === "image");
+    const after = tokens.slice(index + 1).find(token => token.content || token.type === "image");
+    const joined = !options.breaks && before?.type === "text" && after?.type === "text" &&
+      unspacedEnd.test(before.content) && unspacedStart.test(after.content);
+    return joined ? "" : softbreak(tokens, index, options, ...rest);
+  };
   return md;
 }
 
@@ -174,9 +187,10 @@ export function detectManuscriptMode(source) {
   return "markdown";
 }
 
-/** Whether a single line break stands inside a paragraph, so that the two ways of reading differ. */
-export function hasBreaksInParagraphs(source) {
-  return parsers.markdown.parse(source, {}).some(token => token.children?.some(child => child.type === "softbreak"));
+/** The number of single line breaks between two lines of text. A line beside a picture stands alone either way. */
+export function countBreaksInParagraphs(source) {
+  return parsers.markdown.parse(source, {}).reduce((count, token) => count + (token.children?.filter((child, index, all) =>
+    child.type === "softbreak" && all[index - 1]?.type !== "image" && all[index + 1]?.type !== "image").length ?? 0), 0);
 }
 
 function extractDefinitions(tokens, md, env) {

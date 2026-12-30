@@ -138,7 +138,10 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #zoom-value, #page-count, .page-navigation, .in input { font-variant-numeric: tabular-nums; }
 #page-count { margin-inline-start: auto; padding-inline: 8px; white-space: nowrap; }
 .preview-body { flex: 1; min-height: 0; display: flex; }
+/* 横にも動かせることが分かるように、はみ出すときは移動バーをいつも出す（作者、2026-12-30） */
 #view { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px 48px; background: var(--desk); }
+/* スペースキーを押すと、画面のまわりに枠が付いていた（作者、2026-12-30） */
+#view:focus-visible { outline: none; }
 #view[data-pan-ready], #view[data-pan-ready] * { cursor: grab; }
 #view[data-panning], #view[data-panning] * { cursor: grabbing; user-select: none; }
 #preview-wrap { position: relative; width: var(--preview-width, 0px); min-width: 100%; height: var(--preview-height, 0px); overflow: clip; overflow-clip-margin: 24px; }
@@ -199,9 +202,13 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #toc button[data-level="3"] { padding-inline-start: 16px; }
 #toc button:is([data-level="4"], [data-level="5"], [data-level="6"]) { padding-inline-start: 24px; }
 #side { width: 328px; flex: none; overflow: auto; scrollbar-gutter: stable; padding: 12px 16px 32px; font-size: 13px; border-inline-start: 1px solid var(--bg-2); }
-#view, #side, #toc, dialog { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
-#view::-webkit-scrollbar, #side::-webkit-scrollbar, #toc::-webkit-scrollbar { width: 8px; height: 8px; }
-#view::-webkit-scrollbar-thumb, #side::-webkit-scrollbar-thumb, #toc::-webkit-scrollbar-thumb { background: var(--scrollbar); }
+#side, #toc, dialog { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+@supports not selector(::-webkit-scrollbar) { #view { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; } }
+#view::-webkit-scrollbar { width: 10px; height: 10px; }
+#side::-webkit-scrollbar, #toc::-webkit-scrollbar { width: 8px; height: 8px; }
+#view::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 5px; }
+#view::-webkit-scrollbar-corner { background: transparent; }
+#side::-webkit-scrollbar-thumb, #toc::-webkit-scrollbar-thumb { background: var(--scrollbar); }
 .presets { display: grid; gap: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 6px 8px; }
 .preset { display: flex; flex-direction: column; align-items: center; justify-content: start; gap: 4px; padding: 10px 8px; text-align: center; }
 .preset small, .template-label small { display: block; font-size: 12px; line-height: 1.4; color: var(--tx-2); }
@@ -313,10 +320,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
   .row.appearing { animation: row-in .25s ease-out both; }
   @keyframes row-in { from { margin-block-start: -36px; opacity: 0; } }
 }
-/* 強調と引用の文字：普通 T・太字 B・斜体 I（作者、2026-12-29） */
-.segmented .btn.letter-icon[data-value] { font: 400 14px/1 var(--font-ui); }
-.segmented .btn.letter-icon[data-value="bold"] { font-weight: 700; }
-.segmented .btn.letter-icon[data-value="italic"] { font-style: italic; }
+/* 強調と引用の文字：太字 B・斜体 I。もう一度押すと普通に戻る（作者、2026-12-30） */
+#setting-quote.segmented { width: 50%; flex: none; margin-inline-start: auto; }
 
 dialog, .document-popover {
   background: var(--bg); color: var(--tx); border: 0; border-radius: var(--radius-l);
