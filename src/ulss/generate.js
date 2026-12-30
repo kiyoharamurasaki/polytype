@@ -13,7 +13,8 @@ const chapterHeader = s => s.hd === "chapter" ? {
   content: '"%heading-1"', "font-size": "8pt", "vertical-alignment": "bottom", "bottom-spacing": "7mm", "text-alignment": s.hda,
 } : { content: "none", "text-alignment": s.hda };
 
-function importedULSS(s, { source, baseline }, name, author) {
+function importedULSS(s, { source, baseline: saved }, name, author) {
+  const baseline = restoreSettings(saved);
   const changed = key => s[key] !== baseline[key];
   const rules = new Map();
   function set(selector, property, value) {
@@ -22,7 +23,7 @@ function importedULSS(s, { source, baseline }, name, author) {
   }
   for (const [selector, properties] of Object.entries(propertyMap)) {
     for (const [key, [property, unit = ""]] of Object.entries(properties)) {
-      if (!changed(key) || key === "blue") continue;
+      if (!changed(key) || ["blue", "cc"].includes(key)) continue;
       const value = key === "font" ? JSON.stringify(s.font) : ["qa", "fna"].includes(key) && s[key] === "inherit" ? "auto" : s[key] + unit;
       set(selector, property, value);
     }
@@ -59,9 +60,13 @@ function importedULSS(s, { source, baseline }, name, author) {
     }
   }
   if (changed("blue")) {
-    for (const selector of ["inline-link", "block-quote inline-link", "block-code", "inline-code"]) {
+    for (const selector of ["inline-link", "block-quote inline-link"]) {
       set(selector, "font-color", s.blue);
+      set(selector, "underline-color", s.blue);
     }
+  }
+  if (changed("cc")) {
+    for (const selector of ["block-code", "inline-code"]) set(selector, "font-color", s.cc);
   }
   const newline = source.includes("\r\n") ? "\r\n" : "\n";
   const stylesheet = source.replace(/^\uFEFF/u, "");
@@ -135,9 +140,9 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
     block("paragraph-figure", { "text-alignment": "center" }),
     block("paragraph-divider", { visibility: "hidden", "page-break": "none" }),
     "$cool-blue = " + s.blue,
-    block("block-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-size": Math.max(8, s.size - 1) + "pt" }),
+    block("block-code", { "font-family": '"Menlo"', "font-color": s.cc, "font-size": Math.max(8, s.size - 1) + "pt" }),
     block("block-code paragraph", { "first-line-indent": "0em", "text-alignment": "left", hyphenation: "no" }),
-    block("inline-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-weight": "normal", "font-slant": "normal" }),
+    block("inline-code", { "font-family": '"Menlo"', "font-color": s.cc, "font-weight": "normal", "font-slant": "normal" }),
     block("inline-strong", { ...(s.sc !== defaults.tc && { "font-color": s.sc }), "font-weight": "bold" }),
     ...["inline-emphasis", "inline-citation"].map(selector => block(selector, {
       "font-color": s.ec === defaults.tc ? s.tc : s.ec, ...(s.em === "bold" ? { "font-weight": "bold" } : { "font-slant": s.em }),

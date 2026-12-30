@@ -146,7 +146,8 @@
 .markdown-page .tb dd { margin: 0 0 0 2em; }
 .markdown-page .tb em { font-style: normal; font-weight: bold; }
 .markdown-page .tb del { text-decoration: line-through; }
-.markdown-page :is(.tb, .fn) :is(a, code) { color: var(--code-color, #000000); }
+.markdown-page :is(.tb, .fn) code { color: var(--code-color, #000000); }
+.markdown-page :is(.tb, .fn) a, .markdown-page :is(.tb, .fn) a code { color: var(--link-color, #000000); }
 .markdown-page .tb code { font-family: Menlo, Consolas, monospace; }
 .markdown-page .tb pre {
   margin: 12pt 3em 18pt;

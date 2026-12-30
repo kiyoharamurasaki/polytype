@@ -8,7 +8,7 @@ import { bindPaperNavigation } from "./pan.js";
 import { defaults, headingColors, headingLevels, paperSizes } from "../settings.js";
 
 // These never move text to another line or page.
-const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", "cc", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
 
 // Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
 const ownInk = value => value === defaults.tc ? "currentColor" : value;
@@ -26,7 +26,7 @@ function typography(root, settings) {
     "body-font": font + ", " + fallback, "body-weight": s.weight,
     "body-size": s.size + "pt", "body-leading": s.lh / 100, "body-indent": s.indent + "em",
     "body-align": s.align === "justified" ? "justify" : "left", "body-hyphens": s.hyph === "yes" ? "auto" : "manual",
-    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "code-color": s.blue, "link-line": linkLine(s.blue),
+    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "link-color": s.blue, "code-color": s.cc, "link-line": linkLine(s.blue),
     ...Object.fromEntries(headingLevels.flatMap(level => [
       ["heading-" + level + "-ink", s["hc" + level]],
       ["h" + level + "-size", s["h" + level] + "pt"],

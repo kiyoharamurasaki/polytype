@@ -25,6 +25,7 @@ export const propertyMap = {
   "inline-strong": { sc: ["font-color"] },
   "inline-emphasis": { ec: ["font-color"] },
   "inline-link": { blue: ["font-color"] },
+  "inline-code": { cc: ["font-color"] },
   "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
   "area-header": { hda: ["text-alignment"] },
   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
@@ -67,6 +68,7 @@ export function parseULSS(source, current) {
       let value = raw(selector, property);
       if (key === "h1a") value ??= raw("heading-all", property);
       if (key === "blue") value ??= resolve(variables.get("cool-blue"));
+      if (key === "cc") value ??= raw("block-code", property);
       if (key === "qa" && value === "auto") value = "inherit";
       if (key === "font" && value) {
         if (value.startsWith('"')) {
@@ -77,6 +79,8 @@ export function parseULSS(source, current) {
       set(key, unit ? numeric(value, unit, key === "fnlh" ? settings.fn : settings.size) : value);
     }
   }
+  // Code has the colour of the text unless the stylesheet says otherwise.
+  if (!found.has("cc")) settings.cc = settings.tc;
   for (const level of headingLevels) {
     const selector = "heading-" + level;
     set("h" + level, numeric(raw(selector, "font-size"), "pt", settings.size));

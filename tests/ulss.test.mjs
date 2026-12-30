@@ -27,6 +27,25 @@ test("リンクとコードの既定色を黒で出力し、引用内にも選�
   assert.equal(parseULSS(generateULSS({ blue: "#5e409d" })).settings.blue, "#5e409d");
 });
 
+test("リンクとコードの色を別々に .ulss で往復し、分ける前の設定は同じ色のまま引き継ぐ", () => {
+  const colors = source => (({ blue, cc }) => [blue, cc])(parseULSS(source).settings);
+  assert.deepEqual(colors(generateULSS({ blue: "#205ea6", cc: "#5e409d" })), ["#205ea6", "#5e409d"]);
+  const before = restoreSettings({ blue: "#205ea6" });
+  assert.equal(before.cc, "#205ea6");
+  assert.deepEqual(colors("$cool-blue = #205ea6\ninline-link { font-color: $cool-blue }\nblock-code { font-color: $cool-blue }"), ["#205ea6", "#205ea6"]);
+  assert.deepEqual(colors("defaults { font-color: #403e3c }\ninline-link { font-color: #205ea6 }"), ["#205ea6", "#403e3c"]);
+  const source = "inline-link { font-color: #205ea6 }\ninline-code { font-color: #205ea6 }\n";
+  const baseline = parseULSS(source).settings;
+  assert.deepEqual(colors(generateULSS({ ...baseline, cc: "#5e409d" }, { imported: { source, baseline } })), ["#205ea6", "#5e409d"]);
+  const changedLink = generateULSS({ ...baseline, blue: "#5e409d" }, { imported: { source, baseline } });
+  assert.deepEqual(colors(changedLink), ["#5e409d", "#205ea6"]);
+  assert.match(changedLink, /inline-link \{\s+font-color: #5e409d\s+underline-color: #5e409d/u);
+
+  const { cc, ...oldBaseline } = baseline;
+  const original = source.replace("inline-code { font-color: #205ea6 }", "inline-code { font-color: #403e3c }");
+  assert.deepEqual(colors(generateULSS(oldBaseline, { imported: { source: original, baseline: oldBaseline } })), ["#205ea6", "#403e3c"]);
+});
+
 test("脚注の揃えを .ulss で往復する", () => {
   for (const fna of ["inherit", "left", "justified"]) {
     assert.equal(parseULSS(generateULSS({ fna })).settings.fna, fna);

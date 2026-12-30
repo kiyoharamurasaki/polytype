@@ -771,7 +771,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
   const open = async (name, text) => {
     await page.locator("#file-input").setInputFiles({ name, mimeType: "text/markdown", buffer: Buffer.from(text) });
-    await page.locator("#pages h1").filter({ hasText: name.replace(".md", "") }).waitFor();
+    await page.locator("#pages .tb").first().filter({ hasText: text.match(/[ぁ-ん一-龠]{2,}/u)[0] }).waitFor();
     await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   };
   const shown = () => page.locator("#controls > fieldset:not([hidden]) > div")
@@ -793,7 +793,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
   assert.equal(await alignment.isVisible(), true);
 
   await open("多い.md", "# 多い\n\n### 小見出し\n\n**強調**と[リンク](https://example.com)と$x^2$、註[^a]。\n\n> 引用\n\n[^a]: 註の文。");
-  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "linksCode", "maths", "notes", "header", "footer"]);
+  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "links", "maths", "notes", "header", "footer"]);
   await page.locator("#heading-details summary").click();
   assert.equal(await page.locator("#setting-h3").isVisible(), true);
   assert.equal(await page.locator("#setting-h4").isVisible(), false);
@@ -803,6 +803,47 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
   await page.locator("#setting-dl").blur();
   assert.equal(await page.locator("#setting-dw").isVisible(), false);
   assert.equal(await page.locator("#setting-dp").isVisible(), false);
+
+  // The body rows under "Details" are read by their own state, as the details stay closed.
+  const offered = key => page.locator(`[data-setting="${key}"]`).evaluate(row => !row.closest("[hidden]"));
+  const mark = () => page.locator("#controls legend code").filter({ hasText: "*" }).textContent();
+  assert.equal(await mark(), "**");
+  await open("コード.md", "## コード\n\n本文と`code`と*形*。");
+  assert.deepEqual(await shown(), ["paperGroup", "bookbinding", "margins", "body", "headings", "emphasis", "code", "footer"]);
+  assert.equal(await mark(), "*");
+  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc", "cover"].map(offered)), [false, false, true, true]);
+  await open("段落.md", "本文だけで、見出しも欧文もない。");
+  assert.deepEqual(await shown(), ["paperGroup", "bookbinding", "margins", "body", "footer"]);
+  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc", "cover"].map(offered)), [false, false, false, true]);
+  await open("欧文.md", "# 欧文\n\n本文の中の word と[リンク](https://example.com)と`code`、[`url`](https://example.com)。");
+  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc"].map(offered)), [true, true, true]);
+  const inksAre = (link, code) => page.waitForFunction(colors => ["p a", "p code"].every((selector, index) =>
+    getComputedStyle(document.querySelector("#pages " + selector)).color === colors[index]), [link, code]);
+  await page.locator('[data-setting="cc"] [data-color="purple"]').click();
+  await inksAre("rgb(0, 0, 0)", "rgb(94, 64, 157)");
+  await page.locator('[data-setting="blue"] [data-color="blue"]').click();
+  await inksAre("rgb(32, 94, 166)", "rgb(94, 64, 157)");
+  assert.equal(await page.locator("#pages .tb a code").evaluate(code => getComputedStyle(code).color), "rgb(32, 94, 166)");
+
+  await open("注つき.md", "補足のある本文[^注]と数式 $x^2$。\n\n[^注]: 日本語だけの注。");
+  assert.deepEqual(await Promise.all(["latinFont", "hyph"].map(offered)), [false, false]);
+  await open("数字.md", "数字は１２です。");
+  assert.deepEqual(await Promise.all(["latinFont", "hyph"].map(offered)), [true, true]);
+
+  await open("控え.md", "保存した原稿。");
+  await page.evaluate(async () => {
+    const { loadSession, saveSession } = await import("/src/storage.js");
+    const session = loadSession();
+    session.manuscript.toc = true;
+    session.settings.latinFont = "Times New Roman";
+    saveSession(session);
+  });
+  await page.reload();
+  await page.locator("#pages .tb p").filter({ hasText: "保存した原稿。" }).waitFor();
+  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc"].map(offered)), [true, false, true]);
+  await page.locator("#setting-latinFont").selectOption("inherit");
+  await chooseSetting(page, "toc", "no");
+  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc"].map(offered)), [false, false, false]);
 });
 
 test("横に長い独立した数式は式番号と一緒に版面に収まる", async t => {
@@ -1864,7 +1905,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   });
   await page.locator("#pages h1").waitFor();
   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "フッター"]);
+  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンク", "コード", "$$ 数式", "注と区切り線", "ヘッダー", "フッター"]);
   assert.equal(await page.locator("#controls legend button").count(), 0);
   const guides = page.locator("#guides-toggle");
   assert.equal(await guides.locator('svg rect[stroke-dasharray]').count(), 1);

@@ -24,7 +24,7 @@ const mobile = matchMedia("(max-width: 767px)");
 const japanesePreface = "plurality-preface-ja.md";
 // The same three colours everywhere, except for the text itself. The + button opens the rest.
 const inks = { black: defaults.tc, blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
-const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
+const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", "cc", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
 const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
 const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
 // Bold and italic are buttons that switch on and off. With neither, the text is plain.
@@ -319,6 +319,7 @@ function saveBookOption(key, value) {
   const before = styleSnapshot();
   state.manuscript[key] = value;
   reflectBookOptions();
+  showRelevantSettings();
   recordStyleChange(before);
   drawTemplateName();
   remember();
@@ -653,6 +654,18 @@ function changeableBreaks() {
   return checkedBreaks.count;
 }
 
+/** Whether the manuscript has letters or digits the Latin typeface would set. Formulas and code have typefaces of their own. */
+let checkedLatin = {};
+function hasLatin(html) {
+  if (checkedLatin.html !== html) {
+    const content = document.createElement("template");
+    content.innerHTML = html;
+    content.content.querySelectorAll(".katex, code, [data-footnote]").forEach(element => element.remove());
+    checkedLatin = { html, latin: /[\p{Script=Latin}\p{Decimal_Number}]/u.test(content.content.textContent) };
+  }
+  return checkedLatin.latin;
+}
+
 /** Only offer settings for things the manuscript has, and children only while their parent is on. */
 function showRelevantSettings(animate = false) {
   const { settings } = state;
@@ -679,13 +692,22 @@ function showRelevantSettings(animate = false) {
   show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
   showRow("em", has(/<em[ >]/u));
   show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
-  show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
+  // With only * in the manuscript, the name of the group shows that mark.
+  $("settings-group-emphasis").parentElement.querySelector("legend code").textContent = has(/<strong[ >]/u) ? "**" : "*";
+  show($("settings-group-links").parentElement, has(/<a[ >]/u));
+  show($("settings-group-code").parentElement, has(/<code[ >]/u));
   show($("settings-group-maths").parentElement, has(/class="katex/u));
   show($("settings-group-notes").parentElement, !parsed || parsed.notes.size > 0);
   const levels = headingLevels.filter(level => has(new RegExp(`<h${level}[ >]`, "u")));
   for (const [, fields, extra = []] of groups) {
     for (const field of [...fields, ...extra]) if (field.heading) showRow(field.key, levels.includes(field.heading));
   }
+  // A setting that is already on stays, so that it can be switched off.
+  const latin = !parsed || hasLatin(html);
+  showRow("latinFont", latin || settings.latinFont !== "inherit");
+  showRow("hyph", latin);
+  showRow("toc", levels.includes(1) || levels.includes(2) || state.manuscript?.toc === true);
+  show($("settings-group-header").parentElement, levels.includes(1));
   show($("heading-details"), levels.some(level => level > 2));
   show($("settings-group-headings").parentElement, levels.length > 0);
 }

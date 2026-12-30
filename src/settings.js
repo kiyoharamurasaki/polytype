@@ -74,7 +74,8 @@ export const groups = [
     choice("qa", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
     color("qc", "colors"),
   ]],
-  ["linksCode", [color("blue", "colors")]],
+  ["links", [color("blue", "colors")]],
+  ["code", [color("cc", "colors")]],
   ["maths", [num("mathGap", "aroundMaths", 10, 0, 40, 1, "pt")]],
   ["notes", [
     num("fn", "size", 8, 6, 12, .5, "pt"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
@@ -118,8 +119,9 @@ export function migrateStoredSettings(input, unit) {
 
 export function restoreSettings(input) {
   return Object.fromEntries([...definitions.keys()].map(key => {
-    // Settings saved before ** had its own colour.
+    // Settings saved before ** and code had colours of their own.
     const fallback = headingColors.includes(key) ? settingValue(key, input?.hc) : key === "sc" ? settingValue(key, input?.ec) :
+      key === "cc" ? settingValue(key, input?.blue) :
       ["h4", "h5", "h6"].includes(key) ? settingValue(key, settingValue("size", input?.size)) : defaults[key];
     return [key, settingValue(key, input?.[key], fallback)];
   }));

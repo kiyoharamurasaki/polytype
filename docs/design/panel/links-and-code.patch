@@ -1,0 +1,304 @@
+diff --git a/docs/SPEC.md b/docs/SPEC.md
+index a3caf57..e11c2e2 100644
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -81,7 +81,8 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
+ | | `sc` | `**…**` の色（`inline-strong`）。黒は周りの文字と同じ色 | `#rrggbb` | `#000000` |
+ | | `ec` | `*…*` と引用元の色（`inline-emphasis` `inline-citation`）。黒は周りの文字と同じ色 | `#rrggbb` | `#000000` |
+ | | `qc` | 引用ブロックの色（`block-quote`） | `#rrggbb` | `#000000` |
+-| | `blue` | リンク・コードの色（変数 `$cool-blue`） | `#rrggbb` | `#000000` |
++| | `blue` | リンクの文字と線の色（`inline-link`、変数 `$cool-blue`） | `#rrggbb` | `#000000` |
++| | `cc` | コードの色（`inline-code` `block-code`）。`.ulss` に指定がなければ本文の色。色を分ける前の保存ずみ設定は `blue` を引き継ぐ | `#rrggbb` | `#000000` |
+ | 脚注 | `fn` `fnlh` | 文字サイズ・行送り | pt | 8, 12 |
+ | | `fnt` | 本文と区切り線の間。保存済みの mm 値は pt に換算 | pt | 12 |
+ | | `dl` `dw` | 区切り線の長さ・太さ | mm, pt | 50, 0.5 |
+@@ -95,7 +96,7 @@ ULSS の公式リファレンス：https://styles.ulysses.app/reference
+ 
+ `guide` は画面表示だけの設定で、.ulss には出さない。
+ 
+-**色の選び方（2026-12-30）**：見出し・強調・引用・リンクとコードには黒・青・紫、本文には黒を並べる。「＋」では、`src/flexoki.js` にある印刷用の18色を選ぶか、色番号で指定する。白黒で印刷すると色は灰色の濃淡になる。強調の色を選ぶと `sc` と `ec` の両方に反映する。読み込んだ .ulss で2つの値が違う場合は、パネルで色を選ぶまで、紙面と .ulss の書き出しに両方の値を残す。
++**色の選び方（2026-12-30）**：見出し・強調・引用・リンク・コードには黒・青・紫、本文には黒を並べる。「＋」では、`src/flexoki.js` にある印刷用の18色を選ぶか、色番号で指定する。白黒で印刷すると色は灰色の濃淡になる。強調の色を選ぶと `sc` と `ec` の両方に反映する。読み込んだ .ulss で2つの値が違う場合は、パネルで色を選ぶまで、紙面と .ulss の書き出しに両方の値を残す。
+ 
+ 設定の定義は `src/settings.js` の1か所にまとめ、**フォームの生成・既定値・プリセット・読み込みの範囲チェックをすべてそこから作る**こと（試作品では散らばっている）。
+ 
+diff --git a/src/app.js b/src/app.js
+index b1db85e..780bf2f 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -24,7 +24,7 @@ const mobile = matchMedia("(max-width: 767px)");
+ const japanesePreface = "plurality-preface-ja.md";
+ // The same three colours everywhere, except for the text itself. The + button opens the rest.
+ const inks = { black: defaults.tc, blue: flexoki("blue", 600), purple: flexoki("purple", 600) };
+-const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
++const swatches = Object.fromEntries(["tc", "sc", "qc", "blue", "cc", ...headingColors].map(key => [key, key === "tc" ? ["black"] : Object.keys(inks)]));
+ const groupSymbols = { headings: ["#"], emphasis: ["**"], quoteGroup: [">"], maths: ["$$"] };
+ const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna"]);
+ // Bold and italic are buttons that switch on and off. With neither, the text is plain.
+@@ -653,6 +653,18 @@ function changeableBreaks() {
+   return checkedBreaks.count;
+ }
+ 
++/** Whether the manuscript has letters or digits the Latin typeface would set. Formulas and code have typefaces of their own. */
++let checkedLatin = {};
++function hasLatin(html) {
++  if (checkedLatin.html !== html) {
++    const content = document.createElement("template");
++    content.innerHTML = html;
++    content.content.querySelectorAll(".katex, code").forEach(element => element.remove());
++    checkedLatin = { html, latin: /[\p{Script=Latin}\d]/u.test(content.content.textContent) };
++  }
++  return checkedLatin.latin;
++}
++
+ /** Only offer settings for things the manuscript has, and children only while their parent is on. */
+ function showRelevantSettings(animate = false) {
+   const { settings } = state;
+@@ -679,13 +691,22 @@ function showRelevantSettings(animate = false) {
+   show($("settings-group-emphasis").parentElement, has(/<(?:strong|em)[ >]/u));
+   showRow("em", has(/<em[ >]/u));
+   show($("settings-group-quoteGroup").parentElement, has(/<blockquote[ >]/u));
+-  show($("settings-group-linksCode").parentElement, has(/<(?:a|code)[ >]/u));
++  // With only * in the manuscript, the name of the group shows that mark.
++  $("settings-group-emphasis").parentElement.querySelector("legend code").textContent = has(/<strong[ >]/u) ? "**" : "*";
++  show($("settings-group-links").parentElement, has(/<a[ >]/u));
++  show($("settings-group-code").parentElement, has(/<code[ >]/u));
+   show($("settings-group-maths").parentElement, has(/class="katex/u));
+   show($("settings-group-notes").parentElement, !parsed || parsed.notes.size > 0);
+   const levels = headingLevels.filter(level => has(new RegExp(`<h${level}[ >]`, "u")));
+   for (const [, fields, extra = []] of groups) {
+     for (const field of [...fields, ...extra]) if (field.heading) showRow(field.key, levels.includes(field.heading));
+   }
++  // A setting that is already on stays, so that it can be switched off.
++  const latin = !parsed || hasLatin(html);
++  showRow("latinFont", latin || settings.latinFont !== "inherit");
++  showRow("hyph", latin);
++  showRow("toc", levels.includes(1) || levels.includes(2) || state.manuscript?.toc === true);
++  show($("settings-group-header").parentElement, levels.includes(1));
+   show($("heading-details"), levels.some(level => level > 2));
+   show($("settings-group-headings").parentElement, levels.length > 0);
+ }
+diff --git a/src/preview/workbench.js b/src/preview/workbench.js
+index f082956..2c9b3f9 100644
+--- a/src/preview/workbench.js
++++ b/src/preview/workbench.js
+@@ -8,7 +8,7 @@ import { bindPaperNavigation } from "./pan.js";
+ import { defaults, headingColors, headingLevels, paperSizes } from "../settings.js";
+ 
+ // These never move text to another line or page.
+-const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
++const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "blue", "cc", ...headingColors, "dl", "dp", "hd", "hda", "pna", "pnb"]);
+ 
+ // Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
+ const ownInk = value => value === defaults.tc ? "currentColor" : value;
+@@ -26,7 +26,7 @@ function typography(root, settings) {
+     "body-font": font + ", " + fallback, "body-weight": s.weight,
+     "body-size": s.size + "pt", "body-leading": s.lh / 100, "body-indent": s.indent + "em",
+     "body-align": s.align === "justified" ? "justify" : "left", "body-hyphens": s.hyph === "yes" ? "auto" : "manual",
+-    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "code-color": s.blue, "link-line": linkLine(s.blue),
++    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "link-color": s.blue, "code-color": s.cc, "link-line": linkLine(s.blue),
+     ...Object.fromEntries(headingLevels.flatMap(level => [
+       ["heading-" + level + "-ink", s["hc" + level]],
+       ["h" + level + "-size", s["h" + level] + "pt"],
+diff --git a/src/settings.js b/src/settings.js
+index c90fc2a..15562ab 100644
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -74,7 +74,8 @@ export const groups = [
+     choice("qa", "alignment", "inherit", { inherit: "sameAsBody", justified: "justify", left: "left" }),
+     color("qc", "colors"),
+   ]],
+-  ["linksCode", [color("blue", "colors")]],
++  ["links", [color("blue", "colors")]],
++  ["code", [color("cc", "colors")]],
+   ["maths", [num("mathGap", "aroundMaths", 10, 0, 40, 1, "pt")]],
+   ["notes", [
+     num("fn", "size", 8, 6, 12, .5, "pt"), num("dl", "ruleLength", 50, 0, 170, 5, "mm"),
+@@ -118,8 +119,9 @@ export function migrateStoredSettings(input, unit) {
+ 
+ export function restoreSettings(input) {
+   return Object.fromEntries([...definitions.keys()].map(key => {
+-    // Settings saved before ** had its own colour.
++    // Settings saved before ** and code had colours of their own.
+     const fallback = headingColors.includes(key) ? settingValue(key, input?.hc) : key === "sc" ? settingValue(key, input?.ec) :
++      key === "cc" ? settingValue(key, input?.blue) :
+       ["h4", "h5", "h6"].includes(key) ? settingValue(key, settingValue("size", input?.size)) : defaults[key];
+     return [key, settingValue(key, input?.[key], fallback)];
+   }));
+diff --git a/src/strings.js b/src/strings.js
+index fcd20fe..c30572b 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -168,7 +168,8 @@ const strings = {
+   belowRule: ["線の下", "Below separator", "Unter der Linie"],
+   ruleAlign: ["線の位置", "Separator position", "Linienposition"],
+   colors: ["色", "Color", "Farbe"],
+-  linksCode: ["リンクとコード", "Links and code", "Links und Code"],
++  links: ["リンク", "Links", "Links"],
++  code: ["コード", "Code", "Code"],
+   maths: ["数式", "Formulas", "Formeln"],
+   aroundMaths: ["前後の空き", "Space around", "Abstand"],
+   header: ["ヘッダー", "Header", "Kopfzeile"],
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index 21873be..35ddda2 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -146,7 +146,8 @@
+ .markdown-page .tb dd { margin: 0 0 0 2em; }
+ .markdown-page .tb em { font-style: normal; font-weight: bold; }
+ .markdown-page .tb del { text-decoration: line-through; }
+-.markdown-page :is(.tb, .fn) :is(a, code) { color: var(--code-color, #000000); }
++.markdown-page :is(.tb, .fn) code { color: var(--code-color, #000000); }
++.markdown-page :is(.tb, .fn) a, .markdown-page :is(.tb, .fn) a code { color: var(--link-color, #000000); }
+ .markdown-page .tb code { font-family: Menlo, Consolas, monospace; }
+ .markdown-page .tb pre {
+   margin: 12pt 3em 18pt;
+diff --git a/src/ulss/generate.js b/src/ulss/generate.js
+index 16933fa..db77495 100644
+--- a/src/ulss/generate.js
++++ b/src/ulss/generate.js
+@@ -22,7 +22,7 @@ function importedULSS(s, { source, baseline }, name, author) {
+   }
+   for (const [selector, properties] of Object.entries(propertyMap)) {
+     for (const [key, [property, unit = ""]] of Object.entries(properties)) {
+-      if (!changed(key) || key === "blue") continue;
++      if (!changed(key) || ["blue", "cc"].includes(key)) continue;
+       const value = key === "font" ? JSON.stringify(s.font) : ["qa", "fna"].includes(key) && s[key] === "inherit" ? "auto" : s[key] + unit;
+       set(selector, property, value);
+     }
+@@ -59,9 +59,10 @@ function importedULSS(s, { source, baseline }, name, author) {
+     }
+   }
+   if (changed("blue")) {
+-    for (const selector of ["inline-link", "block-quote inline-link", "block-code", "inline-code"]) {
+-      set(selector, "font-color", s.blue);
+-    }
++    for (const selector of ["inline-link", "block-quote inline-link"]) set(selector, "font-color", s.blue);
++  }
++  if (changed("cc")) {
++    for (const selector of ["block-code", "inline-code"]) set(selector, "font-color", s.cc);
+   }
+   const newline = source.includes("\r\n") ? "\r\n" : "\n";
+   const stylesheet = source.replace(/^\uFEFF/u, "");
+@@ -135,9 +136,9 @@ export function generateULSS(input, { name = "", author = "", imported } = {}) {
+     block("paragraph-figure", { "text-alignment": "center" }),
+     block("paragraph-divider", { visibility: "hidden", "page-break": "none" }),
+     "$cool-blue = " + s.blue,
+-    block("block-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-size": Math.max(8, s.size - 1) + "pt" }),
++    block("block-code", { "font-family": '"Menlo"', "font-color": s.cc, "font-size": Math.max(8, s.size - 1) + "pt" }),
+     block("block-code paragraph", { "first-line-indent": "0em", "text-alignment": "left", hyphenation: "no" }),
+-    block("inline-code", { "font-family": '"Menlo"', "font-color": "$cool-blue", "font-weight": "normal", "font-slant": "normal" }),
++    block("inline-code", { "font-family": '"Menlo"', "font-color": s.cc, "font-weight": "normal", "font-slant": "normal" }),
+     block("inline-strong", { ...(s.sc !== defaults.tc && { "font-color": s.sc }), "font-weight": "bold" }),
+     ...["inline-emphasis", "inline-citation"].map(selector => block(selector, {
+       "font-color": s.ec === defaults.tc ? s.tc : s.ec, ...(s.em === "bold" ? { "font-weight": "bold" } : { "font-slant": s.em }),
+diff --git a/src/ulss/parse.js b/src/ulss/parse.js
+index 67bdafa..dcc084c 100644
+--- a/src/ulss/parse.js
++++ b/src/ulss/parse.js
+@@ -25,6 +25,7 @@ export const propertyMap = {
+   "inline-strong": { sc: ["font-color"] },
+   "inline-emphasis": { ec: ["font-color"] },
+   "inline-link": { blue: ["font-color"] },
++  "inline-code": { cc: ["font-color"] },
+   "area-footnotes": { fn: ["font-size", "pt"], fnlh: ["line-height", "pt"], fna: ["text-alignment"], fnt: ["top-spacing", "pt"], dl: ["divider-length", "mm"], dw: ["divider-width", "pt"], dp: ["divider-position"], ds: ["divider-spacing", "pt"] },
+   "area-header": { hda: ["text-alignment"] },
+   "area-footer": { pna: ["text-alignment"], pnb: ["bottom-spacing", "mm"] },
+@@ -67,6 +68,7 @@ export function parseULSS(source, current) {
+       let value = raw(selector, property);
+       if (key === "h1a") value ??= raw("heading-all", property);
+       if (key === "blue") value ??= resolve(variables.get("cool-blue"));
++      if (key === "cc") value ??= raw("block-code", property);
+       if (key === "qa" && value === "auto") value = "inherit";
+       if (key === "font" && value) {
+         if (value.startsWith('"')) {
+@@ -77,6 +79,8 @@ export function parseULSS(source, current) {
+       set(key, unit ? numeric(value, unit, key === "fnlh" ? settings.fn : settings.size) : value);
+     }
+   }
++  // Code has the colour of the text unless the stylesheet says otherwise.
++  if (!found.has("cc")) settings.cc = settings.tc;
+   for (const level of headingLevels) {
+     const selector = "heading-" + level;
+     set("h" + level, numeric(raw(selector, "font-size"), "pt", settings.size));
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 1ab4421..b26e3ff 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -771,7 +771,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる
+   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+   const open = async (name, text) => {
+     await page.locator("#file-input").setInputFiles({ name, mimeType: "text/markdown", buffer: Buffer.from(text) });
+-    await page.locator("#pages h1").filter({ hasText: name.replace(".md", "") }).waitFor();
++    await page.locator("#pages .tb").first().filter({ hasText: text.match(/[ぁ-ん一-龠]{2,}/u)[0] }).waitFor();
+     await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+   };
+   const shown = () => page.locator("#controls > fieldset:not([hidden]) > div")
+@@ -793,7 +793,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる
+   assert.equal(await alignment.isVisible(), true);
+ 
+   await open("多い.md", "# 多い\n\n### 小見出し\n\n**強調**と[リンク](https://example.com)と$x^2$、註[^a]。\n\n> 引用\n\n[^a]: 註の文。");
+-  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "linksCode", "maths", "notes", "header", "footer"]);
++  assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "links", "maths", "notes", "header", "footer"]);
+   await page.locator("#heading-details summary").click();
+   assert.equal(await page.locator("#setting-h3").isVisible(), true);
+   assert.equal(await page.locator("#setting-h4").isVisible(), false);
+@@ -803,6 +803,26 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる
+   await page.locator("#setting-dl").blur();
+   assert.equal(await page.locator("#setting-dw").isVisible(), false);
+   assert.equal(await page.locator("#setting-dp").isVisible(), false);
++
++  // The body rows under "Details" are read by their own state, as the details stay closed.
++  const offered = key => page.locator(`[data-setting="${key}"]`).evaluate(row => !row.closest("[hidden]"));
++  const mark = () => page.locator("#controls legend code").filter({ hasText: "*" }).textContent();
++  assert.equal(await mark(), "**");
++  await open("コード.md", "## コード\n\n本文と`code`と*形*。");
++  assert.deepEqual(await shown(), ["paperGroup", "bookbinding", "margins", "body", "headings", "emphasis", "code", "footer"]);
++  assert.equal(await mark(), "*");
++  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc", "cover"].map(offered)), [false, false, true, true]);
++  await open("段落.md", "本文だけで、見出しも欧文もない。");
++  assert.deepEqual(await shown(), ["paperGroup", "bookbinding", "margins", "body", "footer"]);
++  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc", "cover"].map(offered)), [false, false, false, true]);
++  await open("欧文.md", "# 欧文\n\n本文の中の word と[リンク](https://example.com)と`code`。");
++  assert.deepEqual(await Promise.all(["latinFont", "hyph", "toc"].map(offered)), [true, true, true]);
++  const inksAre = (link, code) => page.waitForFunction(colors => ["p a", "p code"].every((selector, index) =>
++    getComputedStyle(document.querySelector("#pages " + selector)).color === colors[index]), [link, code]);
++  await page.locator('[data-setting="cc"] [data-color="purple"]').click();
++  await inksAre("rgb(0, 0, 0)", "rgb(94, 64, 157)");
++  await page.locator('[data-setting="blue"] [data-color="blue"]').click();
++  await inksAre("rgb(32, 94, 166)", "rgb(94, 64, 157)");
+ });
+ 
+ test("横に長い独立した数式は式番号と一緒に版面に収まる", async t => {
+@@ -1864,7 +1884,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   });
+   await page.locator("#pages h1").waitFor();
+   const groupNames = await page.locator("#controls > fieldset > legend").allTextContents();
+-  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンクとコード", "$$ 数式", "注と区切り線", "ヘッダー", "フッター"]);
++  assert.deepEqual(groupNames, ["用紙", "製本", "余白", "本文", "# 見出し", "** 強調", "> 引用", "リンク", "コード", "$$ 数式", "注と区切り線", "ヘッダー", "フッター"]);
+   assert.equal(await page.locator("#controls legend button").count(), 0);
+   const guides = page.locator("#guides-toggle");
+   assert.equal(await guides.locator('svg rect[stroke-dasharray]').count(), 1);
+diff --git a/tests/ulss.test.mjs b/tests/ulss.test.mjs
+index 1ba9c9a..c9cacc9 100644
+--- a/tests/ulss.test.mjs
++++ b/tests/ulss.test.mjs
+@@ -27,6 +27,19 @@ test("リンクとコードの既定色を黒で出力し、引用内にも選
+   assert.equal(parseULSS(generateULSS({ blue: "#5e409d" })).settings.blue, "#5e409d");
+ });
+ 
++test("リンクとコードの色を別々に .ulss で往復し、分ける前の設定は同じ色のまま引き継ぐ", () => {
++  const colors = source => (({ blue, cc }) => [blue, cc])(parseULSS(source).settings);
++  assert.deepEqual(colors(generateULSS({ blue: "#205ea6", cc: "#5e409d" })), ["#205ea6", "#5e409d"]);
++  const before = restoreSettings({ blue: "#205ea6" });
++  assert.equal(before.cc, "#205ea6");
++  assert.deepEqual(colors("$cool-blue = #205ea6\ninline-link { font-color: $cool-blue }\nblock-code { font-color: $cool-blue }"), ["#205ea6", "#205ea6"]);
++  assert.deepEqual(colors("defaults { font-color: #403e3c }\ninline-link { font-color: #205ea6 }"), ["#205ea6", "#403e3c"]);
++  const source = "inline-link { font-color: #205ea6 }\ninline-code { font-color: #205ea6 }\n";
++  const baseline = parseULSS(source).settings;
++  assert.deepEqual(colors(generateULSS({ ...baseline, cc: "#5e409d" }, { imported: { source, baseline } })), ["#205ea6", "#5e409d"]);
++  assert.deepEqual(colors(generateULSS({ ...baseline, blue: "#5e409d" }, { imported: { source, baseline } })), ["#5e409d", "#205ea6"]);
++});
++
+ test("脚注の揃えを .ulss で往復する", () => {
+   for (const fna of ["inherit", "left", "justified"]) {
+     assert.equal(parseULSS(generateULSS({ fna })).settings.fna, fna);
