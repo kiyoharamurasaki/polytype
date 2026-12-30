@@ -120,3 +120,23 @@ export function trimAdjacentMarks(root) {
     span.append(mark);
   }
 }
+
+const rubyGraphemes = new Intl.Segmenter("ja", { granularity: "grapheme" });
+
+/** Readings given one character at a time form one word: join them, so that the reading spreads evenly over it. */
+export function joinRubies(root) {
+  for (const ruby of root.querySelectorAll("ruby")) {
+    if (ruby.previousSibling?.nodeName === "RUBY") continue;
+    const parts = [ruby];
+    for (let next = ruby.nextSibling; next?.nodeName === "RUBY"; next = next.nextSibling) parts.push(next);
+    // A long run is a sentence with readings, not a word: it still needs its line breaks.
+    if (parts.length < 2 || parts.length > 4) continue;
+    const words = parts.map(part => [...part.childNodes].filter(node => node.nodeName !== "RP"));
+    if (words.some(nodes => nodes.length !== 2 || nodes[0].nodeType !== 3 || nodes[1].nodeName !== "RT" ||
+        [...rubyGraphemes.segment(nodes[0].data)].length !== 1)) continue;
+    const reading = root.ownerDocument.createElement("rt");
+    reading.textContent = words.map(nodes => nodes[1].textContent).join("");
+    ruby.replaceChildren(words.map(nodes => nodes[0].data).join(""), reading);
+    parts.slice(1).forEach(part => part.remove());
+  }
+}

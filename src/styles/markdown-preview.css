@@ -210,5 +210,14 @@
 .markdown-page .footnote p { margin: 0; }
 .markdown-page .fn p:lang(ja) { text-wrap: wrap; }
 .markdown-page .fn .url { word-break: break-all; }
+/* Chrome never prints an underline thinner than .75pt, which is heavier than the letters: draw a .3pt line instead. */
+.markdown-page :is(.tb, .fn) a:not(.printed-toc-entry) {
+  padding-block-end: .1em;
+  background: var(--link-line) 0 100% / 1000px 3px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  print-color-adjust: exact;
+  text-decoration: none;
+}
 .markdown-page .footnote[data-note-continuation] > span:first-child { visibility: hidden; }
 .markdown-page-overflow .tb { overflow: auto; }

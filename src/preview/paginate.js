@@ -1,7 +1,7 @@
 import { matchImage } from "../manuscript-folder.js";
 import { splitInsideBlock, splitToFit } from "./split.js";
 import { numberPrintedContents, preparePrintedContents } from "./contents.js";
-import { protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
+import { joinRubies, protectJapaneseLines, relaxLooseJapaneseLines, trimAdjacentMarks } from "./japanese-lines.js";
 
 const sampleFigures = {
   ja: new URL("../../samples/figure-1.svg", import.meta.url),
@@ -91,6 +91,7 @@ function createNoteTemplates(doc, definitions, japanese) {
       note.dataset.noteKey = key;
       note.innerHTML = `<span>${definition.number}</span><div>${definition.html}</div>`;
       if (japanese) {
+        joinRubies(note.lastElementChild);
         protectJapaneseLines(note.lastElementChild);
         trimAdjacentMarks(note.lastElementChild);
       }
@@ -252,10 +253,12 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     page.index = pages.length;
     page.short = plan.short.get(page.index) ?? 0;
     pages.push(page.page);
+    const { lineHeight, fontSize } = getComputedStyle(page.body);
+    // Every adjustment starts from this leading, so that none adds to another.
+    page.leading = parseFloat(lineHeight) / parseFloat(fontSize);
     if (page.short || plan.tight.has(page.index)) {
-      const { lineHeight, fontSize } = getComputedStyle(page.body);
       if (page.short) page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * parseFloat(lineHeight)}px)`);
-      if (plan.tight.has(page.index)) page.page.style.setProperty("--body-leading", parseFloat(lineHeight) / parseFloat(fontSize) * .96);
+      if (plan.tight.has(page.index)) page.page.style.setProperty("--body-leading", page.leading * .96);
     }
     page.carried = carried;
     page.wholeNotes = true;
@@ -289,9 +292,9 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     if ((end < 0 && !last) || !page.body.childElementCount) return false;
     const rest = [element, ...(end < 0 ? upcoming : upcoming.slice(0, end))];
     if (rest.some(next => next.matches("figure, table"))) return false;
-    const leading = parseFloat(getComputedStyle(page.body).lineHeight) / parseFloat(getComputedStyle(page.body).fontSize);
+    const originalLeading = page.page.style.getPropertyValue("--body-leading");
     const attempt = factor => {
-      page.page.style.setProperty("--body-leading", leading * factor);
+      page.page.style.setProperty("--body-leading", page.leading * factor);
       const added = [];
       for (const next of rest) {
         if (!append(next)) break;
@@ -299,7 +302,8 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
       }
       if (added.length === rest.length && !page.remaining) return true;
       for (const next of added) next.remove();
-      page.page.style.removeProperty("--body-leading");
+      // A page that is already closer keeps its leading: its lines fit only that way.
+      page.page.style.setProperty("--body-leading", originalLeading);
       drawNotes(page, notes);
       return false;
     };
@@ -455,10 +459,8 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
       if (!between && page.body.childElementCount > 1 && page.body.lastElementChild.matches("h2, h3, h4, h5, h6") &&
           element.matches("p") && hasRoomForText()) {
         // Fit the start of the paragraph with its heading when a small change in leading makes room.
-        const style = getComputedStyle(page.body);
-        const leading = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
         const originalLeading = page.page.style.getPropertyValue("--body-leading");
-        page.page.style.setProperty("--body-leading", leading * .96);
+        page.page.style.setProperty("--body-leading", page.leading * .96);
         if (append(element)) break;
         between = splitToFit(element, fits, splitOptions);
         if (!between) {
@@ -768,6 +770,7 @@ export async function paginateMarkdown(container, manuscript, {
   }
   measurement.body.append(...content);
   if (japanese) {
+    joinRubies(measurement.body);
     protectJapaneseLines(measurement.body);
     trimAdjacentMarks(measurement.body);
   }

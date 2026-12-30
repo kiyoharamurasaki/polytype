@@ -182,20 +182,26 @@ test("A4 のどのテンプレートでも、『Plurality』の註は2ページ�
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
   t.after(() => browser.close());
-  for (const [preset, language] of [["binder", "ja"], ["basic", "ja"], ["binderEn", "en"], ["basicEn", "en"]]) {
+  // With Times, two adjustments meet on one page: its last line used to be cut off.
+  for (const [preset, language, changes = {}] of [["binder", "ja"], ["binder", "ja", { latinFont: "Times New Roman" }],
+    ["basic", "ja"], ["binderEn", "en"], ["basicEn", "en"]]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
-    await page.evaluate(async preset => {
+    await page.evaluate(async ([preset, changes]) => {
       const { presets } = await import("/src/settings.js");
       const { saveSession } = await import("/src/storage.js");
-      saveSession({ settings: presets[preset].settings });
-    }, preset);
+      saveSession({ settings: { ...presets[preset].settings, ...changes } });
+    }, [preset, changes]);
     await page.reload();
     await page.locator(`[data-sample="${language}"]`).click();
     await page.waitForFunction(() => document.querySelectorAll("#pages .markdown-page").length > 200 &&
       !document.getElementById("print-button").disabled, null, { timeout: 90000 });
     assert.deepEqual(await page.evaluate(() => [".fn [data-note-continuation]", ".markdown-page-overflow"].map(selector =>
       document.querySelectorAll("#pages " + selector).length)), [0, 0], preset);
+    await page.addStyleTag({ content: "#pages * { content-visibility: visible !important; }" });
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pages .tb")]
+      .filter(area => area.scrollHeight > area.clientHeight + 1)
+      .map(area => area.closest(".markdown-page").dataset.pageNumber)), [], preset + " で本文の下が切れるページ");
     await page.close();
   }
 });
@@ -359,19 +365,23 @@ test("日本語と英語の全文を連続操作して同じ組版に戻せる",
       const normalize = node => {
         const copy = node.cloneNode(true);
         for (const ref of copy.querySelectorAll("[data-footnote]")) ref.textContent = ref.dataset.footnote;
-        return copy.textContent.replace(/[\s\u2060]/gu, "");
+        // Joined readings move behind their word, so compare the text and the readings apart.
+        const readings = [...copy.querySelectorAll("rt")].map(reading => { reading.remove(); return reading.textContent; });
+        return [copy.textContent, readings.join("")].map(text => text.replace(/[\s\u2060]/gu, ""));
       };
       const placed = new Map();
       const blocksOnPaper = "#pages .spread .tb [data-source-block]";
       for (const node of document.querySelectorAll(blocksOnPaper)) {
         const index = Number(node.dataset.sourceBlock);
-        placed.set(index, (placed.get(index) ?? "") + normalize(node));
+        const [text, readings] = placed.get(index) ?? ["", ""];
+        const [moreText, moreReadings] = normalize(node);
+        placed.set(index, [text + moreText, readings + moreReadings]);
       }
       const template = document.createElement("template");
       return blocks.flatMap((block, index) => {
         if (["figure", "table"].includes(block.type)) return [];
         template.innerHTML = block.html;
-        return normalize(template.content) === (placed.get(index) ?? "") ? [] : [index];
+        return normalize(template.content).join("\n") === (placed.get(index) ?? ["", ""]).join("\n") ? [] : [index];
       });
     }, language);
     assert.deepEqual(missing, [], language + " manuscript blocks across all pages");
@@ -1122,10 +1132,25 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字�
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
-  const source = "# <ruby>地図<rt>ちず</rt></ruby>\n\n普通の行。  \n<ruby>星座<rt>せいざ</rt></ruby>の行。  \n普通の行。\n\n普通の行。  \n普通の行。  \n普通の行。";
+  const ruby = (text, reading) => `<ruby>${text}<rt>${reading}</rt></ruby>`;
+  const seasons = [["春", "はる"], ["夏", "なつ"], ["秋", "あき"], ["冬", "ふゆ"]].map(pair => ruby(...pair));
+  const longRun = [...seasons, ruby("朝", "あさ")];
+  const words = [ruby("山道", "やまみち"), ruby("坂", "さか")];
+  const source = "# <ruby>地図<rt>ちず</rt></ruby>\n\n普通の行。  \n<ruby>星座<rt>せいざ</rt></ruby>の行。  \n普通の行。\n\n普通の行。  \n普通の行。  \n普通の行。" +
+    "\n\n<ruby>嚆<rt>こう</rt></ruby><ruby>矢<rt>し</rt></ruby>とする[リンク](https://example.com)。" +
+    `\n\n${seasons.join("")}、${longRun.join("")}、${words.join("")}。`;
   await page.locator("#file-input").setInputFiles({ name: "ルビ.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
   await page.locator("#pages ruby").first().waitFor();
   assert.equal(await page.locator("#toc button").first().textContent(), "地図");
+  // Readings given one character at a time are spread over the whole word.
+  assert.deepEqual(await page.locator("#pages .tb p ruby").evaluateAll(groups => groups.map(group => group.outerHTML)),
+    [ruby("星座", "せいざ"), ruby("嚆矢", "こうし"), ruby("春夏秋冬", "はるなつあきふゆ"), ...longRun, ...words]);
+  assert.deepEqual(await page.locator("#pages .tb a").first().evaluate(link => {
+    const { textDecorationLine, backgroundImage, printColorAdjust } = getComputedStyle(link);
+    return [textDecorationLine, backgroundImage.startsWith('url("data:image/svg+xml'), printColorAdjust];
+  }), ["none", true, "exact"]);
+  assert.equal(await page.locator("#pages .pn").first().evaluate(number => getComputedStyle(number).fontFamily),
+    await page.locator("#pages .tb p").first().evaluate(text => getComputedStyle(text).fontFamily.replace('"Polytype ideographic overlay", ', "")));
   const values = await page.locator("#pages .tb").first().evaluate(area => {
     const [first, second] = area.querySelectorAll("p");
     const ruby = first.querySelector("ruby");

@@ -13,6 +13,10 @@ const paintOnlySettings = new Set(["unit", "binding", "tc", "sc", "ec", "qc", "b
 // Black means "the same as the text around it", so bold words keep the colour of a heading or a quote.
 const ownInk = value => value === defaults.tc ? "currentColor" : value;
 
+// One long line for each printed line: a repeated tile would be blurred in the PDF.
+const linkLine = color => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 3" preserveAspectRatio="none"><path fill="${color}" d="M0 2.6h1000V3H0z"/></svg>`)}")`;
+
 function typography(root, settings) {
   const s = settings;
   const font = [s.latinFont === "inherit" ? null : s.latinFont, s.font].filter(Boolean).map(name => JSON.stringify(name)).join(", ");
@@ -22,7 +26,7 @@ function typography(root, settings) {
     "body-font": font + ", " + fallback, "body-weight": s.weight,
     "body-size": s.size + "pt", "body-leading": s.lh / 100, "body-indent": s.indent + "em",
     "body-align": s.align === "justified" ? "justify" : "left", "body-hyphens": s.hyph === "yes" ? "auto" : "manual",
-    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "code-color": s.blue,
+    "paragraph-gap": s.pgap + "pt", "ink": s.tc, "strong-ink": ownInk(s.sc), "emphasis-ink": ownInk(s.ec), "quote-ink": s.qc, "code-color": s.blue, "link-line": linkLine(s.blue),
     ...Object.fromEntries(headingLevels.flatMap(level => [
       ["heading-" + level + "-ink", s["hc" + level]],
       ["h" + level + "-size", s["h" + level] + "pt"],
