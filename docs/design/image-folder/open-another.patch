@@ -1,0 +1,16 @@
+diff -ruN da/src/app.js db/src/app.js
+--- da/src/app.js	2026-12-30 06:47:42
++++ db/src/app.js	2026-12-30 06:50:48
+@@ -953,9 +953,9 @@
+     if (source) {
+       const found = await readFolderImages(files, source);
+       if (!current()) return;
+-      if (found.length) addImages(found);
+-      else message("noImages", true);
+-      return;
++      if (found.length) { addImages(found); return; }
++      // None of the images belong to the open manuscript: this may be the folder of another one.
++      if (manuscriptsIn(files).length !== 1) { message("noImages", true); return; }
+     }
+     const manuscripts = manuscriptsIn(files);
+     if (manuscripts.length !== 1) {

@@ -953,9 +953,9 @@ async function acceptFolder(entries) {
     if (source) {
       const found = await readFolderImages(files, source);
       if (!current()) return;
-      if (found.length) addImages(found);
-      else message("noImages", true);
-      return;
+      if (found.length) { addImages(found); return; }
+      // None of the images belong to the open manuscript: this may be the folder of another one.
+      if (manuscriptsIn(files).length !== 1) { message("noImages", true); return; }
     }
     const manuscripts = manuscriptsIn(files);
     if (manuscripts.length !== 1) {
