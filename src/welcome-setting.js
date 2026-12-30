@@ -101,8 +101,6 @@ export async function playSetting(figure, language) {
 
   run(label, [{ opacity: 1 }, { opacity: 0 }], HOLD, 300, "linear");
   run(sheet, [{ transform: "translateX(-23.5%)" }, { transform: "none" }], HOLD, GLIDE);  // 図の真ん中 → 右
-  const [md, ulss] = [".md", ".ulss"].map(name => figure.querySelector(".welcome-file" + name));
-  run(ulss, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], last - 500, GLIDE);
-  run(md, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: .7, transform: "none" }], HOLD, GLIDE);
+  run(figure.querySelector(".welcome-file"), [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], last - 500, GLIDE);
   Promise.all(animations.map(animation => animation.finished)).then(end, () => {});
 }

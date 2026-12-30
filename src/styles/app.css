@@ -107,13 +107,13 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 /* 2行の説明は、黄色い点の付いた箇条書き（作者、2026-12-22）。並びは中央、行頭は左でそろえる */
 .welcome-features { justify-self: center; padding: 0 0 0 1.2em; list-style: disc; text-align: start; font-size: 14px; font-weight: 400; line-height: 1.7; color: var(--tx-2); }
 .welcome-features li + li { margin-block-start: 0; }
-/* 題の下の1行（キャッチコピー、作者、2026-12-22）。どの言語の画面でも英語のまま。共有用の画像（og.png）と同じ言い方 */
-.welcome-tagline { margin: -6px 0 14px; font-size: 15px; font-weight: 400; letter-spacing: .02em; color: var(--tx-2); }
 .welcome-content .drop-area { width: 100%; box-sizing: border-box; }
 .welcome-content .sample-links { justify-content: center; }
 /* 中央に大きく出すので、最初の画面ではヘッダーのロゴを隠す */
 /* body:has() は使わない。組むあいだ、要素を1つ足すたびに画面全体を調べ直して、何倍も遅くなる（2026-12-28 に測った） */
 .site-header:has(~ #welcome:not([hidden])) .wordmark { visibility: hidden; }
+/* 左にロゴがないので、案内の文は画面のまんなかに（作者、2026-12-30） */
+.site-header:has(~ #welcome:not([hidden])) .browser-note { position: absolute; left: 50%; margin: 0; transform: translateX(-50%); }
 .drop-area { text-align: center; border: 1.5px dashed var(--ui-3); padding: 28px 24px; border-radius: var(--radius-l); margin-top: 24px; }
 .drop-area > svg { color: var(--tx-2); display: block; margin: 0 auto 14px; }
 #drop-label { font-size: 14px; font-weight: 600; font-feature-settings: "palt"; margin: 0; }

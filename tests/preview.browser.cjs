@@ -504,17 +504,18 @@ test("開いた原稿は再開でき、貼り付けでは入れ替わらず、�
   await page.goto(origin + "/index.html");
   assert.equal(await page.locator("#welcome [data-check-sample]").count(), 0);
   assert.equal(await page.locator("#welcome [data-sample]").count(), 2);
+  assert.equal(await page.locator(".welcome-picture .welcome-file").count(), 1);
   assert.equal(await page.locator(".welcome-about time").count(), 0);
   assert.equal(await page.locator(".welcome-about h2 > span").evaluate(mark =>
     getComputedStyle(mark).color === getComputedStyle(mark.parentElement).color), true);
-  const tagline = page.locator(".welcome-title + .welcome-tagline[lang=en]");
   for (const [language, code, alt, sampleLabel, stylesheetText] of [
     ["English", "en", "Example of a finished page", "Typeset Plurality", "Polytype uses .ulss, the Ulysses style format"],
     ["日本語", "ja", "組み上がったページの例", "『Plurality』を組む", "スタイルシートは、Ulysses と同じ .ulss です。"],
   ]) {
     await page.locator("#language").click();
     await page.getByRole("menuitemradio", { name: language, exact: true }).click();
-    assert.equal(await tagline.textContent(), "Markdown + .ulss → print");
+    const previewLabel = await page.locator("#welcome .preview-label").isVisible();
+    assert.equal(await page.locator(".welcome-intro").innerText(), previewLabel ? "Polytype.Preview" : "Polytype.");
     assert.equal(await page.locator(".welcome-about ol > li").count(), 3);
     assert.equal(await page.locator('[data-text="welcomeTryPlurality"]').textContent(), sampleLabel);
     assert.ok((await page.locator('[data-text="welcomeWhat"]').textContent()).includes(stylesheetText));
@@ -652,7 +653,7 @@ test("ウェルカムの説明と動きは初回だけで、2回目からは入�
   });
   await page.reload();
   await page.locator("#drop-area").waitFor();
-  for (const part of [".welcome-picture", ".welcome-about", ".welcome-lead"]) assert.equal(await page.locator(part).isVisible(), false);
+  for (const part of [".welcome-picture", ".welcome-about"]) assert.equal(await page.locator(part).isVisible(), false);
   assert.equal(await page.locator("#welcome [data-sample]").first().isVisible(), true);
   assert.equal(await page.locator(".welcome-picture .setting").count(), 0);
   assert.equal(await mobileNotice.isVisible(), true);
@@ -661,6 +662,26 @@ test("ウェルカムの説明と動きは初回だけで、2回目からは入�
   await page.reload();
   await page.locator("#drop-area").waitFor();
   assert.equal(await mobileNotice.isVisible(), true);
+});
+
+test("JavaScript の読み込みが失敗しても、3秒で最初の画面が表示される", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  let blocked = false;
+  await page.route("**/src/app.js", route => {
+    blocked = true;
+    return route.abort();
+  });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  assert.equal(blocked, true);
+  const uninitialized = page.locator("#welcome[data-preparing]");
+  assert.equal(await uninitialized.evaluate(element => getComputedStyle(element).animationDelay), "3s");
+  await uninitialized.getByRole("heading", { name: /^Polytype\./u }).waitFor({ timeout: 8000 });
+  await uninitialized.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
 });
 
 test("章名は章の続きの紙に出て、表示と揃えを改ページせず変えられる", async t => {
@@ -2622,7 +2643,7 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.goto(origin + "/index.html");
   await page.getByRole("button", { name: "ファイルを選ぶ" }).waitFor();
   const previewLabel = await page.locator("#welcome .preview-label").isVisible();
-  assert.equal(await page.locator("#welcome h1").innerText(), previewLabel ? "Welcome to\nPolytype.Preview" : "Welcome to\nPolytype.");
+  assert.equal(await page.locator("#welcome h1").innerText(), previewLabel ? "Polytype.Preview" : "Polytype.");
   const browserNote = page.locator(".wordmark + .browser-note");
   assert.equal(await browserNote.isVisible(), true);
   await page.setViewportSize({ width: 1279, height: 920 });
