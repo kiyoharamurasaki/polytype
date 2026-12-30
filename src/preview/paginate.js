@@ -164,8 +164,9 @@ function drawNotes(page, createNote) {
   for (const formula of page.notes.querySelectorAll(".katex-display")) fitFormula(formula);
   const last = content.at(-1);
   if (!last || fitsPage(page)) return;
-  const longEnough = last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
-  if (longEnough || last.hasAttribute("data-note-continuation")) {
+  const continuation = last.hasAttribute("data-note-continuation");
+  const divisible = !page.wholeNotes && last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
+  if (divisible || continuation) {
     last.remove();
     const parts = fitNote(page, last);
     if (parts) {
@@ -175,7 +176,7 @@ function drawNotes(page, createNote) {
     }
     page.notes.append(last);
   }
-  if (content.length === 1) {
+  if (content.length === 1 && (!page.wholeNotes || continuation)) {
     const line = parseFloat(getComputedStyle(page.body).lineHeight);
     const gap = parseFloat(getComputedStyle(page.notes).marginBlockStart);
     const available = page.body.parentElement.clientHeight - 2 * line - gap;
@@ -233,6 +234,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
     const page = makePage(root, pages.length + 1, options);
     pages.push(page.page);
     page.carried = carried;
+    page.wholeNotes = true;
     if (carried) {
       drawNotes(page, notes);
       if (!fitsPage(page)) page.page.classList.add("markdown-page-overflow");
@@ -430,6 +432,20 @@ async function fillPages(root, content, notes, options, isCurrent) {
       const inside = (listOrQuote || (emptyPage && !between)) &&
         splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
       const parts = inside || between;
+      if (page.wholeNotes) {
+        // A note stays whole on one page, with the line that refers to it, unless that leaves more than
+        // three empty lines. fillPageFeet spreads a smaller gap over the page.
+        if (parts) page.body.append(parts[0]);
+        drawNotes(page, notes);
+        const gap = spaceBelow(page.body);
+        if (parts) parts[0].remove();
+        if ((emptyPage && !parts) || gap > 3 * parseFloat(getComputedStyle(page.body).lineHeight)) {
+          page.wholeNotes = false;
+          drawNotes(page, notes);
+          continue;
+        }
+        drawNotes(page, notes);
+      }
       if (parts) {
         page.body.append(parts[0]);
         drawNotes(page, notes);

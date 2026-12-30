@@ -1121,7 +1121,7 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字�
   assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
 });
 
-test("短い脚注を分け、章末を詰められるときは前のページへ収める", async t => {
+test("脚注は大きな空きが残るときだけ分け、章末を詰められるときは前のページへ収める", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1139,15 +1139,30 @@ test("短い脚注を分け、章末を詰められるときは前のページ�
     const shortNote = "短い注も、残りを次の版面の先頭で読めます。".repeat(2);
     const notePages = await compose("一行目。  \n二行目。  \n三行目。  \n四行目。[^1]\n\n[^1]: " + shortNote, 47);
     const noteParts = notePages.map(sheet => sheet.querySelector(".footnote > div")?.textContent.trim());
+    // One line of the note would fit on the first page. The whole note moves with its line instead.
+    const filler = Array.from({ length: 12 }, (_, i) => (i + 1) + "行目。").join("\n\n");
+    const wholePages = await compose(filler + "\n\n注のある行。[^1]\n\nあとの行。\n\n[^1]: " + shortNote, 106);
+    const whole = wholePages.map(sheet => [Boolean(sheet.querySelector(".tb [data-footnote]")),
+      sheet.querySelector(".footnote > div")?.textContent.trim() ?? ""]);
+    const tallNotePages = await compose("註を参照します。[^1]\n\n[^1]: 註の冒頭です。\n\n    $$\n    \\rule{8pt}{220pt}\n    $$", 47);
+    const tallNote = tallNotePages.map(sheet => ({
+      continuation: Boolean(sheet.querySelector(".fn [data-note-continuation] .katex-display")),
+      overflow: sheet.classList.contains("markdown-page-overflow"),
+      zoom: Number(sheet.querySelector(".fn").style.zoom),
+    }));
     const lastLines = ["章末の一行目", ...Array(8).fill("続きの行")].join("  \n");
     const chapterPages = await compose("冒頭\n\n" + lastLines + "\n\n# 次の章\n\n後の章の本文。", 73);
-    return { noteParts, shortNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
+    return { noteParts, shortNote, whole, tallNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
       leading: Number(chapterPages[0].style.getPropertyValue("--body-leading")),
       chapterText: chapterPages.map(sheet => sheet.querySelector(".tb").textContent.replace(/\s/gu, "")) };
   });
   assert.equal(result.noteParts.length, 2);
   assert.ok(result.firstPageHasReference && result.noteParts.every(Boolean));
   assert.equal(result.noteParts.join(""), result.shortNote);
+  assert.deepEqual(result.whole, [[false, ""], [true, result.shortNote]]);
+  assert.equal(result.tallNote.length, 2);
+  assert.ok(result.tallNote.every(note => !note.overflow));
+  assert.ok(result.tallNote[1].continuation && result.tallNote[1].zoom > 0 && result.tallNote[1].zoom < 1);
   assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
   assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
 });

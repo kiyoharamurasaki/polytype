@@ -36,7 +36,8 @@ When a page would end a line or more short, space is added in this order. The la
 
 ## How are notes set?
 
-- Notes go at the foot of the page that refers to them. A long note continues at the foot of the next page.
+- Notes go at the foot of the page that refers to them. If a note doesn't fit, it moves to the next page together with the line that refers to it.
+- A note continues on the next page only if moving it would leave more than three empty lines, or if it is longer than a page.
 - A single note that can't be divided and doesn't fit the page is made smaller.
 - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
 

@@ -1,0 +1,131 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index 26f8c65..b62e436 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -36,7 +36,8 @@ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum vertei
+ 
+ ## Wie werden Fußnoten gesetzt?
+ 
+-- Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Eine lange Fußnote läuft unten auf der nächsten Seite weiter.
++- Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
++- Nur wenn dabei mehr als drei Zeilen leer blieben oder die Fußnote länger als eine Seite ist, läuft sie unten auf der nächsten Seite weiter.
+ - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
+ - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index a216c52..35ed81e 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -36,7 +36,8 @@ When a page would end a line or more short, space is added in this order. The la
+ 
+ ## How are notes set?
+ 
+-- Notes go at the foot of the page that refers to them. A long note continues at the foot of the next page.
++- Notes go at the foot of the page that refers to them. If a note doesn't fit, it moves to the next page together with the line that refers to it.
++- A note continues on the next page only if moving it would leave more than three empty lines, or if it is longer than a page.
+ - A single note that can't be divided and doesn't fit the page is made smaller.
+ - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 48487c2..0c9f881 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -36,7 +36,8 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## 註は？
+ 
+-- 註は、印のあるページの下に置きます。長い註は、続きを次のページの下に送ります。
++- 註は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
++- 前のページに3行より大きな空きが残るときと、1ページに収まらない長い註だけ、続きを次のページの下に送ります。
+ - 分けられない註が1つだけで紙に入りきらないときは、縮めます。
+ - 図が動いて註の順番が変わったら、番号を章の中で付け直します。
+ 
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 0e0c564..b8b9559 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -164,8 +164,8 @@ function drawNotes(page, createNote) {
+   for (const formula of page.notes.querySelectorAll(".katex-display")) fitFormula(formula);
+   const last = content.at(-1);
+   if (!last || fitsPage(page)) return;
+-  const longEnough = last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
+-  if (longEnough || last.hasAttribute("data-note-continuation")) {
++  const divisible = !page.wholeNotes && last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
++  if (divisible || last.hasAttribute("data-note-continuation")) {
+     last.remove();
+     const parts = fitNote(page, last);
+     if (parts) {
+@@ -175,7 +175,7 @@ function drawNotes(page, createNote) {
+     }
+     page.notes.append(last);
+   }
+-  if (content.length === 1) {
++  if (content.length === 1 && !page.wholeNotes) {
+     const line = parseFloat(getComputedStyle(page.body).lineHeight);
+     const gap = parseFloat(getComputedStyle(page.notes).marginBlockStart);
+     const available = page.body.parentElement.clientHeight - 2 * line - gap;
+@@ -233,6 +233,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
+     const page = makePage(root, pages.length + 1, options);
+     pages.push(page.page);
+     page.carried = carried;
++    page.wholeNotes = true;
+     if (carried) {
+       drawNotes(page, notes);
+       if (!fitsPage(page)) page.page.classList.add("markdown-page-overflow");
+@@ -430,6 +431,20 @@ async function fillPages(root, content, notes, options, isCurrent) {
+       const inside = (listOrQuote || (emptyPage && !between)) &&
+         splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
+       const parts = inside || between;
++      if (page.wholeNotes) {
++        // A note stays whole on one page, with the line that refers to it, unless that leaves more than
++        // three empty lines. fillPageFeet spreads a smaller gap over the page.
++        if (parts) page.body.append(parts[0]);
++        drawNotes(page, notes);
++        const gap = spaceBelow(page.body);
++        if (parts) parts[0].remove();
++        if ((emptyPage && !parts) || gap > 3 * parseFloat(getComputedStyle(page.body).lineHeight)) {
++          page.wholeNotes = false;
++          drawNotes(page, notes);
++          continue;
++        }
++        drawNotes(page, notes);
++      }
+       if (parts) {
+         page.body.append(parts[0]);
+         drawNotes(page, notes);
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index a7695f8..4b37bfb 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -1121,7 +1121,7 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字
+   assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
+ });
+ 
+-test("短い脚注を分け、章末を詰められるときは前のページへ収める", async t => {
++test("脚注は大きな空きが残るときだけ分け、章末を詰められるときは前のページへ収める", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -1139,15 +1139,21 @@ test("短い脚注を分け、章末を詰められるときは前のページ
+     const shortNote = "短い注も、残りを次の版面の先頭で読めます。".repeat(2);
+     const notePages = await compose("一行目。  \n二行目。  \n三行目。  \n四行目。[^1]\n\n[^1]: " + shortNote, 47);
+     const noteParts = notePages.map(sheet => sheet.querySelector(".footnote > div")?.textContent.trim());
++    // One line of the note would fit on the first page. The whole note moves with its line instead.
++    const filler = Array.from({ length: 12 }, (_, i) => (i + 1) + "行目。").join("\n\n");
++    const wholePages = await compose(filler + "\n\n注のある行。[^1]\n\nあとの行。\n\n[^1]: " + shortNote, 106);
++    const whole = wholePages.map(sheet => [Boolean(sheet.querySelector(".tb [data-footnote]")),
++      sheet.querySelector(".footnote > div")?.textContent.trim() ?? ""]);
+     const lastLines = ["章末の一行目", ...Array(8).fill("続きの行")].join("  \n");
+     const chapterPages = await compose("冒頭\n\n" + lastLines + "\n\n# 次の章\n\n後の章の本文。", 73);
+-    return { noteParts, shortNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
++    return { noteParts, shortNote, whole, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
+       leading: Number(chapterPages[0].style.getPropertyValue("--body-leading")),
+       chapterText: chapterPages.map(sheet => sheet.querySelector(".tb").textContent.replace(/\s/gu, "")) };
+   });
+   assert.equal(result.noteParts.length, 2);
+   assert.ok(result.firstPageHasReference && result.noteParts.every(Boolean));
+   assert.equal(result.noteParts.join(""), result.shortNote);
++  assert.deepEqual(result.whole, [[false, ""], [true, result.shortNote]]);
+   assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
+   assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
+ });
