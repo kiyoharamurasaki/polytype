@@ -1,0 +1,137 @@
+diff --git a/docs/MARKDOWN.md b/docs/MARKDOWN.md
+index 61087ab..9c1bdee 100644
+--- a/docs/MARKDOWN.md
++++ b/docs/MARKDOWN.md
+@@ -28,7 +28,7 @@
+ | リストの続きの行 | リストの後に半角空白2つ以上かタブで字下げした行 | ○ | 第二章 | 直前の項目の中で改行して続ける |
+ | コード（文中） | `` `code` ``、`` ``a `b` c`` `` | ○ | 第一章第一節 | 等幅、リンク・コードの色 |
+ | コードブロック（字下げ） | 空行の後、行頭に半角スペース4つかタブ | ○ | 第四章 | リストの中では使えない |
+-| 区切り | `---` `***` `___`（間に空白可、4つ以上も可。Ulysses は `----`） | ○ | 第六章 | 線は印刷せず、一行分の空き（Ulysses に合わせる。要確認） |
++| 区切り | `---` `***` `___`（間に空白可、4つ以上も可。Ulysses は `----`） | ○ | 第六章 | 中央に20mmの細い線。上下に1行ずつあける。章の直前と原稿の最後では線を出さない（以前は Ulysses に合わせて一行分の空きだけ。要確認） |
+ | リンク | `[文字](URL)` | ○ | 第一章第二節 | |
+ | リンク（説明付き） | `[文字](URL "説明")` | ○ | 第一章第二節 | 説明は画面でマウスを重ねたときだけ |
+ | 参照リンク | `[文字][id]`、`[文字][]` と `[id]: URL "説明"`（`'説明'` `(説明)` も可） | ○ | 第一章第二節 | 定義の行は印刷しない |
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index 61b4a50..4f5f06b 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -36,7 +36,7 @@ Der Platz bleibt unten auf der Seite, bei Fußnoten über der Linie. Polytype ve
+ - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
+ - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
+ - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
+-- `---` druckt keine Linie, sondern lässt eine Zeile frei.
++- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 20 mm lang und 0,5 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
+ 
+ ## Wie werden Abbildungen und Quellen gesetzt?
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 9d16e54..28d5011 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -36,7 +36,7 @@ The space stays at the foot of the page, or above the rule on a page with notes.
+ - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
+ - Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
+ - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
+-- `---` prints no rule. It leaves one empty line.
++- `---` prints a short centered rule that marks a break in the text: 20 mm long and 0.5 pt thick, with one empty line above and below. No rule is printed just before a new chapter (`#`) or at the end of the manuscript.
+ 
+ ## How are figures and sources set?
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 127be96..0a316bb 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -36,7 +36,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ - 表とコードブロックの文字は、本文より1pt 小さくします。通常は表に7pt、コードブロックに8pt の下限があります。表が版面の幅に収まらないときは、列の幅を配り直して長い URL も欄の中で折り返し、必要に応じて字をさらに小さくします。
+ - 図の説明と出典の文字は、本文の86%、行送りは文字の1.4倍です（ルビがあれば1.7倍）。2行以上になるときは、行の長さをそろえて折ります。数式は110%です。
+ - 引用は左右を3字分、リストは左を2.5字分下げます。
+-- `---` は線にせず、1行分あけます。
++- `---` は、話の切れ目の線にします。長さ20mm、太さ0.5ptで、行の中央に置き、上下に1行ずつあけます。次が新しい章（`#`）のときと、原稿の最後では、線を出しません。
+ 
+ ## 図と出典は？
+ 
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index e825009..247f734 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -726,6 +726,17 @@ function hasMarkedLines(paragraph) {
+   return lines.every(line => (lines.length > 1 ? lineMarker : listMark).test(line));
+ }
+ 
++/** A rule marks a break within a chapter. Before a new chapter, or at the end, the page already ends. */
++function hideRulesBeforeChapters(pages) {
++  for (const [index, page] of pages.entries()) {
++    const next = pages[index + 1]?.querySelector(".tb > :first-child");
++    if (next && !next.matches("h1, [data-start-page]")) continue;
++    for (let last = page.querySelector(".tb").lastElementChild; last?.matches(".paragraph-divider"); last = last.previousElementSibling) {
++      last.classList.add("before-chapter");
++    }
++  }
++}
++
+ // Blocks whose height is not a whole number of rows.
+ const offRows = "figure, .figure-source, table, pre, .katex-display";
+ 
+@@ -831,6 +842,7 @@ export async function paginateMarkdown(container, manuscript, {
+     }
+     if (hasEntries) numberPrintedContents(pages);
+     renumberNotes(pages);
++    hideRulesBeforeChapters(pages);
+     install(pages);
+     revokeURLs(imageURLs.get(container));
+     imageURLs.set(container, urls);
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index 5cc2761..653c69d 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -176,7 +176,10 @@
+ .markdown-page .tb .table-fitted { table-layout: fixed; }
+ .markdown-page .tb .table-fitted :is(td, th) { overflow-wrap: anywhere; }
+ .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
+-.markdown-page .tb .paragraph-divider { height: 1lh; }
++/* A short rule in the middle of its own row, with an empty row above and below. */
++.markdown-page .tb .paragraph-divider { display: grid; place-items: center; height: var(--row); margin-block: var(--row); }
++.markdown-page .tb .paragraph-divider::before { width: 20mm; border-top: .5pt solid currentColor; content: ""; }
++.markdown-page .tb > .paragraph-divider.before-chapter::before { visibility: hidden; }
+ .markdown-page .katex { font-size: 1.1em; }
+ .markdown-page .katex .cjk_fallback { font-size: .91em; }
+ .markdown-page .tb .katex-display { margin: var(--math-gap, 10pt) 0; }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 546f990..d15b262 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3399,6 +3399,34 @@ test("ページが余っても、見出しの上の空きはいつも同じで
+     elements.filter(element => element.style.marginBlockStart).length), 0);
+ });
+ 
++test("区切りは中央の短い線で、上下に1行ずつあき、章の直前と最後には出ない", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const text = "# 章\n\n前の文。\n\n---\n\n後の文。\n\n> 引用。\n\n---\n\n### 節\n\n文。\n\n---\n\n# 次の章\n\n文。\n\n---\n";
++  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
++  await page.locator("#pages .paragraph-divider").nth(3).waitFor();
++  const rules = await page.locator("#pages .paragraph-divider").evaluateAll(dividers => dividers.map(divider => {
++    const row = parseFloat(getComputedStyle(divider.parentElement).lineHeight);
++    const previous = divider.previousElementSibling;
++    const next = divider.nextElementSibling;
++    const rule = getComputedStyle(divider, "::before");
++    return {
++      above: Math.round((divider.offsetTop - previous.offsetTop - previous.offsetHeight) / row * 10) / 10,
++      below: next && Math.round((next.offsetTop - divider.offsetTop - divider.offsetHeight) / row * 10) / 10,
++      height: Math.round(divider.offsetHeight / row * 10) / 10,
++      width: Math.round(parseFloat(rule.width) / 96 * 25.4),
++      shown: rule.visibility === "visible",
++    };
++  }));
++  const rule = { above: 1, below: 1, height: 1, width: 20, shown: true };
++  assert.deepEqual(rules, [rule, rule, { ...rule, below: null, shown: false }, { ...rule, below: null, shown: false }]);
++});
++
+ test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位置から始まる", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");

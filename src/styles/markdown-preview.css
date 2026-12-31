@@ -176,7 +176,9 @@
 .markdown-page .tb .table-fitted { table-layout: fixed; }
 .markdown-page .tb .table-fitted :is(td, th) { overflow-wrap: anywhere; }
 .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
-.markdown-page .tb .paragraph-divider { height: 1lh; }
+/* A short rule in the middle of its own row, with an empty row above and below. */
+.markdown-page .tb .paragraph-divider { display: grid; place-items: center; height: var(--row); margin-block: var(--row); }
+.markdown-page .tb .paragraph-divider::before { width: 20mm; border-top: .5pt solid currentColor; content: ""; }
 .markdown-page .katex { font-size: 1.1em; }
 .markdown-page .katex .cjk_fallback { font-size: .91em; }
 .markdown-page .tb .katex-display { margin: var(--math-gap, 10pt) 0; }

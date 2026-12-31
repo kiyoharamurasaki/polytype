@@ -1,0 +1,22 @@
+diff --git a/index.html b/index.html
+index b6cbec5..80cf1c1 100644
+--- a/index.html
++++ b/index.html
+@@ -134,7 +134,7 @@
+   <main id="workbench" hidden>
+     <section id="stage" data-label="preview">
+       <div id="zoom" class="preview-toolbar">
+-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 3.5h17v14h-17zM7.5 3.5v14M3.5 7.5h2M3.5 10.5h2M3.5 13.5h2"/></svg></button>
++        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 3.5h17v14h-17zM5.5 6.5v8"/></svg></button>
+         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
+         <div class="zoom-controls">
+           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
+@@ -146,7 +146,7 @@
+         <span class="busy-mark" id="layout-busy" aria-hidden="true" hidden></span>
+         <output id="page-count" aria-live="polite"></output>
+         <button class="btn icon-button" type="button" id="guides-toggle" aria-pressed="false" data-label="guides"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="4.5" y="2.5" width="12" height="16" stroke-dasharray="2.5 1.5" stroke-dashoffset="1.25"/></svg></button>
+-        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 3.5h17v14h-17zM12.5 3.5v14M14.5 7.5h2M14.5 10.5h2M14.5 13.5h2"/></svg></button>
++        <button class="btn icon-button" type="button" id="panel-toggle" aria-controls="side" aria-expanded="true" data-label="hideSettings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 3.5h17v14h-17zM14.5 6.5v8"/></svg></button>
+       </div>
+       <div class="preview-body">
+         <nav id="toc" data-label="tocLabel" hidden></nav>

@@ -26,17 +26,17 @@ Bildunterschriften und Quellen, der Inhalt von Tabellen und Codeblöcken sowie F
 
 ## Was passiert, wenn unten Platz bleibt?
 
-Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung, Tabelle, Liste und jedes Zitat eine Zeile hinzu. Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu. Der Rest bleibt unten auf der Seite, bei Fußnoten über der Linie. Die letzte Seite eines Kapitels bleibt, wie sie ist.
+Der Platz bleibt unten auf der Seite, bei Fußnoten über der Linie. Polytype verdeckt ihn nicht durch größere Abstände bei Überschriften oder Absätzen. Der Raum über Überschriften derselben Ebene ist deshalb immer gleich.
 
 ## Welche Einzüge und festen Größen gibt es?
 
 - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
-- Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
+- Absätze, die mit einem Zeichen wie ①②③ oder ・ beginnen, haben keinen Einzug. So stehen alle Punkte einer Liste an derselben Stelle, ob als Zeilen eines Absatzes oder als eigene Absätze. Bei Zahlen wie „1.“ oder „(1)“ gilt das nur, wenn ein Absatz mindestens zwei solche Zeilen hat.
 - Der Abstand unter `##` und `###` richtet sich nach ihrer Schriftgröße, in ganzen Zeilen. Ab `####` gibt es keinen Abstand darunter.
 - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
 - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
 - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
-- `---` druckt keine Linie, sondern lässt eine Zeile frei.
+- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 20 mm lang und 0,5 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
 
 ## Wie werden Abbildungen und Quellen gesetzt?
 

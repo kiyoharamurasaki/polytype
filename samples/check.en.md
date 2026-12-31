@@ -109,7 +109,7 @@ You can also write \(s \times r\) inline or display it on its own line.
 A figure sits in the flow of the text, with its title as a caption below.
 ![Figure 1　Type area and margins (sample figure)](sample:figure-1 "Type area and margins")
 The paragraph after the figure. A figure is never split; if it does not fit, it moves to the next page. Note numbers sit small in the text, and the notes go to the foot of the same page.[^2]
-A rule such as `---` marks a change of scene. `***`, `___` and `- - -` do the same. As in Ulysses, no line is printed; one line is left empty.
+A rule such as `---` marks a change of scene. `***`, `___` and `- - -` do the same. A short centered line is printed with a blank line above and below.
 ---
 The last paragraph. If something bothered you along the way, change the style and pour this sample in again.
 

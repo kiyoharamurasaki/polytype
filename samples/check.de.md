@@ -109,7 +109,7 @@ Der Absatz nach der Formel. Er wird eingezogen. Ein Betrag wie \$100 bleibt norm
 Eine Abbildung steht im Textfluss, ihr Titel als Bildunterschrift darunter.
 ![Abbildung 1　Satzspiegel und Ränder (Musterabbildung)](sample:figure-1 "Satzspiegel und Ränder")
 Der Absatz nach der Abbildung. Eine Abbildung wird nie geteilt; passt sie nicht, rückt sie auf die nächste Seite. Die Ziffern der Anmerkungen stehen klein im Text, die Anmerkungen am Fuß derselben Seite.[^2]
-Eine Linie wie `---` markiert einen Szenenwechsel. `***`, `___` und `- - -` bewirken dasselbe. Wie in Ulysses wird keine Linie gedruckt, sondern eine Zeile frei gelassen.
+Eine Linie wie `---` markiert einen Szenenwechsel. `***`, `___` und `- - -` bewirken dasselbe. Eine kurze Linie steht in der Mitte, mit je einer freien Zeile darüber und darunter.
 ---
 Der letzte Absatz. Wenn Ihnen etwas aufgefallen ist, ändern Sie den Stil und öffnen Sie dieses Muster noch einmal.
 

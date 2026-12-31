@@ -1,0 +1,175 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index 17f0774..61b4a50 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -26,12 +26,12 @@ Bildunterschriften und Quellen, der Inhalt von Tabellen und Codeblöcken sowie F
+ 
+ ## Was passiert, wenn unten Platz bleibt?
+ 
+-Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung, Tabelle, Liste und jedes Zitat eine Zeile hinzu. Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu. Der Rest bleibt unten auf der Seite, bei Fußnoten über der Linie. Die letzte Seite eines Kapitels bleibt, wie sie ist.
++Der Platz bleibt unten auf der Seite, bei Fußnoten über der Linie. Polytype verdeckt ihn nicht durch größere Abstände bei Überschriften oder Absätzen. Der Raum über Überschriften derselben Ebene ist deshalb immer gleich.
+ 
+ ## Welche Einzüge und festen Größen gibt es?
+ 
+ - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
+-- Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
++- Absätze, die mit einem Zeichen wie ①②③ oder ・ beginnen, haben keinen Einzug. So stehen alle Punkte einer Liste an derselben Stelle, ob als Zeilen eines Absatzes oder als eigene Absätze. Bei Zahlen wie „1.“ oder „(1)“ gilt das nur, wenn ein Absatz mindestens zwei solche Zeilen hat.
+ - Der Abstand unter `##` und `###` richtet sich nach ihrer Schriftgröße, in ganzen Zeilen. Ab `####` gibt es keinen Abstand darunter.
+ - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
+ - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index ac243c1..9d16e54 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -26,12 +26,12 @@ Captions and sources, the insides of tables and code blocks, and notes don’t f
+ 
+ ## What if a page ends short?
+ 
+-When a page would end a line or more short, one row is added before each heading, figure, table, quote and list. No space is added right after a heading or between paragraphs. What is left stays at the foot of the page, or above the rule on a page with notes. The last page of a chapter is left as it is.
++The space stays at the foot of the page, or above the rule on a page with notes. Polytype never hides it by widening the space around headings or paragraphs, so the space above headings of the same level is always the same.
+ 
+ ## What are the indents and fixed sizes?
+ 
+ - A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
+-- A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
++- A paragraph that starts with a mark such as ①②③ or ・ is not indented, so the items of a list start at the same place, whether they are lines of one paragraph or separate paragraphs. For numbers such as “1.” or “(1)”, this applies only when a paragraph has two or more such lines.
+ - The space below `##` and `###` is based on their own text size, in whole rows. `####` and below have no space after them.
+ - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
+ - Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 13e6408..127be96 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -26,12 +26,12 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## ページの下があいたら？
+ 
+-ページの下が1行以上あくときは、見出し・図・表・引用・リストの前に、1行ずつ足します。見出しのすぐ後と、段落の間には足しません。残った空きは、そのままページの下（注があれば注の線の上）に残します。章の最後のページには足しません。
++余った空きは、そのままページの下（注があれば注の線の上）に残します。見出しや段落の間を広げて隠すことはしません。同じ種類の見出しの上は、いつも同じ空きになります。
+ 
+ ## 字下げや文字の大きさは？
+ 
+ - ページの一番上で始まる段落にも、本文の設定どおり字下げを入れます。同じページで見出しに続く段落と、前のページから続く段落は字下げしません。
+-- ①②③や「・」で始まる行が、改行で並んでいる段落も字下げしません。どの行も同じ位置から始まります。
++- ①②③や「・」で始まる段落は字下げしません。1つの段落の中で改行して並べても、1行ずつ別の段落にしても、同じ位置から始まります。「1.」「(1)」のような数字は、2行以上が改行で並んでいるときだけです。
+ - `##` と `###` の後の空きは、その見出しの文字の大きさをもとに、行の倍数にします。`####` から下は、後の空きがありません。
+ - 表とコードブロックの文字は、本文より1pt 小さくします。通常は表に7pt、コードブロックに8pt の下限があります。表が版面の幅に収まらないときは、列の幅を配り直して長い URL も欄の中で折り返し、必要に応じて字をさらに小さくします。
+ - 図の説明と出典の文字は、本文の86%、行送りは文字の1.4倍です（ルビがあれば1.7倍）。2行以上になるときは、行の長さをそろえて折ります。数式は110%です。
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index ee99b8e..e825009 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -711,34 +711,19 @@ function fitFormula(formula) {
+ 
+ const lineMarker = /^\s*(?:[・•●○■□◆◇▪①-⑳❶-❿]|[(（]?[0-9０-９]{1,2}[)）.．])/u;
+ 
+-/** Lines that each start with a mark, as in ①②③, form a list: they start at the same place. */
++const listMark = /^\s*[・•●○■□◆◇▪①-⑳❶-❿]/u;
++
++/**
++ * Lines that each start with a mark, as in ①②③, form a list: they start at the same place,
++ * whether they are lines of one paragraph or paragraphs of their own.
++ */
+ function hasMarkedLines(paragraph) {
+   const lines = [""];
+   for (const node of paragraph.childNodes) {
+     if (node.nodeName === "BR") lines.push(""); else lines[lines.length - 1] += node.textContent;
+   }
+-  return lines.length > 1 && lines.every(line => lineMarker.test(line));
+-}
+-
+-/** Blocks that may have another empty row above. A heading keeps its distance to the text below it. */
+-function roomyBlocks(body) {
+-  return [...body.children].slice(1).filter(element =>
+-    element.matches("h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol") &&
+-    !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6"));
+-}
+-
+-/** Put empty rows at the foot of a page above its headings, figures, quotes and lists, one for each at most. */
+-function fillPageFeet(pages) {
+-  for (const [index, page] of pages.entries()) {
+-    const following = pages[index + 1]?.querySelector(".tb > :first-child");
+-    if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
+-    const body = page.querySelector(".tb");
+-    const row = parseFloat(getComputedStyle(body).lineHeight);
+-    for (const block of roomyBlocks(body)) {
+-      if (spaceBelow(body) < row + 1) break;
+-      addSpace(block, row);
+-    }
+-  }
++  // A number may also start an ordinary paragraph.
++  return lines.every(line => (lines.length > 1 ? lineMarker : listMark).test(line));
+ }
+ 
+ // Blocks whose height is not a whole number of rows.
+@@ -798,7 +783,7 @@ export async function paginateMarkdown(container, manuscript, {
+     }
+   }
+   measurement.body.append(...content);
+-  for (const paragraph of measurement.body.querySelectorAll(":scope > p:has(> br)")) {
++  for (const paragraph of measurement.body.querySelectorAll(":scope > p")) {
+     if (hasMarkedLines(paragraph)) paragraph.classList.add("marked-lines");
+   }
+   if (japanese) {
+@@ -846,7 +831,6 @@ export async function paginateMarkdown(container, manuscript, {
+     }
+     if (hasEntries) numberPrintedContents(pages);
+     renumberNotes(pages);
+-    fillPageFeet(pages);
+     install(pages);
+     revokeURLs(imageURLs.get(container));
+     imageURLs.set(container, urls);
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 4484f09..546f990 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3365,7 +3365,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の
+   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
+ });
+ 
+-test("ページの余りは見出しの上に1行だけ足し、見出しの下と段落の間には入らない", async t => {
++test("ページが余っても、見出しの上の空きはいつも同じで、余りはページの下に残る", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -3382,13 +3382,18 @@ test("ページの余りは見出しの上に1行だけ足し、見出しの下
+     const heading = sheet.querySelector(".tb > h3");
+     if (!heading || sheet.querySelector(".tb > pre") ) return [];
+     const row = parseFloat(getComputedStyle(heading).lineHeight);
++    const foot = sheet => {
++      const area = sheet.querySelector(".tb");
++      const last = area.lastElementChild;
++      return area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight;
++    };
+     const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
+     return [{ heading: above(heading) / row, paragraph: above(heading.previousElementSibling),
+-      after: above(heading.nextElementSibling) / row }];
++      after: above(heading.nextElementSibling) / row, foot: foot(sheet) / row }];
+   }));
+-  assert.ok(gaps.some(gap => gap.heading > 1.9), JSON.stringify(gaps));
+-  // One row from the setting, one more at most, and nothing between paragraphs.
+-  assert.ok(gaps.every(gap => [1, 2].some(rows => Math.abs(gap.heading - rows) < .1) && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
++  assert.ok(gaps.some(gap => gap.foot > 1.9), JSON.stringify(gaps));
++  // One row from the setting, and nothing between paragraphs.
++  assert.ok(gaps.every(gap => Math.abs(gap.heading - 1) < .1 && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
+   assert.ok(gaps.every(gap => Math.abs(gap.after - 1) < .1), JSON.stringify(gaps));
+   assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
+     elements.filter(element => element.style.marginBlockStart).length), 0);
+@@ -3402,7 +3407,7 @@ test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位
+   t.after(() => browser.close());
+   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+-  const text = "はじめの段落。\n\n次のようなものだ。\n\n①資金不足  \n②**市場**の欠如  \n③調整の失敗\n\n・**職場**  \n・保健\n\nふつうの行  \n次の行\n\n①だけの段落。\n";
++  const text = "はじめの段落。\n\n次のようなものだ。\n\n①資金不足  \n②**市場**の欠如  \n③調整の失敗\n\n・**職場**  \n・保健\n\nふつうの行  \n次の行\n\n①だけの段落。\n\n・だけの段落。\n\n1.5倍にする。\n";
+   await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+   await page.locator("#pages .marked-lines").first().waitFor();
+   const starts = await page.locator("#pages .tb > p").evaluateAll(paragraphs => paragraphs.map(paragraph => {
+@@ -3419,7 +3424,7 @@ test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位
+       return range.getBoundingClientRect().left - left > 3;
+     });
+   }));
+-  assert.deepEqual(starts, [[true], [true], [false, false, false], [false, false], [true, false], [true]]);
++  assert.deepEqual(starts, [[true], [true], [false, false, false], [false, false], [true, false], [false], [false], [true]]);
+ });
+ 
+ test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {

@@ -3365,7 +3365,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の�
   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
 });
 
-test("ページの余りは見出しの上に1行だけ足し、見出しの下と段落の間には入らない", async t => {
+test("ページが余っても、見出しの上の空きはいつも同じで、余りはページの下に残る", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -3382,16 +3382,51 @@ test("ページの余りは見出しの上に1行だけ足し、見出しの下�
     const heading = sheet.querySelector(".tb > h3");
     if (!heading || sheet.querySelector(".tb > pre") ) return [];
     const row = parseFloat(getComputedStyle(heading).lineHeight);
+    const foot = sheet => {
+      const area = sheet.querySelector(".tb");
+      const last = area.lastElementChild;
+      return area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight;
+    };
     const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
     return [{ heading: above(heading) / row, paragraph: above(heading.previousElementSibling),
-      after: above(heading.nextElementSibling) / row }];
+      after: above(heading.nextElementSibling) / row, foot: foot(sheet) / row }];
   }));
-  assert.ok(gaps.some(gap => gap.heading > 1.9), JSON.stringify(gaps));
-  // One row from the setting, one more at most, and nothing between paragraphs.
-  assert.ok(gaps.every(gap => [1, 2].some(rows => Math.abs(gap.heading - rows) < .1) && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
+  assert.ok(gaps.some(gap => gap.foot > 1.9), JSON.stringify(gaps));
+  // One row from the setting, and nothing between paragraphs.
+  assert.ok(gaps.every(gap => Math.abs(gap.heading - 1) < .1 && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
   assert.ok(gaps.every(gap => Math.abs(gap.after - 1) < .1), JSON.stringify(gaps));
   assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
     elements.filter(element => element.style.marginBlockStart).length), 0);
+});
+
+test("区切りは中央の短い線で、上下に1行ずつあき、章の直前と最後には出ない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const text = "# 章\n\n前の文。\n\n---\n\n後の文。\n\n> 引用。\n\n---\n\n### 節\n\n文。\n\n---\n\n# 次の章\n\n"
+    + "本文一行。\n\n".repeat(31) + "---\n\n# 最後の章\n\n文。\n\n---\n";
+  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.waitForFunction(() => document.querySelectorAll("#pages h1").length === 3 && !document.querySelector("#print-button").disabled);
+  const rules = await page.locator("#pages .paragraph-divider").evaluateAll(dividers => dividers.map(divider => {
+    const row = parseFloat(getComputedStyle(divider.parentElement).lineHeight);
+    const previous = divider.previousElementSibling;
+    const next = divider.nextElementSibling;
+    const rule = getComputedStyle(divider, "::before");
+    return {
+      above: Math.round((divider.offsetTop - previous.offsetTop - previous.offsetHeight) / row * 10) / 10,
+      below: next && Math.round((next.offsetTop - divider.offsetTop - divider.offsetHeight) / row * 10) / 10,
+      height: Math.round(divider.offsetHeight / row * 10) / 10,
+      width: Math.round(parseFloat(rule.width) / 96 * 25.4),
+      shown: rule.visibility === "visible",
+    };
+  }));
+  const rule = { above: 1, below: 1, height: 1, width: 20, shown: true };
+  assert.deepEqual(rules, [rule, rule]);
+  assert.equal(await page.locator("#pages .tb > :only-child.paragraph-divider").count(), 0);
 });
 
 test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位置から始まる", async t => {
@@ -3402,7 +3437,7 @@ test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位�
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
-  const text = "はじめの段落。\n\n次のようなものだ。\n\n①資金不足  \n②**市場**の欠如  \n③調整の失敗\n\n・**職場**  \n・保健\n\nふつうの行  \n次の行\n\n①だけの段落。\n";
+  const text = "はじめの段落。\n\n次のようなものだ。\n\n①資金不足  \n②**市場**の欠如  \n③調整の失敗\n\n・**職場**  \n・保健\n\nふつうの行  \n次の行\n\n①だけの段落。\n\n・だけの段落。\n\n1.5倍にする。\n";
   await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
   await page.locator("#pages .marked-lines").first().waitFor();
   const starts = await page.locator("#pages .tb > p").evaluateAll(paragraphs => paragraphs.map(paragraph => {
@@ -3419,7 +3454,7 @@ test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位�
       return range.getBoundingClientRect().left - left > 3;
     });
   }));
-  assert.deepEqual(starts, [[true], [true], [false, false, false], [false, false], [true, false], [true]]);
+  assert.deepEqual(starts, [[true], [true], [false, false, false], [false, false], [true, false], [false], [false], [true]]);
 });
 
 test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {

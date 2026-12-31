@@ -26,17 +26,17 @@ Captions and sources, the insides of tables and code blocks, and notes don’t f
 
 ## What if a page ends short?
 
-When a page would end a line or more short, one row is added before each heading, figure, table, quote and list. No space is added right after a heading or between paragraphs. What is left stays at the foot of the page, or above the rule on a page with notes. The last page of a chapter is left as it is.
+The space stays at the foot of the page, or above the rule on a page with notes. Polytype never hides it by widening the space around headings or paragraphs, so the space above headings of the same level is always the same.
 
 ## What are the indents and fixed sizes?
 
 - A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
-- A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
+- A paragraph that starts with a mark such as ①②③ or ・ is not indented, so the items of a list start at the same place, whether they are lines of one paragraph or separate paragraphs. For numbers such as “1.” or “(1)”, this applies only when a paragraph has two or more such lines.
 - The space below `##` and `###` is based on their own text size, in whole rows. `####` and below have no space after them.
 - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
 - Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
 - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
-- `---` prints no rule. It leaves one empty line.
+- `---` prints a short centered rule that marks a break in the text: 20 mm long and 0.5 pt thick, with one empty line above and below. No rule is printed just before a new chapter (`#`) or at the end of the manuscript.
 
 ## How are figures and sources set?
 

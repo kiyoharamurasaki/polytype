@@ -608,6 +608,9 @@ async function fillPages(root, content, notes, options, isCurrent) {
   const pages = [];
   let reserve = sharedPlannedPages;
   for (const chapter of chapters) {
+    // The chapter break already separates the text. Drop trailing rules before filling pages.
+    while (chapter.at(-1)?.matches(".paragraph-divider")) chapter.pop();
+    if (!chapter.length) continue;
     const effort = { pages: 0 };
     let kept = { pages: [], starts: [] };
     const fill = (plan, from = kept) => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan, from);
@@ -711,34 +714,19 @@ function fitFormula(formula) {
 
 const lineMarker = /^\s*(?:[・•●○■□◆◇▪①-⑳❶-❿]|[(（]?[0-9０-９]{1,2}[)）.．])/u;
 
-/** Lines that each start with a mark, as in ①②③, form a list: they start at the same place. */
+const listMark = /^\s*[・•●○■□◆◇▪①-⑳❶-❿]/u;
+
+/**
+ * Lines that each start with a mark, as in ①②③, form a list: they start at the same place,
+ * whether they are lines of one paragraph or paragraphs of their own.
+ */
 function hasMarkedLines(paragraph) {
   const lines = [""];
   for (const node of paragraph.childNodes) {
     if (node.nodeName === "BR") lines.push(""); else lines[lines.length - 1] += node.textContent;
   }
-  return lines.length > 1 && lines.every(line => lineMarker.test(line));
-}
-
-/** Blocks that may have another empty row above. A heading keeps its distance to the text below it. */
-function roomyBlocks(body) {
-  return [...body.children].slice(1).filter(element =>
-    element.matches("h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol") &&
-    !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6"));
-}
-
-/** Put empty rows at the foot of a page above its headings, figures, quotes and lists, one for each at most. */
-function fillPageFeet(pages) {
-  for (const [index, page] of pages.entries()) {
-    const following = pages[index + 1]?.querySelector(".tb > :first-child");
-    if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
-    const body = page.querySelector(".tb");
-    const row = parseFloat(getComputedStyle(body).lineHeight);
-    for (const block of roomyBlocks(body)) {
-      if (spaceBelow(body) < row + 1) break;
-      addSpace(block, row);
-    }
-  }
+  // A number may also start an ordinary paragraph.
+  return lines.every(line => (lines.length > 1 ? lineMarker : listMark).test(line));
 }
 
 // Blocks whose height is not a whole number of rows.
@@ -798,7 +786,7 @@ export async function paginateMarkdown(container, manuscript, {
     }
   }
   measurement.body.append(...content);
-  for (const paragraph of measurement.body.querySelectorAll(":scope > p:has(> br)")) {
+  for (const paragraph of measurement.body.querySelectorAll(":scope > p")) {
     if (hasMarkedLines(paragraph)) paragraph.classList.add("marked-lines");
   }
   if (japanese) {
@@ -846,7 +834,6 @@ export async function paginateMarkdown(container, manuscript, {
     }
     if (hasEntries) numberPrintedContents(pages);
     renumberNotes(pages);
-    fillPageFeet(pages);
     install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);
