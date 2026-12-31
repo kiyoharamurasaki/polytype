@@ -35,7 +35,7 @@ Ulysses にない設定（用紙の名前、単位、パンチ穴の目印、本
 ## もっと知る
 
 - [組み方の決まり](./layout.html)：Polytype が自動でしていること
-- [Gemini に聞く](#notebook)：組み方の決まりを質問できます。Google のアカウントが要ります
+- [Gemini Notebook](#notebook)：組み方の決まりを質問できます。Google のアカウントが要ります
 - [ロードマップ](#roadmap)：いまできること、まだできないこと、次に作るもの
 - [更新履歴](#changelog)：変わったこと
 - [ソース](#source)：GitHub で公開しています

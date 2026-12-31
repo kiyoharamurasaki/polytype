@@ -35,6 +35,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   }));
   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
   const templates = () => [...builtIns(), ...saved()].toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  // A pin stores the built-in as-is. Overwriting also saves the book layout, even if the settings match.
+  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) || style.layout || style.imported ||
+    Object.entries(presets[style.id].settings).some(([key, value]) => style.settings[key] !== value));
   let personal = false;
   let editing;
   let returnToCatalog = false;
@@ -183,5 +186,5 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     return store(saved(), []);
   }
 
-  return { show, get, templates, use: select, rename: edit, saveAs: item => edit(item, false), overwrite, remove, togglePin, restoreDefaults };
+  return { show, get, templates, hasOwnStyles, use: select, rename: edit, saveAs: item => edit(item, false), overwrite, remove, togglePin, restoreDefaults };
 }

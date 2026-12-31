@@ -35,7 +35,7 @@ Manuscripts, images, PDFs and settings are handled in your browser. Polytype sav
 ## Find out more
 
 - [Layout rules](./layout.html): what Polytype does on its own
-- [Ask Gemini](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
+- [Gemini Notebook](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
 - [Roadmap](#roadmap): what works, what doesn’t yet, and what comes next
 - [Changelog](#changelog): what has changed
 - [Source](#source): public on GitHub

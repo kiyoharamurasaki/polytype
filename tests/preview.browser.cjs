@@ -1634,8 +1634,8 @@ test("フッターから About を開き、日本語と英語で組み方の決�
   assert.equal(await page.locator("footer a").count(), 0);
   const article = page.locator('article[data-info-page="layout"]');
   const locales = [
-    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini に聞く"],
-    ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Ask Gemini"],
+    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini Notebook"],
+    ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Gemini Notebook"],
   ];
   for (const [lang, option, more, title, section, notebookLabel] of locales) {
     if (lang !== "ja") {
@@ -3173,10 +3173,59 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#clear-style").check();
   await page.locator('#finish-form [data-text="deleteFinish"]').click();
   await page.getByRole("heading", { name: "See you.", exact: true }).waitFor();
-  assert.equal(await page.locator("#finished-details").textContent(), "Your manuscript, images and style settings are all cleared.");
+  assert.equal(await page.locator("#finished-details").textContent(), "Your manuscript, images and current settings are cleared.");
+  assert.equal(await page.locator("#finished-styles").isVisible(), false);
   assert.equal(await page.locator("#finished .finish-mark path").first().evaluate(path => getComputedStyle(path).animationName), "none");
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(disallowed, []);
+});
+
+test("終えるとき、保存した自分のスタイルは残し、残っていることを書く", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const finish = async clear => {
+    await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# 旅\n\n本文。") });
+    await page.waitForFunction(() => document.querySelector("#pages .tb") && !document.querySelector("#print-button").disabled);
+    await page.locator("#document-name").click();
+    await page.locator("#mobile-finish").click();
+    if (clear) await page.locator("#clear-style").check();
+    await page.locator('#finish-form [data-text="deleteFinish"]').click();
+    await page.locator("#finished").waitFor();
+    const lines = await page.locator("#finished p:visible").allTextContents();
+    await page.locator("#restart").click();
+    return lines;
+  };
+  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。"]);
+  await page.evaluate(async () => {
+    const { defaults } = await import("./src/settings.js");
+    localStorage.setItem("polytype.styles.v1", JSON.stringify({ noteGapUnit: "pt", hidden: [],
+      styles: [{ id: "binder", name: "binder", language: "ja", settings: { ...defaults }, pinned: true }] }));
+  });
+  await page.reload();
+  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。"]);
+  await page.evaluate(() => {
+    const shelf = JSON.parse(localStorage.getItem("polytype.styles.v1"));
+    shelf.styles[0].layout = { cover: true, toc: false };
+    localStorage.setItem("polytype.styles.v1", JSON.stringify(shelf));
+  });
+  await page.reload();
+  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。", "保存した自分のスタイルは残っています。"]);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles[0].layout),
+    { cover: true, toc: false });
+  await page.evaluate(async () => {
+    const { defaults } = await import("./src/settings.js");
+    localStorage.setItem("polytype.styles.v1", JSON.stringify({ noteGapUnit: "pt", hidden: [],
+      styles: [{ id: "mine", name: "mine", language: "ja", settings: { ...defaults, size: 11 } }] }));
+  });
+  await page.reload();
+  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。", "保存した自分のスタイルは残っています。"]);
+  assert.deepEqual(await finish(false), ["原稿も画像も全て消しました。"]);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
 });
 
 test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {

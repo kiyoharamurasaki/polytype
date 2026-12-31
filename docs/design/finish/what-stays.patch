@@ -1,0 +1,219 @@
+diff --git a/docs/DESIGN.md b/docs/DESIGN.md
+index c2d973d..f4f7574 100644
+--- a/docs/DESIGN.md
++++ b/docs/DESIGN.md
+@@ -65,7 +65,7 @@
+ - **画像つきの原稿**（作者、2026-12-30）：フォルダごと落とすと、原稿と画像が一度に開く。ドロップの枠に「画像があるときは、フォルダごと」と小さく書く。足りない画像があるときは、右下に枚数と「画像を読み込む」を出す（`#image-notice`。不具合の知らせと同じ形で、同時には出さない）。×で閉じたら、その原稿ではもう出さない。
+ - **更新履歴**（作者、2026-12-28）：About とは別の1ページ。新しい順に、版（見出し）、日付（薄い 13px）、変わったこと（箇条書き）。入り口はフッター。
+ - **最初の画面（原稿がまだないとき）**：出すのは、初めて来たとき、「終える」の後、前回開いていたのが見本（『Plurality』・組版チェック用）のとき（2026-12-28）。自分の原稿を開いていたなら、2回目からは、このブラウザに残っている前回の原稿とスタイルで、いきなり組版画面を開く（「終える」で消すまで残す）。ヘッダーはロゴ・明暗・言語だけ、ツールバー・パネル・目次・ページのバーは隠す。中央に一列で（列の幅は中身に合わせ、日本語の文は折り返さない）：①**できることを2行**（黄色の点を頭に付けた箇条。拡張子は2行とも括弧で添えてそろえ、枠の文はその拡張子だけで短く言う。説明やキャッチコピーではなく機能の名前として。2行は同じ重さ。ボタンは付けない）「Markdown（.md）をレイアウトして、PDF にする」「Ulysses のスタイル（.ulss）を、見ながら編集する」②その下に**入り口は1つだけ**の点線の枠：「.md か .ulss をここにドロップ」、小さく「⌘V で貼り付けても。どちらなのかは中身を見て判断します」、黄色のボタン［ファイルを選ぶ］。原稿用とスタイル用で入り口を分けない（.md・.txt・.ulss のファイルでも、貼り付けた原稿やスタイルのコードでも、中身で見分けて開く。Ulysses の「編集」でエディタに開いたスタイルのコードを、そのままコピーして貼れるように）③ずっと下に小さく「『Plurality』を組んでみる　日本語版・English・Deutsch」（plurality.net にある版のうち、画面の言語と同じ3つ）（下線の文字だけ。押せば一発）。「ブラウザの外に出ない」と GitHub へのリンクは、この列には置かずフッターに任せる。本か原稿を入れると、ツールバー・パネルなどが**ふわっと出てくる**（0.35秒の淡いフェードと 4px の持ち上がり。「動きを減らす」の設定では動かさない）。画面のどこにドロップしても、どこで ⌘V しても読み込む。原稿の窓の「閉じる」で、この画面に戻れる。
+-- **作業を終える**：ヘッダーの「終える」で確認の窓。原稿と画像は消す、「調整したスタイルの設定も消す」は選べる（既定は消さない）、印刷した紙や書き出したファイルは消えないこと。「消して終える」（赤）。終えると「このブラウザから消しました」の画面（何を消して何を残したか、もともとサーバーには送っていないこと、「新しく始める」）。
++- **作業を終える**：ヘッダーの「終える」で確認の窓。原稿と画像は消す、「調整中の設定も消す」は選べる（既定は消さない）。保存した自分のスタイルは消さず、残っていることを終わりの画面に書く（作者、2026-12-31）、印刷した紙や書き出したファイルは消えないこと。「消して終える」（赤）。終えると「このブラウザから消しました」の画面（何を消して何を残したか、もともとサーバーには送っていないこと、「新しく始める」）。
+ - **コーヒーは控えめに**：Polytype について のページのライセンスの段に、小さな一行（「Polytype は無料です。気に入ったら、コーヒーを一杯。」）だけ。組版画面・フッター・終わりの画面には出さない。外部のページへのリンクだけ（寄付サービスの埋め込みやスクリプトは使わない）。寄付先のサービスは未定。
+ - **文字を途中で切らない**：書体名（W3 か W6 か）、単位（mm）、選択肢の名前などを省略記号や欄の幅で切らない。入りきらないなら、まずラベルの列を詰めて値の列を広げる。それでも入らないときだけ、欄をラベルの下の全幅の行に移す（右端と左端がそろわなくなるので最後の手段）。
+ - **パネルの行**：ラベルは左の決まった幅（116px。ドイツ語の「Zeilenabstand」のように長い語は、ラベルの中で2行に折り返す。語の切れ目はソフトハイフン（U+00AD）で指定し、画面の `lang` を言語に合わせてハイフネーションを効かせる。ラベルが列を押し広げて、値の欄の左端がずれてはいけない）、値の欄はそのすぐ右から**右端まで**いっぱい。選択欄も、切り替え（両端揃え／左揃え、mm／in）も、数値の欄も、すべて右端でそろえる（数値の欄は入力が伸び、単位と上下の矢印は右端）。切り替えの各ボタンは等分の幅で、文字の大きさは他の欄と同じ 12px。パネルの幅は 312px。
+diff --git a/docs/site/about.de.md b/docs/site/about.de.md
+index 4d60ec6..dd1d322 100644
+--- a/docs/site/about.de.md
++++ b/docs/site/about.de.md
+@@ -35,7 +35,7 @@ Manuskripte, Bilder, PDFs und Einstellungen werden im Browser verarbeitet. Polyt
+ ## Mehr erfahren
+ 
+ - [Satzregeln](./layout.html): was Polytype von selbst tut
+-- [Gemini fragen](#notebook): Fragen zu den Satzregeln. Die Quelle ist auf Japanisch; ein Google-Konto ist nötig
++- [Gemini Notebook](#notebook): Fragen zu den Satzregeln. Die Quelle ist auf Japanisch; ein Google-Konto ist nötig
+ - [Roadmap](#roadmap): was geht, was noch fehlt und was als Nächstes kommt
+ - [Änderungen](#changelog): was sich geändert hat
+ - [Quellcode](#source): öffentlich auf GitHub
+diff --git a/docs/site/about.en.md b/docs/site/about.en.md
+index 9b66510..6b09713 100644
+--- a/docs/site/about.en.md
++++ b/docs/site/about.en.md
+@@ -35,7 +35,7 @@ Manuscripts, images, PDFs and settings are handled in your browser. Polytype sav
+ ## Find out more
+ 
+ - [Layout rules](./layout.html): what Polytype does on its own
+-- [Ask Gemini](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
++- [Gemini Notebook](#notebook): questions about the layout rules. The source is in Japanese; a Google account is required
+ - [Roadmap](#roadmap): what works, what doesn’t yet, and what comes next
+ - [Changelog](#changelog): what has changed
+ - [Source](#source): public on GitHub
+diff --git a/docs/site/about.ja.md b/docs/site/about.ja.md
+index 382d0a5..7c6121d 100644
+--- a/docs/site/about.ja.md
++++ b/docs/site/about.ja.md
+@@ -35,7 +35,7 @@ Ulysses にない設定（用紙の名前、単位、パンチ穴の目印、本
+ ## もっと知る
+ 
+ - [組み方の決まり](./layout.html)：Polytype が自動でしていること
+-- [Gemini に聞く](#notebook)：組み方の決まりを質問できます。Google のアカウントが要ります
++- [Gemini Notebook](#notebook)：組み方の決まりを質問できます。Google のアカウントが要ります
+ - [ロードマップ](#roadmap)：いまできること、まだできないこと、次に作るもの
+ - [更新履歴](#changelog)：変わったこと
+ - [ソース](#source)：GitHub で公開しています
+diff --git a/index.html b/index.html
+index 08aae99..8f7e230 100644
+--- a/index.html
++++ b/index.html
+@@ -203,6 +203,7 @@
+     </svg>
+     <h1 data-text="cleared">またね。</h1>
+     <p id="finished-details"></p>
++    <p id="finished-styles" data-text="savedStylesRemain" hidden>保存した自分のスタイルは残っています。</p>
+     <button class="btn" type="button" id="restart" data-text="startAgain">新しく始める</button>
+   </main>
+ 
+@@ -284,7 +285,7 @@
+     <p data-text="finishHint">このブラウザに残っているものを消して、最初の画面に戻ります。</p>
+     <p data-text="finishDocument">原稿と画像は消します。</p>
+     <form id="finish-form">
+-      <label><input type="checkbox" id="clear-style"> <span data-text="clearStyle">調整したスタイルの設定も消す</span></label>
++      <label><input type="checkbox" id="clear-style"> <span data-text="clearStyle">調整中の設定も消す</span></label>
+       <p class="hint" data-text="finishFiles"></p>
+       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn destructive" data-text="deleteFinish">消して終了</button></div>
+     </form>
+@@ -333,7 +334,7 @@
+       <button class="btn" type="button" data-save-style="new" data-text="saveStyleAction" aria-haspopup="dialog">今の設定を保存…</button>
+       <button class="btn" type="button" data-save-style="overwrite" data-text="overwriteStyle" hidden>上書き保存</button>
+       <button class="btn" type="button" data-save-style="copy" data-text="saveStyleCopy" aria-haspopup="dialog" hidden>別の名前で保存</button>
+-      <button class="btn" type="button" data-dismiss data-text="close">閉じる</button>
++      <button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button>
+     </div>
+   </dialog>
+   <dialog id="problem-dialog" aria-labelledby="problem-title">
+diff --git a/src/app.js b/src/app.js
+index 137d427..7bbc0a8 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1528,6 +1528,7 @@ $("finish-form").addEventListener("submit", async event => {
+   const detailKey = clearStyle ? "clearedStyle" : "keptStyle";
+   $("finished-details").dataset.text = detailKey;
+   $("finished-details").textContent = t(detailKey);
++  $("finished-styles").hidden = !clearStyle || !library.hasOwnStyles();
+   $("finished").hidden = false;
+   visibleScreen();
+   $("restart").focus();
+diff --git a/src/strings.js b/src/strings.js
+index c30572b..6b4d22f 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -91,7 +91,8 @@ const strings = {
+   deleteStyle: ["スタイルを削除", "Delete style", "Stil löschen"],
+   deleteStylePrompt: ["このブラウザからスタイルを削除しますか？", "Delete this style from this browser?", "Diesen Stil aus diesem Browser löschen?"],
+   cleared: ["またね。", "See you.", "Bis bald."],
+-  clearedStyle: ["原稿も画像もスタイルの設定も、全て消しました。", "Your manuscript, images and style settings are all cleared.", "Manuskript, Bilder und Stileinstellungen sind vollständig gelöscht."],
++  clearedStyle: ["原稿と画像、調整中の設定を消しました。", "Your manuscript, images and current settings are cleared.", "Manuskript, Bilder und aktuelle Einstellungen sind gelöscht."],
++  savedStylesRemain: ["保存した自分のスタイルは残っています。", "Styles you saved are still here.", "Gespeicherte Stile bleiben erhalten."],
+   keptStyle: ["原稿も画像も全て消しました。", "Your manuscript and images are all cleared.", "Manuskript und Bilder sind vollständig gelöscht."],
+   startAgain: ["新しく始める", "Start again", "Neu beginnen"],
+   privacy: ["原稿・画像・設定はサーバーに送りません", "Your manuscript, images and settings are never sent to a server", "Manuskript, Bilder und Einstellungen werden nie an einen Server gesendet"],
+@@ -121,7 +122,7 @@ const strings = {
+   printNow: ["印刷する", "Print", "Drucken"],
+   invalidRange: ["ページの範囲を確認してください。", "Check the page range.", "Prüfe den Seitenbereich."],
+   finishHint: ["このブラウザに残っているものを消して、最初の画面に戻ります。", "Delete your work from this browser and go back to the start.", "Löscht deine Arbeit aus diesem Browser und kehrt zum Anfang zurück."],
+-  clearStyle: ["調整したスタイルの設定も消す", "Also delete the style settings", "Auch die Stileinstellungen löschen"],
++  clearStyle: ["調整中の設定も消す", "Also clear the current settings", "Auch die aktuellen Einstellungen löschen"],
+   deleteFinish: ["消して終了", "Delete and finish", "Löschen und beenden"],
+   paperGroup: ["用紙", "Paper", "Papier"],
+   paper: ["大きさ", "Size", "Format"],
+diff --git a/src/style-library.js b/src/style-library.js
+index da4ea3c..a0f9b93 100644
+--- a/src/style-library.js
++++ b/src/style-library.js
+@@ -35,6 +35,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+   }));
+   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
+   const templates = () => [...builtIns(), ...saved()].toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
++  // Pinning a built-in style stores it too, but only changed settings make it the user's own.
++  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) ||
++    Object.entries(presets[style.id].settings).some(([key, value]) => style.settings[key] !== value));
+   let personal = false;
+   let editing;
+   let returnToCatalog = false;
+@@ -183,5 +186,5 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+     return store(saved(), []);
+   }
+ 
+-  return { show, get, templates, use: select, rename: edit, saveAs: item => edit(item, false), overwrite, remove, togglePin, restoreDefaults };
++  return { show, get, templates, hasOwnStyles, use: select, rename: edit, saveAs: item => edit(item, false), overwrite, remove, togglePin, restoreDefaults };
+ }
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 25065eb..75dd88c 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -453,6 +453,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+ #finished h1 { margin: 0 0 10px; font: 600 20px/1.4 var(--font-display); letter-spacing: .02em; }
+ #finished h1:is(:lang(en), :lang(de)) { font-family: Baskerville, "Times New Roman", serif; font-weight: 400; font-size: 22px; }
+ #finished p { max-width: 360px; margin: 0 auto 20px; font-size: 12px; color: var(--tx-2); word-break: auto-phrase; }
++#finished-details:has(+ #finished-styles:not([hidden])) { margin-bottom: 0; }
+ 
+ /* 終了画面：ロゴが織られる（作者、2026-12-22。見本は docs/design/finish/weave.html）
+    布が出る → 4本の線が左から右へ1本ずつ → 房が中央から左右へ同時に下りる → 言葉。全体で約1.5秒（作者、2026-12-25：もう少し早く）。
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 105ce8b..3787155 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -1634,8 +1634,8 @@ test("フッターから About を開き、日本語と英語で組み方の決
+   assert.equal(await page.locator("footer a").count(), 0);
+   const article = page.locator('article[data-info-page="layout"]');
+   const locales = [
+-    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini に聞く"],
+-    ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Ask Gemini"],
++    ["ja", "日本語", "もっと知る", "組み方の決まり", "ページはどこで分かれる？", "Gemini Notebook"],
++    ["en", "English", "Find out more", "Layout rules", "Where do pages break?", "Gemini Notebook"],
+   ];
+   for (const [lang, option, more, title, section, notebookLabel] of locales) {
+     if (lang !== "ja") {
+@@ -3173,12 +3173,52 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#clear-style").check();
+   await page.locator('#finish-form [data-text="deleteFinish"]').click();
+   await page.getByRole("heading", { name: "See you.", exact: true }).waitFor();
+-  assert.equal(await page.locator("#finished-details").textContent(), "Your manuscript, images and style settings are all cleared.");
++  assert.equal(await page.locator("#finished-details").textContent(), "Your manuscript, images and current settings are cleared.");
++  assert.equal(await page.locator("#finished-styles").isVisible(), false);
+   assert.equal(await page.locator("#finished .finish-mark path").first().evaluate(path => getComputedStyle(path).animationName), "none");
+   assert.deepEqual(pageErrors, []);
+   assert.deepEqual(disallowed, []);
+ });
+ 
++test("終えるとき、保存した自分のスタイルは残し、残っていることを書く", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const finish = async clear => {
++    await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# 旅\n\n本文。") });
++    await page.waitForFunction(() => document.querySelector("#pages .tb") && !document.querySelector("#print-button").disabled);
++    await page.locator("#document-name").click();
++    await page.locator("#mobile-finish").click();
++    if (clear) await page.locator("#clear-style").check();
++    await page.locator('#finish-form [data-text="deleteFinish"]').click();
++    await page.locator("#finished").waitFor();
++    const lines = await page.locator("#finished p:visible").allTextContents();
++    await page.locator("#restart").click();
++    return lines;
++  };
++  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。"]);
++  await page.evaluate(async () => {
++    const { defaults } = await import("./src/settings.js");
++    localStorage.setItem("polytype.styles.v1", JSON.stringify({ noteGapUnit: "pt", hidden: [],
++      styles: [{ id: "binder", name: "binder", language: "ja", settings: { ...defaults }, pinned: true }] }));
++  });
++  await page.reload();
++  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。"]);
++  await page.evaluate(async () => {
++    const { defaults } = await import("./src/settings.js");
++    localStorage.setItem("polytype.styles.v1", JSON.stringify({ noteGapUnit: "pt", hidden: [],
++      styles: [{ id: "mine", name: "mine", language: "ja", settings: { ...defaults, size: 11 } }] }));
++  });
++  await page.reload();
++  assert.deepEqual(await finish(true), ["原稿と画像、調整中の設定を消しました。", "保存した自分のスタイルは残っています。"]);
++  assert.deepEqual(await finish(false), ["原稿も画像も全て消しました。"]);
++  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
++});
++
+ test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");

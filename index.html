@@ -203,6 +203,7 @@
     </svg>
     <h1 data-text="cleared">またね。</h1>
     <p id="finished-details"></p>
+    <p id="finished-styles" data-text="savedStylesRemain" hidden>保存した自分のスタイルは残っています。</p>
     <button class="btn" type="button" id="restart" data-text="startAgain">新しく始める</button>
   </main>
 
@@ -281,10 +282,10 @@
   </dialog>
   <dialog id="finish-dialog" aria-labelledby="finish-title">
     <h2 id="finish-title" data-text="finishTitle">作業を終了</h2>
-    <p data-text="finishHint">このブラウザに残っているものを消して、最初の画面に戻ります。</p>
+    <p data-text="finishHint">作業を終了して、最初の画面に戻ります。</p>
     <p data-text="finishDocument">原稿と画像は消します。</p>
     <form id="finish-form">
-      <label><input type="checkbox" id="clear-style"> <span data-text="clearStyle">調整したスタイルの設定も消す</span></label>
+      <label><input type="checkbox" id="clear-style"> <span data-text="clearStyle">調整中の設定も消す</span></label>
       <p class="hint" data-text="finishFiles"></p>
       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn destructive" data-text="deleteFinish">消して終了</button></div>
     </form>
@@ -333,7 +334,7 @@
       <button class="btn" type="button" data-save-style="new" data-text="saveStyleAction" aria-haspopup="dialog">今の設定を保存…</button>
       <button class="btn" type="button" data-save-style="overwrite" data-text="overwriteStyle" hidden>上書き保存</button>
       <button class="btn" type="button" data-save-style="copy" data-text="saveStyleCopy" aria-haspopup="dialog" hidden>別の名前で保存</button>
-      <button class="btn" type="button" data-dismiss data-text="close">閉じる</button>
+      <button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button>
     </div>
   </dialog>
   <dialog id="problem-dialog" aria-labelledby="problem-title">

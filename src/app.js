@@ -1528,6 +1528,7 @@ $("finish-form").addEventListener("submit", async event => {
   const detailKey = clearStyle ? "clearedStyle" : "keptStyle";
   $("finished-details").dataset.text = detailKey;
   $("finished-details").textContent = t(detailKey);
+  $("finished-styles").hidden = !clearStyle || !library.hasOwnStyles();
   $("finished").hidden = false;
   visibleScreen();
   $("restart").focus();
