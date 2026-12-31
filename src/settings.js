@@ -131,7 +131,10 @@ export function restoreSettings(input) {
 const english = { ...defaults, font: "Baskerville", size: 11.5, lh: 150, mo: 36, mb: 28, fn: 9 };
 
 export const presets = {
-  binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
+  // The author's own template, and the one Polytype starts with. Same values as styles/wabun-binder.ulss.
+  binder: { name: "binderPreset", description: "binderDescription", layout: { cover: true, toc: true }, settings: {
+    ...defaults, binding: "file", h2: 15, h2t: 24, h3: 12, h3t: 14, h4t: 14, h5t: 14, h6t: 14, fna: "left", fnt: 4, hd: "none",
+  } },
   binderA5: { name: "binderA5Preset", description: "binderA5Description", settings: {
     ...defaults, paper: "A5", mi: 22, mo: 14, mt: 17, mb: 16, size: 9, lh: 175, fn: 7, h1: 16, h2: 11,
   } },

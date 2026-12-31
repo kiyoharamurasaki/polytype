@@ -35,7 +35,18 @@ const contentTypes = {
 const fixture = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
   '<link rel="stylesheet" href="/src/styles/markdown-preview.css"><main id="pages"></main>';
 
-function pageServer({ localEditions = false } = {}) {
+/**
+ * Most tests check one setting at a time, so "和文 Binder" starts from the plain defaults for them:
+ * no cover, contents page or punch hole guides. Pass authorTemplate to serve it as people get it.
+ */
+function plainBinder(source) {
+  const plain = source.replace(/^  binder: \{.*?^  \} \},$/msu,
+    '  binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },');
+  assert.notEqual(plain, source);
+  return plain;
+}
+
+function pageServer({ localEditions = false, authorTemplate = false } = {}) {
   return createServer(async (request, response) => {
     const { pathname } = new URL(request.url, "http://localhost/");
     if (pathname === "/") {
@@ -52,7 +63,7 @@ function pageServer({ localEditions = false } = {}) {
     try {
       const bytes = await readFile(path.join(root, pathname));
       response.setHeader("Content-Type", contentType);
-      response.end(bytes);
+      response.end(!authorTemplate && pathname === "/src/settings.js" ? plainBinder(bytes.toString()) : bytes);
     } catch {
       response.writeHead(404).end();
     }
@@ -185,7 +196,7 @@ test("ページ先頭の新しい段落は字下げし、段落の続きは字�
 });
 
 test("A4 のどのテンプレートでも、『Plurality』の註はほとんど分かれず、上に大きな空きも残らない", fullLibraryOnly, async t => {
-  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
+  const server = pageServer({ localEditions: true, authorTemplate: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
@@ -3534,4 +3545,100 @@ test("the page buttons follow the spread being read, down to the last one", asyn
     const list = button.parentElement.getBoundingClientRect();
     return button.parentElement.scrollTop > 0 && item.top >= list.top && item.bottom <= list.bottom;
   }), "opening the contents makes the current heading visible");
+});
+
+test("初めて開くと、和文 Binder がパンチ穴・表紙・目次つきで選ばれている", async t => {
+  const server = pageServer({ authorTemplate: true }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const file = { name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# 題\n\n###### 作者\n\n文。\n\n## 節\n\n文。\n\n### 小さな節\n\n文。[^a]\n\n[^a]: 註。\n") };
+  const ready = () => page.waitForFunction(() => document.querySelector("#pages h1") && !document.querySelector("#print-button").disabled);
+  const book = () => page.evaluate(() => ({
+    cover: Boolean(document.querySelector("#pages [data-front='cover']")),
+    contents: Boolean(document.querySelector("#pages .printed-toc-leader")),
+    ...Object.fromEntries(["binding", "cover", "toc"].map(key => ["set-" + key, document.querySelector(`#setting-${key} button`).getAttribute("aria-pressed")])),
+    name: document.getElementById("template-name").textContent,
+    changed: !document.getElementById("template-changes").hidden,
+  }));
+  const complete = { cover: true, contents: true, "set-binding": "true", "set-cover": "true", "set-toc": "true", name: "和文 Binder", changed: false };
+  await page.locator("#file-input").setInputFiles(file);
+  await ready();
+  assert.deepEqual(await book(), complete);
+  await page.reload();
+  await ready();
+  assert.deepEqual(await book(), complete);
+
+  const language = async name => {
+    await page.locator("#language").click();
+    await page.getByRole("menuitemradio", { name, exact: true }).click();
+    await ready();
+  };
+  await language("English");
+  assert.deepEqual(await book(), { cover: false, contents: false, "set-binding": "false", "set-cover": "false",
+    "set-toc": "false", name: "Binder", changed: false });
+  await language("日本語");
+  assert.deepEqual(await book(), complete);
+
+  // What people change is kept, and choosing the template again brings the cover back.
+  await page.locator("#setting-cover button").click();
+  await page.waitForFunction(() => !document.querySelector("#pages [data-front='cover']"));
+  assert.equal((await book()).changed, true);
+  await language("English");
+  assert.deepEqual(await book(), { ...complete, cover: false, "set-cover": "false", changed: true });
+  await language("日本語");
+  await page.reload();
+  await ready();
+  assert.equal((await book()).cover, false);
+  await page.locator("#template-name").click();
+  await page.locator('#presets .preset[data-style-id="binder"]').click();
+  await page.waitForFunction(() => document.querySelector("#pages [data-front='cover']"));
+  assert.deepEqual(await book(), complete);
+
+  // Pinning it does not make it a style of their own.
+  await page.locator("#template-name").click();
+  await page.locator('#presets .style-pin[data-style-id="binder"]').click();
+  await page.keyboard.press("Escape");
+  await page.locator("#document-name").click();
+  await page.locator("#mobile-finish").click();
+  await page.locator("#clear-style").check();
+  await page.locator('#finish-form [data-text="deleteFinish"]').click();
+  await page.locator("#finished").waitFor();
+  assert.equal(await page.locator("#finished-styles").isVisible(), false);
+  await page.locator("#restart").click();
+  await page.locator("#file-input").setInputFiles(file);
+  await ready();
+  assert.deepEqual(await book(), complete);
+
+  // An earlier pin saved the whole built-in template. Its pin survives the update to the shipped settings.
+  await page.evaluate(async () => {
+    const { defaults } = await import("/src/settings.js");
+    localStorage.removeItem("polytype.session.v1");
+    localStorage.setItem("polytype.styles.v1", JSON.stringify({ noteGapUnit: "pt", styles: [{ id: "binder", name: "和文 Binder",
+      author: "Kiyohara Murasaki", language: "ja", paper: "A4", settings: defaults, file: "./styles/wabun-binder.ulss", pinned: true }] }));
+  });
+  await page.reload();
+  await page.locator("#file-input").setInputFiles(file);
+  await ready();
+  assert.deepEqual(await book(), complete);
+  await page.locator("#template-name").click();
+  assert.equal(await page.locator('#presets .style-pin[data-style-id="binder"]').getAttribute("aria-pressed"), "true");
+  await page.keyboard.press("Escape");
+
+  // Reopening an existing manuscript keeps the choices it had before the new defaults.
+  await page.evaluate(async () => {
+    const { defaults } = await import("/src/settings.js");
+    const { loadSession, saveSession } = await import("/src/storage.js");
+    const session = loadSession();
+    delete session.manuscript.cover;
+    delete session.manuscript.toc;
+    saveSession({ ...session, settings: defaults });
+  });
+  await page.reload();
+  await ready();
+  assert.deepEqual(await book(), { ...complete, cover: false, contents: false, "set-binding": "false", "set-cover": "false",
+    "set-toc": "false", changed: true });
 });

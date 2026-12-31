@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { defaults, headingColors, migrateStoredSettings, presets, restoreSettings } from "../src/settings.js";
 import { generateULSS } from "../src/ulss/generate.js";
@@ -161,4 +162,9 @@ test("** の色は * と別に .ulss で往復し、黒は周りの文字と同�
   assert.doesNotMatch(plain, /inline-strong \{\s+font-color/u);
   assert.equal(parseULSS(plain, { ...defaults, sc: "#af3029" }).settings.sc, "#000000");
   assert.equal(restoreSettings({ ec: "#af3029" }).sc, "#af3029");
+});
+
+test("和文 Binder の設定は、配る .ulss と同じ", async () => {
+  const source = await readFile(new URL("../styles/wabun-binder.ulss", import.meta.url), "utf8");
+  assert.deepEqual(parseULSS(source).settings, presets.binder.settings);
 });

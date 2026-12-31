@@ -6,13 +6,19 @@
 
 // @generator Polytype 0.1
 
+// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.
+
 // @polytype-paper A4
 
 // @polytype-unit mm
 
-// @polytype-binding none
+// @polytype-binding file
 
 // @polytype-weight 400
+
+// @polytype-latin-font inherit
+
+// @polytype-math-gap 10
 
 document-settings {
   two-sided: yes
@@ -65,46 +71,43 @@ heading-1 {
 
 heading-2 {
   font-color: #000000
-  font-size: 13pt
-  margin-top: 18pt
-  margin-bottom: 13pt
+  font-size: 15pt
+  margin-top: 24pt
+  margin-bottom: 15pt
   font-weight: bold
 }
 
 heading-3 {
   font-color: #000000
-  font-size: 11pt
-  margin-top: 12pt
-  margin-bottom: 11pt
+  font-size: 12pt
+  margin-top: 14pt
+  margin-bottom: 12pt
   font-weight: bold
 }
 
 heading-4 {
   font-color: #000000
   font-size: 10.5pt
-  margin-top: 24pt
+  margin-top: 14pt
   font-weight: bold
 }
 
 heading-5 {
   font-color: #000000
   font-size: 10.5pt
-  margin-top: 24pt
+  margin-top: 14pt
   font-weight: bold
 }
 
 heading-6 {
   font-color: #000000
   font-size: 10.5pt
-  margin-top: 24pt
+  margin-top: 14pt
   font-weight: bold
 }
 
 area-header {
-  content: "%heading-1"
-  font-size: 8pt
-  vertical-alignment: bottom
-  bottom-spacing: 7mm
+  content: none
   text-alignment: center
 }
 
@@ -117,7 +120,8 @@ area-footer {
 area-footnotes {
   font-size: 8pt
   line-height: 12pt
-  top-spacing: 12pt
+  top-spacing: 4pt
+  text-alignment: left
   divider-length: 50mm
   divider-width: 0.5pt
   divider-position: left
@@ -172,7 +176,7 @@ $cool-blue = #000000
 
 block-code {
   font-family: "Menlo"
-  font-color: $cool-blue
+  font-color: #000000
   font-size: 9.5pt
 }
 
@@ -184,7 +188,7 @@ block-code paragraph {
 
 inline-code {
   font-family: "Menlo"
-  font-color: $cool-blue
+  font-color: #000000
   font-weight: normal
   font-slant: normal
 }

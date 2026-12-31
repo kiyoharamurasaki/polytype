@@ -2,6 +2,7 @@ import { migrateStoredSettings, presets, restoreSettings } from "./settings.js";
 import { interfaceLanguage, languages } from "./strings.js";
 
 const storageKey = "polytype.styles.v1";
+const binderFile = "./styles/wabun-binder.ulss";
 function loadStyles() {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey));
@@ -9,9 +10,11 @@ function loadStyles() {
       .filter(item => typeof item?.id === "string" && typeof item.name === "string" && Object.hasOwn(languages, item.language))
       .map(item => {
         const migrate = settings => migrateStoredSettings(settings, data.noteGapUnit);
-        const settings = restoreSettings(migrate(item.settings));
+        // Only the original built-in keeps its file when pinned. Renaming or overwriting clears it.
+        const original = item.id === "binder" && item.file === binderFile ? presets.binder : undefined;
+        const settings = original?.settings ?? restoreSettings(migrate(item.settings));
         const { cover, toc } = item.layout ?? {};
-        const layout = typeof cover === "boolean" && typeof toc === "boolean" ? { cover, toc } : undefined;
+        const layout = original ? original.layout : typeof cover === "boolean" && typeof toc === "boolean" ? { cover, toc } : undefined;
         const imported = item.imported && { ...item.imported, baseline: restoreSettings(migrate(item.imported.baseline)) };
         return { ...item, paper: settings.paper, settings, layout, imported, pinned: item.pinned === true };
       }) : [];
@@ -29,14 +32,15 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   const results = $("style-results");
   const empty = $("style-empty");
   let { styles, hidden } = loadStyles();
-  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
-    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings,
-    ...(id === "binder" && { file: "./styles/wabun-binder.ulss" }),
+  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, layout, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
+    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings, layout,
+    ...(id === "binder" && { file: binderFile }),
   }));
   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
   const templates = () => [...builtIns(), ...saved()].toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
-  // A pin stores the built-in as-is. Overwriting also saves the book layout, even if the settings match.
-  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) || style.layout || style.imported ||
+  // A pin stores the built-in as-is. Overwriting may change only the book layout.
+  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) || style.imported ||
+    (style.layout && ["cover", "toc"].some(key => style.layout[key] !== (presets[style.id].layout?.[key] ?? false))) ||
     Object.entries(presets[style.id].settings).some(([key, value]) => style.settings[key] !== value));
   let personal = false;
   let editing;

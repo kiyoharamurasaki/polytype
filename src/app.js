@@ -41,7 +41,7 @@ const savedManuscript = previous.manuscript;
 const state = {
   language: interfaceLanguage(previous.language),
   theme: previous.theme === "light" ? "light" : "dark",
-  settings: restoreSettings(previous.settings),
+  settings: previous.settings ? restoreSettings(previous.settings) : { ...presets.binder.settings },
   kindlePrevious: previous.settings?.paper === "Kindle" && previous.kindlePrevious
     ? paperLayout(restoreSettings(previous.kindlePrevious)) : null,
   template: Object.hasOwn(presets, previous.template) ? previous.template : "binder",
@@ -51,7 +51,7 @@ const state = {
   importedStyle: typeof previous.importedStyle?.source === "string" && previous.importedStyle.baseline
     ? previous.importedStyle : null,
   manuscript: typeof savedManuscript?.source === "string" && !savedManuscript.book && savedManuscript.sample !== "check"
-    ? savedManuscript : null,
+    ? { ...savedManuscript, cover: savedManuscript.cover === true, toc: savedManuscript.toc === true } : null,
   guides: previous.guides !== false,
   side: previous.side !== false,
   welcomePlayed: previous.welcomePlayed === true,
@@ -157,9 +157,12 @@ function followLanguage() {
   const local = localPreset(id, state.language);
   if (id === local || !Object.hasOwn(presets, id) || !library.get(local)) return;
   const { font, weight, ...rest } = presets[id].settings;
-  if (state.settings.font !== languageFonts[state.language] || library.get(id)?.settings.font !== font) return;
+  const previous = library.get(id);
+  if (state.settings.font !== languageFonts[state.language] || previous?.settings.font !== font) return;
   if (Object.entries(rest).some(([key, value]) => state.settings[key] !== value)) return;
+  if (state.manuscript && bookOptions.some(key => Boolean(state.manuscript[key]) !== (previous.layout?.[key] ?? false))) return;
   const style = library.get(local);
+  if (state.manuscript) for (const key of bookOptions) state.manuscript[key] = style.layout?.[key] ?? false;
   adoptSettings({ ...style.settings });
   state.template = local;
   state.styleId = local;
@@ -901,7 +904,7 @@ function setManuscript(source, handle, keepImages = false, book, initialImages =
   if (handle) void writeManuscriptHandle(source.id, handle);
   manuscriptBook = book;
   state.manuscript = source;
-  const layout = state.styleId && library.get(state.styleId)?.layout;
+  const layout = selectedTemplate()?.layout;
   if (layout) for (const key of bookOptions) source[key] ??= layout[key];
   showImageAttention(0);
   reflectBookOptions();
@@ -1515,7 +1518,7 @@ $("finish-form").addEventListener("submit", async event => {
   undoStyles.length = 0;
   redoStyles.length = 0;
   if (clearStyle) {
-    adoptSettings({ ...defaults });
+    adoptSettings({ ...presets.binder.settings });
     state.template = "binder";
     state.styleId = "";
     state.styleName = "";

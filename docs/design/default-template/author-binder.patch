@@ -1,0 +1,335 @@
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -53,3 +53,4 @@
+ - **『Plurality』は Polytype のふつうの機能だけで刷る（2026-12-28、作者）**：本だけの特別扱いを画面のコードに置かない。同じ `.md` を誰が入れても同じ紙面になること。原稿の誤りは原稿の `.md` で直し、直した所を一覧に残す。
+ - **連絡は Web3Forms で受ける（2026-12-30、作者）**：メールアドレスを見せずに連絡を受けるため。フォームは `contact.html` だけに置き、利用者が「送る」を押したときだけ、書いた内容と入力があればメールアドレスを送る。原稿・画像・設定は送らない。外部のプログラムは読み込まない（hCaptcha を付けないのもそのため）。Web3Forms には、送った内容と IP アドレスなどが残ることがある。初めは3年なので、作者が管理画面で短くする。[Web3Forms のプライバシーポリシー](https://web3forms.com/privacy)
+ - **v0.1.0 からドイツ語を外す（2026-12-30、作者）**：日本語と英語だけで公開する。ドイツ語は次の版で出す。訳と『Plurality』ドイツ語版のファイルは残す。
++- **「和文 Binder」を作者の最終版にする（2026-12-31、作者）**：最初に開くテンプレートを、『Plurality』を刷って仕上げた設定に替える。パンチ穴の目印、表紙、目次が初めから入る。A5、Basic、英語のテンプレートは変えない。値は `docs/SPEC.md` の「プリセット」。
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -13,7 +13,7 @@
+ 
+ 以下の1〜8章は Ulysses 向けの試作品から引き継いだ仕様。印刷と多言語に関わる部分は9〜11章が優先する。
+ 
+-公開版の入口は `index.html`。開始画面で『Plurality』の全文の言語版を選べる。組版チェック用の原稿は、原稿を開いた後に原稿メニューから言語版を選べる。
++公開版の入口は `index.html`。開始画面で『Plurality』の全文の言語版を選べる。組版チェック用の原稿は、原稿を開いた後に「スタイル集をひらく」の窓の下から言語版を選べる。
+ 
+ ULSS の公式リファレンス：https://styles.ulysses.app/reference
+ 
+@@ -53,7 +53,7 @@
+ 
+ ## 2. 設定項目
+ 
+-設定は1つのオブジェクト `S` で持つ。キー・型・範囲・既定値は下表。**既定値は「和文 Binder」プリセット＝ `styles/wabun-binder.ulss`（作者が印刷してファイルに綴じて仕上げたスタイル第一号、2026-12-21）**。既定値を変えるときは、このファイルと一致させる（テストで確かめる：既定値から生成した .ulss が `styles/wabun-binder.ulss` と空行・行末の空白を除いて一致すること）。
++設定は1つのオブジェクト `S` で持つ。キー・型・範囲・既定値は下表。既定値は、`.ulss` に書かれていない項目を補う値で、各プリセットのもとにもなる。**最初に開くテンプレートは「和文 Binder」プリセット＝ `styles/wabun-binder.ulss`（作者が『Plurality』を刷って仕上げた版、2026-12-31）**で、既定値との違いは「プリセット」に書く。このプリセットを変えるときは、このファイルと一致させる（テストで確かめる）。
+ 
+ | グループ | キー | 内容 | 型・範囲 | 既定値 |
+ |---|---|---|---|---|
+@@ -102,7 +102,7 @@
+ 
+ ### プリセット
+ 
+-- 和文 Binder（既定値）：A4 両面。綴じ側 37mm、外側 26mm。
++- 和文 Binder（最初に開く）：A4 両面。綴じ側 37mm、外側 26mm。既定値との違いは、パンチ穴の目印・表紙・目次を入れる、`##` 15pt（上 24pt）、`###` 12pt（上 14pt）、`####` 以下の上 14pt、注は左揃えで線の上 4pt、ヘッダーなし。
+ - 和文 Binder A5：両面。綴じ側 22mm、外側 14mm、上 17mm、下 16mm。本文 9pt、行送り 175%、注 7pt、見出し `#` 16pt、`##` 11pt。
+ - 和文 Basic：A4 両面。パンチ穴の目印は「表示しない」で、左右とも 26mm。
+ 
+@@ -191,7 +191,7 @@
+ - ツールバーに本文のページ数を出す。表紙を有効にすると本文の手前に差し込み、両面では表紙の裏に白紙を入れて本文1ページ目を右に置く。表紙と裏の白紙は番号を付けず、ツールバーに別記する。Kindle の用紙上では脚注と重ならないようページ番号を省く。
+ - ページ上の章名は、最初の `h1` から章をたどり、各章の2ページ目以降にだけ出す。表紙と Kindle には出さない。本文と同じ書体の8ptで、本文上端より7mm上（余白が狭い用紙は上余白の3割）。横の揃えはページ番号と別に設定する。長い章名は1行の末尾を省略し、ルビの読みと註番号は省く。表示の切り替えと揃えの変更で改ページはしない。
+ - 本文に目次がある場合は、行の右に番号欄を確保してから組む。見出しと対応した項目に本文のページ番号を入れ、PDF ではその見出しへ移動できる。原稿はそのまま保存する。
+-- 「製本」で目次を挿入すると、原稿に目次がない場合に限り、`#` と `##` を集めて本文の先頭に目次を組む。表紙があるときは表紙とその裏のあとに置く。自動目次の用紙は本文ページとして番号を振る。挿入するかどうかは原稿ごとに保存し、初めはオフにする。
++- 「製本」で目次を挿入すると、原稿に目次がない場合に限り、`#` と `##` を集めて本文の先頭に目次を組む。表紙があるときは表紙とその裏のあとに置く。自動目次の用紙は本文ページとして番号を振る。挿入するかどうかは原稿ごとに保存する。初めは、選んでいるテンプレートに合わせる（和文 Binder は入れる、ほかの組み込みは入れない）。
+ - 長い原稿を組み直すときは、見ているページ付近を先に仮組みする。確定した全ページに切り替える際は、見ていた原文の位置を引き継ぐ。全体の組版が終わるまでページ数と番号は更新せず、画面の印刷・PDF 操作を無効にする。
+ - 「ページの原文」で、選んだページに対応する Markdown と脚注の定義を読む。窓の前後ボタンで用紙と原文を一緒に移動できる。表・リストなどが複数ページにまたがる場合は、元のブロックを表示する。
+ - プレビューで用紙を押すと、そのページの原文を用紙のそばの小窓に表示する。小窓のボタンで、同じページを「ページの原文」の窓に開く。
+--- a/src/app.js
++++ b/src/app.js
+@@ -41,7 +41,7 @@
+ const state = {
+   language: interfaceLanguage(previous.language),
+   theme: previous.theme === "light" ? "light" : "dark",
+-  settings: restoreSettings(previous.settings),
++  settings: previous.settings ? restoreSettings(previous.settings) : { ...presets.binder.settings },
+   kindlePrevious: previous.settings?.paper === "Kindle" && previous.kindlePrevious
+     ? paperLayout(restoreSettings(previous.kindlePrevious)) : null,
+   template: Object.hasOwn(presets, previous.template) ? previous.template : "binder",
+@@ -901,7 +901,7 @@
+   if (handle) void writeManuscriptHandle(source.id, handle);
+   manuscriptBook = book;
+   state.manuscript = source;
+-  const layout = state.styleId && library.get(state.styleId)?.layout;
++  const layout = selectedTemplate()?.layout;
+   if (layout) for (const key of bookOptions) source[key] ??= layout[key];
+   showImageAttention(0);
+   reflectBookOptions();
+@@ -1515,7 +1515,7 @@
+   undoStyles.length = 0;
+   redoStyles.length = 0;
+   if (clearStyle) {
+-    adoptSettings({ ...defaults });
++    adoptSettings({ ...presets.binder.settings });
+     state.template = "binder";
+     state.styleId = "";
+     state.styleName = "";
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -131,7 +131,10 @@
+ const english = { ...defaults, font: "Baskerville", size: 11.5, lh: 150, mo: 36, mb: 28, fn: 9 };
+ 
+ export const presets = {
+-  binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },
++  // The author's own template, and the one Polytype starts with. Same values as styles/wabun-binder.ulss.
++  binder: { name: "binderPreset", description: "binderDescription", layout: { cover: true, toc: true }, settings: {
++    ...defaults, binding: "file", h2: 15, h2t: 24, h3: 12, h3t: 14, h4t: 14, h5t: 14, h6t: 14, fna: "left", fnt: 4, hd: "none",
++  } },
+   binderA5: { name: "binderA5Preset", description: "binderA5Description", settings: {
+     ...defaults, paper: "A5", mi: 22, mo: 14, mt: 17, mb: 16, size: 9, lh: 175, fn: 7, h1: 16, h2: 11,
+   } },
+--- a/src/style-library.js
++++ b/src/style-library.js
+@@ -29,14 +29,15 @@
+   const results = $("style-results");
+   const empty = $("style-empty");
+   let { styles, hidden } = loadStyles();
+-  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
+-    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings,
++  const builtIns = () => Object.entries(presets).filter(([id]) => !hidden.includes(id)).map(([id, { name, settings, layout, language = "ja" }]) => styles.find(style => style.id === id) ?? ({
++    id, name: t(name), author: "Kiyohara Murasaki", language, paper: settings.paper, settings, layout,
+     ...(id === "binder" && { file: "./styles/wabun-binder.ulss" }),
+   }));
+   const saved = () => styles.filter(style => !Object.hasOwn(presets, style.id));
+   const templates = () => [...builtIns(), ...saved()].toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+-  // A pin stores the built-in as-is. Overwriting also saves the book layout, even if the settings match.
+-  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) || style.layout || style.imported ||
++  // A pin stores the built-in as-is. Overwriting may change only the book layout.
++  const hasOwnStyles = () => styles.some(style => !Object.hasOwn(presets, style.id) || style.imported ||
++    (style.layout && ["cover", "toc"].some(key => style.layout[key] !== (presets[style.id].layout?.[key] ?? false))) ||
+     Object.entries(presets[style.id].settings).some(([key, value]) => style.settings[key] !== value));
+   let personal = false;
+   let editing;
+--- a/styles/wabun-binder.ulss
++++ b/styles/wabun-binder.ulss
+@@ -6,14 +6,20 @@
+ 
+ // @generator Polytype 0.1
+ 
++// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.
++
+ // @polytype-paper A4
+ 
+ // @polytype-unit mm
+ 
+-// @polytype-binding none
++// @polytype-binding file
+ 
+ // @polytype-weight 400
+ 
++// @polytype-latin-font inherit
++
++// @polytype-math-gap 10
++
+ document-settings {
+   two-sided: yes
+   page-binding: left
+@@ -65,46 +71,43 @@
+ 
+ heading-2 {
+   font-color: #000000
+-  font-size: 13pt
+-  margin-top: 18pt
+-  margin-bottom: 13pt
++  font-size: 15pt
++  margin-top: 24pt
++  margin-bottom: 15pt
+   font-weight: bold
+ }
+ 
+ heading-3 {
+   font-color: #000000
+-  font-size: 11pt
+-  margin-top: 12pt
+-  margin-bottom: 11pt
++  font-size: 12pt
++  margin-top: 14pt
++  margin-bottom: 12pt
+   font-weight: bold
+ }
+ 
+ heading-4 {
+   font-color: #000000
+   font-size: 10.5pt
+-  margin-top: 24pt
++  margin-top: 14pt
+   font-weight: bold
+ }
+ 
+ heading-5 {
+   font-color: #000000
+   font-size: 10.5pt
+-  margin-top: 24pt
++  margin-top: 14pt
+   font-weight: bold
+ }
+ 
+ heading-6 {
+   font-color: #000000
+   font-size: 10.5pt
+-  margin-top: 24pt
++  margin-top: 14pt
+   font-weight: bold
+ }
+ 
+ area-header {
+-  content: "%heading-1"
+-  font-size: 8pt
+-  vertical-alignment: bottom
+-  bottom-spacing: 7mm
++  content: none
+   text-alignment: center
+ }
+ 
+@@ -117,7 +120,8 @@
+ area-footnotes {
+   font-size: 8pt
+   line-height: 12pt
+-  top-spacing: 12pt
++  top-spacing: 4pt
++  text-alignment: left
+   divider-length: 50mm
+   divider-width: 0.5pt
+   divider-position: left
+@@ -172,7 +176,7 @@
+ 
+ block-code {
+   font-family: "Menlo"
+-  font-color: $cool-blue
++  font-color: #000000
+   font-size: 9.5pt
+ }
+ 
+@@ -184,7 +188,7 @@
+ 
+ inline-code {
+   font-family: "Menlo"
+-  font-color: $cool-blue
++  font-color: #000000
+   font-weight: normal
+   font-slant: normal
+ }
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -35,7 +35,18 @@
+ const fixture = '<!doctype html><html lang="ja"><meta charset="utf-8">' +
+   '<link rel="stylesheet" href="/src/styles/markdown-preview.css"><main id="pages"></main>';
+ 
+-function pageServer({ localEditions = false } = {}) {
++/**
++ * Most tests check one setting at a time, so "和文 Binder" starts from the plain defaults for them:
++ * no cover, contents page or punch hole guides. Pass authorTemplate to serve it as people get it.
++ */
++function plainBinder(source) {
++  const plain = source.replace(/^  binder: \{.*?^  \} \},$/msu,
++    '  binder: { name: "binderPreset", description: "binderDescription", settings: { ...defaults } },');
++  assert.notEqual(plain, source);
++  return plain;
++}
++
++function pageServer({ localEditions = false, authorTemplate = false } = {}) {
+   return createServer(async (request, response) => {
+     const { pathname } = new URL(request.url, "http://localhost/");
+     if (pathname === "/") {
+@@ -52,7 +63,7 @@
+     try {
+       const bytes = await readFile(path.join(root, pathname));
+       response.setHeader("Content-Type", contentType);
+-      response.end(bytes);
++      response.end(!authorTemplate && pathname === "/src/settings.js" ? plainBinder(bytes.toString()) : bytes);
+     } catch {
+       response.writeHead(404).end();
+     }
+@@ -185,7 +196,7 @@
+ });
+ 
+ test("A4 のどのテンプレートでも、『Plurality』の註はほとんど分かれず、上に大きな空きも残らない", fullLibraryOnly, async t => {
+-  const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
++  const server = pageServer({ localEditions: true, authorTemplate: true }).listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+   const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+@@ -3534,4 +3545,57 @@
+     const list = button.parentElement.getBoundingClientRect();
+     return button.parentElement.scrollTop > 0 && item.top >= list.top && item.bottom <= list.bottom;
+   }), "opening the contents makes the current heading visible");
++});
++
++test("初めて開くと、和文 Binder がパンチ穴・表紙・目次つきで選ばれている", async t => {
++  const server = pageServer({ authorTemplate: true }).listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const file = { name: "a.md", mimeType: "text/markdown", buffer: Buffer.from("# 題\n\n###### 作者\n\n文。\n\n## 節\n\n文。\n\n### 小さな節\n\n文。[^a]\n\n[^a]: 註。\n") };
++  const ready = () => page.waitForFunction(() => document.querySelector("#pages h1") && !document.querySelector("#print-button").disabled);
++  const book = () => page.evaluate(() => ({
++    cover: Boolean(document.querySelector("#pages [data-front='cover']")),
++    contents: Boolean(document.querySelector("#pages .printed-toc-leader")),
++    ...Object.fromEntries(["binding", "cover", "toc"].map(key => ["set-" + key, document.querySelector(`#setting-${key} button`).getAttribute("aria-pressed")])),
++    name: document.getElementById("template-name").textContent,
++    changed: !document.getElementById("template-changes").hidden,
++  }));
++  const complete = { cover: true, contents: true, "set-binding": "true", "set-cover": "true", "set-toc": "true", name: "和文 Binder", changed: false };
++  await page.locator("#file-input").setInputFiles(file);
++  await ready();
++  assert.deepEqual(await book(), complete);
++  await page.reload();
++  await ready();
++  assert.deepEqual(await book(), complete);
++
++  // What people change is kept, and choosing the template again brings the cover back.
++  await page.locator("#setting-cover button").click();
++  await page.waitForFunction(() => !document.querySelector("#pages [data-front='cover']"));
++  assert.equal((await book()).changed, true);
++  await page.reload();
++  await ready();
++  assert.equal((await book()).cover, false);
++  await page.locator("#template-name").click();
++  await page.locator('#presets .preset[data-style-id="binder"]').click();
++  await page.waitForFunction(() => document.querySelector("#pages [data-front='cover']"));
++  assert.deepEqual(await book(), complete);
++
++  // Pinning it does not make it a style of their own.
++  await page.locator("#template-name").click();
++  await page.locator('#presets .style-pin[data-style-id="binder"]').click();
++  await page.keyboard.press("Escape");
++  await page.locator("#document-name").click();
++  await page.locator("#mobile-finish").click();
++  await page.locator("#clear-style").check();
++  await page.locator('#finish-form [data-text="deleteFinish"]').click();
++  await page.locator("#finished").waitFor();
++  assert.equal(await page.locator("#finished-styles").isVisible(), false);
++  await page.locator("#restart").click();
++  await page.locator("#file-input").setInputFiles(file);
++  await ready();
++  assert.deepEqual(await book(), complete);
+ });
+--- a/tests/ulss.test.mjs
++++ b/tests/ulss.test.mjs
+@@ -1,4 +1,5 @@
+ import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
+ import test from "node:test";
+ import { defaults, headingColors, migrateStoredSettings, presets, restoreSettings } from "../src/settings.js";
+ import { generateULSS } from "../src/ulss/generate.js";
+@@ -161,4 +162,9 @@
+   assert.doesNotMatch(plain, /inline-strong \{\s+font-color/u);
+   assert.equal(parseULSS(plain, { ...defaults, sc: "#af3029" }).settings.sc, "#000000");
+   assert.equal(restoreSettings({ ec: "#af3029" }).sc, "#af3029");
++});
++
++test("和文 Binder の設定は、配る .ulss と同じ", async () => {
++  const source = await readFile(new URL("../styles/wabun-binder.ulss", import.meta.url), "utf8");
++  assert.deepEqual(parseULSS(source).settings, presets.binder.settings);
+ });
