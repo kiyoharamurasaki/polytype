@@ -674,7 +674,8 @@ async function fillPageFeet(pages, isCurrent) {
     const style = getComputedStyle(body);
     const line = parseFloat(style.lineHeight);
     const room = () => spaceBelow(body);
-    if (room() < line - 1) continue;
+    // Above notes, even part of a line shows as a gap that the setting for the space above the rule does not explain.
+    if (room() < (page.querySelector(".fn")?.childElementCount ? 2 : line - 1)) continue;
     // A page ends at its last block. Its margin after that block does not need space on the paper.
     last.style.marginBlockEnd = "0";
     const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;

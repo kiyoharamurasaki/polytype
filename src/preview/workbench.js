@@ -330,7 +330,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
       if (!heading || !root.contains(heading)) return;
       event.preventDefault();
       showHeading(heading);
+      return;
     }
+    // A click on the paper must not leave the page. The browser opens the link with Command or Control, and with the keyboard.
+    if (event.detail && !event.target.closest('a[href^="#"]') && event.target.closest("a[href]")) event.preventDefault();
   });
   mobile.addEventListener("change", () => arrange());
   previous.addEventListener("click", () => go(active - 1));
@@ -404,6 +407,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
           pages.forEach((page, index) => addPageFurniture(page, index + 1, newSettings, heads[index]));
           drawBindingGuides();
           arrange(showCover, previousSheet, readingPosition);
+          for (const link of root.querySelectorAll('a[href]:not([href^="#"])')) {
+            link.target = "_blank";
+            link.rel = "noopener";
+          }
           if (frontSheets.length) fitCoverText(frontSheets[0]);
           layout = { images, language, coverKey, contentsTitle, settings: newSettings };
         },

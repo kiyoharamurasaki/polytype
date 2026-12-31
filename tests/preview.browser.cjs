@@ -3228,6 +3228,49 @@ test("終えるとき、保存した自分のスタイルは残し、残って�
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
 });
 
+test("紙の上のリンクはふつうに押しても離れず、注の線の上は設定どおりに近い", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await context.route("https://example.com/**", route => route.fulfill({ contentType: "text/html", body: "ok" }));
+  const page = await context.newPage();
+  const start = "http://127.0.0.1:" + server.address().port + "/index.html";
+  await page.goto(start);
+  const notes = Array.from({ length: 40 }, (_, i) => i + 1);
+  const text = "# 旅\n\n[外](https://example.com/)と[中](#later)と本文。\n\n" +
+    notes.map(i => "本文を続けて、行を重ねる。".repeat(9 + i % 4) + "[^" + i + "]\n\n").join("") + "## 後ろ {#later}\n\n本文。\n\n" +
+    notes.map(i => "[^" + i + "]: " + "注の文を続ける。".repeat(3 + i % 3 * 5) + "\n").join("\n");
+  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 2 && !document.querySelector("#print-button").disabled);
+  const left = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].slice(0, -1).map(sheet => {
+    const body = sheet.querySelector(".tb");
+    const last = body.lastElementChild;
+    return body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
+  }));
+  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 6), JSON.stringify(left));
+  const outside = page.locator('#pages a[href="https://example.com/"]');
+  await outside.click();
+  await page.waitForTimeout(200);
+  assert.equal(page.url().split("#")[0], start);
+  assert.equal(context.pages().length, 1);
+  const opened = context.waitForEvent("page");
+  await outside.click({ modifiers: ["ControlOrMeta"] });
+  const fromPointer = await opened;
+  await fromPointer.waitForURL("https://example.com/");
+  await fromPointer.close();
+  const entered = context.waitForEvent("page");
+  await outside.press("Enter");
+  const fromKeyboard = await entered;
+  await fromKeyboard.waitForURL("https://example.com/");
+  await fromKeyboard.close();
+  assert.equal(page.url(), start);
+  await page.locator("#pages a", { hasText: "中" }).click();
+  await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
+});
+
 test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");

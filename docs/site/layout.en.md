@@ -14,7 +14,7 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
 
 ## What if a page ends short?
 
-When a page would end a line or more short, space is added in this order. The last page of a chapter is left as it is.
+When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
 
 1. Line spacing, up to 6%.
 2. Around headings, figures, tables, quotes and lists, up to 1.5 lines.

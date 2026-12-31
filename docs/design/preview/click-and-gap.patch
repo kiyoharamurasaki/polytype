@@ -1,0 +1,138 @@
+diff --git a/docs/DESIGN.md b/docs/DESIGN.md
+index f4f7574..74385b2 100644
+--- a/docs/DESIGN.md
++++ b/docs/DESIGN.md
+@@ -67,6 +67,7 @@
+ - **最初の画面（原稿がまだないとき）**：出すのは、初めて来たとき、「終える」の後、前回開いていたのが見本（『Plurality』・組版チェック用）のとき（2026-12-28）。自分の原稿を開いていたなら、2回目からは、このブラウザに残っている前回の原稿とスタイルで、いきなり組版画面を開く（「終える」で消すまで残す）。ヘッダーはロゴ・明暗・言語だけ、ツールバー・パネル・目次・ページのバーは隠す。中央に一列で（列の幅は中身に合わせ、日本語の文は折り返さない）：①**できることを2行**（黄色の点を頭に付けた箇条。拡張子は2行とも括弧で添えてそろえ、枠の文はその拡張子だけで短く言う。説明やキャッチコピーではなく機能の名前として。2行は同じ重さ。ボタンは付けない）「Markdown（.md）をレイアウトして、PDF にする」「Ulysses のスタイル（.ulss）を、見ながら編集する」②その下に**入り口は1つだけ**の点線の枠：「.md か .ulss をここにドロップ」、小さく「⌘V で貼り付けても。どちらなのかは中身を見て判断します」、黄色のボタン［ファイルを選ぶ］。原稿用とスタイル用で入り口を分けない（.md・.txt・.ulss のファイルでも、貼り付けた原稿やスタイルのコードでも、中身で見分けて開く。Ulysses の「編集」でエディタに開いたスタイルのコードを、そのままコピーして貼れるように）③ずっと下に小さく「『Plurality』を組んでみる　日本語版・English・Deutsch」（plurality.net にある版のうち、画面の言語と同じ3つ）（下線の文字だけ。押せば一発）。「ブラウザの外に出ない」と GitHub へのリンクは、この列には置かずフッターに任せる。本か原稿を入れると、ツールバー・パネルなどが**ふわっと出てくる**（0.35秒の淡いフェードと 4px の持ち上がり。「動きを減らす」の設定では動かさない）。画面のどこにドロップしても、どこで ⌘V しても読み込む。原稿の窓の「閉じる」で、この画面に戻れる。
+ - **作業を終える**：ヘッダーの「終える」で確認の窓。原稿と画像は消す、「調整中の設定も消す」は選べる（既定は消さない）。保存した自分のスタイルは消さず、残っていることを終わりの画面に書く（作者、2026-12-31）、印刷した紙や書き出したファイルは消えないこと。「消して終える」（赤）。終えると「このブラウザから消しました」の画面（何を消して何を残したか、もともとサーバーには送っていないこと、「新しく始める」）。
+ - **コーヒーは控えめに**：Polytype について のページのライセンスの段に、小さな一行（「Polytype は無料です。気に入ったら、コーヒーを一杯。」）だけ。組版画面・フッター・終わりの画面には出さない。外部のページへのリンクだけ（寄付サービスの埋め込みやスクリプトは使わない）。寄付先のサービスは未定。
++- **紙の上のリンク**（作者、2026-12-31）：マウスで押しても、開いているページから離れない。⌘（Windows は Ctrl）を押しながら押すと、新しいタブで開く。原稿の中の見出しや注へのリンクは、そのまま移動する。
+ - **文字を途中で切らない**：書体名（W3 か W6 か）、単位（mm）、選択肢の名前などを省略記号や欄の幅で切らない。入りきらないなら、まずラベルの列を詰めて値の列を広げる。それでも入らないときだけ、欄をラベルの下の全幅の行に移す（右端と左端がそろわなくなるので最後の手段）。
+ - **パネルの行**：ラベルは左の決まった幅（116px。ドイツ語の「Zeilenabstand」のように長い語は、ラベルの中で2行に折り返す。語の切れ目はソフトハイフン（U+00AD）で指定し、画面の `lang` を言語に合わせてハイフネーションを効かせる。ラベルが列を押し広げて、値の欄の左端がずれてはいけない）、値の欄はそのすぐ右から**右端まで**いっぱい。選択欄も、切り替え（両端揃え／左揃え、mm／in）も、数値の欄も、すべて右端でそろえる（数値の欄は入力が伸び、単位と上下の矢印は右端）。切り替えの各ボタンは等分の幅で、文字の大きさは他の欄と同じ 12px。パネルの幅は 312px。
+ - **揃えは線のアイコンで**：両端揃え・左揃えの切り替えは、文字ではなく行を表す線の絵（両端揃えは長さのそろった線、左揃えは長さの不ぞろいな線）で示す。名前は `aria-label` と、マウスを重ねたときの表示に。言語によって文字が窮屈になるのを避けるため。 両端揃えの最後の行だけは短い（最後の行は左寄せ）。引用と註の揃えも「両端・左」の2つだけ。「本文と同じ」は見せない。初めは本文と同じ側が選ばれていて、本文を変えると一緒に変わる（作者、2026-12-29）。
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index c7c5b37..d3c4118 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -14,7 +14,7 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
+ 
+ ## Was passiert, wenn unten Platz bleibt?
+ 
+-Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
++Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
+ 
+ 1. Zeilenabstand, bis zu 6 %.
+ 2. Um Überschriften, Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 Zeilen.
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 66699a4..574760c 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -14,7 +14,7 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
+ 
+ ## What if a page ends short?
+ 
+-When a page would end a line or more short, space is added in this order. The last page of a chapter is left as it is.
++When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
+ 
+ 1. Line spacing, up to 6%.
+ 2. Around headings, figures, tables, quotes and lists, up to 1.5 lines.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 3915d28..3d4c6f2 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -14,7 +14,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ## ページの下があいたら？
+ 
+-ページの下が1行以上あくときは、次の順に少しずつ広げます。章の最後のページは広げません。
++ページの下が1行以上あくときは、次の順に少しずつ広げます。注のあるページでは、1行より小さい空きも広げて、本文と注の線の間を設定どおりに近づけます。章の最後のページは広げません。
+ 
+ 1. 行送りを、最大6%。
+ 2. 見出し・図・表・引用・リストの前後を、最大1.5行。
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 951e9b2..60eedd9 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -674,7 +674,8 @@ async function fillPageFeet(pages, isCurrent) {
+     const style = getComputedStyle(body);
+     const line = parseFloat(style.lineHeight);
+     const room = () => spaceBelow(body);
+-    if (room() < line - 1) continue;
++    // Above notes, even part of a line shows as a gap that the setting for the space above the rule does not explain.
++    if (room() < (page.querySelector(".fn")?.childElementCount ? 2 : line - 1)) continue;
+     // A page ends at its last block. Its margin after that block does not need space on the paper.
+     last.style.marginBlockEnd = "0";
+     const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
+diff --git a/src/preview/workbench.js b/src/preview/workbench.js
+index 2c9b3f9..920ff40 100644
+--- a/src/preview/workbench.js
++++ b/src/preview/workbench.js
+@@ -330,7 +330,10 @@ export function createWorkbench(elements, mobile, t, pageLabel) {
+       if (!heading || !root.contains(heading)) return;
+       event.preventDefault();
+       showHeading(heading);
++      return;
+     }
++    // A click on the paper must not leave the page. The browser opens the link with Command or Control, and with the keyboard.
++    if (event.detail && !event.target.closest('a[href^="#"]') && event.target.closest("a[href]")) event.preventDefault();
+   });
+   mobile.addEventListener("change", () => arrange());
+   previous.addEventListener("click", () => go(active - 1));
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 75dd88c..a5f7721 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -142,6 +142,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ #view { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px 48px; background: var(--desk); }
+ /* スペースキーを押すと、画面のまわりに枠が付いていた（作者、2026-12-30） */
+ #view:focus-visible { outline: none; }
++#pages a:not([href^="#"]) { cursor: auto; }
+ #view[data-pan-ready], #view[data-pan-ready] * { cursor: grab; }
+ #view[data-panning], #view[data-panning] * { cursor: grabbing; user-select: none; }
+ #preview-wrap { position: relative; width: var(--preview-width, 0px); min-width: 100%; height: var(--preview-height, 0px); overflow: clip; overflow-clip-margin: 24px; }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 3787155..fe392fe 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3219,6 +3219,41 @@ test("終えるとき、保存した自分のスタイルは残し、残って
+   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
+ });
+ 
++test("紙の上のリンクはふつうに押しても離れず、注の線の上は設定どおりに近い", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await context.route("https://example.com/**", route => route.fulfill({ contentType: "text/html", body: "ok" }));
++  const page = await context.newPage();
++  const start = "http://127.0.0.1:" + server.address().port + "/index.html";
++  await page.goto(start);
++  const notes = Array.from({ length: 40 }, (_, i) => i + 1);
++  const text = "# 旅\n\n[外](https://example.com/)と[中](#later)と本文。\n\n" +
++    notes.map(i => "本文を続けて、行を重ねる。".repeat(9 + i % 4) + "[^" + i + "]\n\n").join("") + "## 後ろ {#later}\n\n本文。\n\n" +
++    notes.map(i => "[^" + i + "]: " + "注の文を続ける。".repeat(3 + i % 3 * 5) + "\n").join("\n");
++  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
++  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 2 && !document.querySelector("#print-button").disabled);
++  const left = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].slice(0, -1).map(sheet => {
++    const body = sheet.querySelector(".tb");
++    const last = body.lastElementChild;
++    return body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
++  }));
++  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 6), JSON.stringify(left));
++  const outside = page.locator('#pages a[href="https://example.com/"]');
++  await outside.click();
++  await page.waitForTimeout(200);
++  assert.equal(page.url().split("#")[0], start);
++  assert.equal(context.pages().length, 1);
++  const opened = context.waitForEvent("page");
++  await outside.click({ modifiers: ["ControlOrMeta"] });
++  assert.equal((await opened).url(), "https://example.com/");
++  await page.locator("#pages a", { hasText: "中" }).click();
++  await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
++});
++
+ test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");

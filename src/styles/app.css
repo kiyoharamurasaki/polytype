@@ -142,6 +142,7 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 #view { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px 48px; background: var(--desk); }
 /* スペースキーを押すと、画面のまわりに枠が付いていた（作者、2026-12-30） */
 #view:focus-visible { outline: none; }
+#pages a:not([href^="#"]) { cursor: auto; }
 #view[data-pan-ready], #view[data-pan-ready] * { cursor: grab; }
 #view[data-panning], #view[data-panning] * { cursor: grabbing; user-select: none; }
 #preview-wrap { position: relative; width: var(--preview-width, 0px); min-width: 100%; height: var(--preview-height, 0px); overflow: clip; overflow-clip-margin: 24px; }

@@ -14,7 +14,7 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
 
 ## Was passiert, wenn unten Platz bleibt?
 
-Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
+Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
 
 1. Zeilenabstand, bis zu 6 %.
 2. Um Überschriften, Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 Zeilen.
