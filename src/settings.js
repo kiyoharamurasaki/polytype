@@ -37,7 +37,7 @@ const headingFields = levels => levels.flatMap(level => [
 export const groups = [
   ["paperGroup", [
     choice("paper", "paper", "A4", Object.fromEntries(Object.keys(paperSizes).map(name => [name, name]))),
-    choice("ts", "sides", "yes", { yes: "duplex", no: "simplex" }),
+    choice("ts", "sides", "yes", { yes: "sidesTwo", no: "sidesOne" }),
     choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
   ]],
   ["bookbinding", [

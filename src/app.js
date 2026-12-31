@@ -31,11 +31,11 @@ const alignmentChoices = new Set(["align", "h1a", "qa", "fna", "dp", "hda", "pna
 const letterFields = new Set(["em", "quote"]);
 // Quotes and notes start with the alignment of the text. The panel shows which one that is.
 const followsBody = new Set(["qa", "fna"]);
-const paperChoices = { binding: "holes", cover: "cover", toc: "contents", hd: "chapter" };
+const paperChoices = { binding: "holes", cover: "cover", toc: "contents" };
 const bookOptionField = key => ({ key, label: key, type: "bookOption", options: { yes: "includeOnPaper", no: "omitFromPaper" } });
 // How the manuscript is read. It belongs to the manuscript, not to the style.
 const lineBreakField = { key: "lineBreaks", label: "lineBreaks", type: "choice", options: { ulysses: "breakParagraph", markdown: "breakJoin" } };
-const segmentedChoices = new Set([...alignmentChoices, "lineBreaks", "unit", "ts", "binding", "hd", "hyph", "em", "quote", "cover", "toc"]);
+const segmentedChoices = new Set([...alignmentChoices, "lineBreaks", "unit", "ts", "binding", "hyph", "em", "quote", "cover", "toc"]);
 const previous = loadSession();
 const savedManuscript = previous.manuscript;
 const state = {
@@ -359,6 +359,8 @@ function saveSetting(key, value, restoreOnly = false) {
   const settings = { ...state.settings };
   settings[key] = settingValue(key, value, settings[key]);
   if (key === "sc") settings.ec = settings.sc;
+  // The three header buttons also say whether there is a header at all.
+  if (key === "hda" && !restoreOnly) settings.hd = value === "none" ? "none" : "chapter";
   if (key === "paper" && settings.paper !== before.settings.paper) {
     if (settings.paper === "Kindle") Object.assign(settings, kindleLayout);
     else if (before.settings.paper === "Kindle") Object.assign(settings, state.kindlePrevious ?? paperLayout(defaults));
@@ -501,7 +503,10 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       row.append(label, line);
       return row;
     }
-    const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align : value;
+    const shown = followsBody.has(field.key) && value === "inherit" ? state.settings.align :
+      field.key === "hda" && state.settings.hd === "none" ? "none" : value;
+    // Pressing the chosen button again switches these off.
+    const off = letterFields.has(field.key) ? "normal" : field.key === "hda" ? "none" : null;
     for (const [key, text] of Object.entries(field.options)) {
       if ((followsBody.has(field.key) && key === "inherit") || (letterFields.has(field.key) && key === "normal")) continue;
       const button = document.createElement("button");
@@ -515,7 +520,7 @@ function adjustmentRow(field, value = state.settings[field.key], onChange = valu
       if (icon) button.append(icon);
       else button.textContent = t(text);
       button.addEventListener("click", () => {
-        const chosen = letterFields.has(field.key) && button.getAttribute("aria-pressed") === "true" ? "normal" : key;
+        const chosen = off && button.getAttribute("aria-pressed") === "true" ? off : key;
         onChange(chosen);
         if (field.key === "align") for (const name of followsBody) {
           if (state.settings[name] !== "inherit") continue;
@@ -597,7 +602,7 @@ function drawControls() {
     const legend = document.createElement("legend");
     const rows = document.createElement("div");
     rows.id = "settings-group-" + key;
-    rows.append(...fields.filter(field => field.key !== "ec").map(field => adjustmentRow(field)));
+    rows.append(...fields.filter(field => !["ec", "hd"].includes(field.key)).map(field => adjustmentRow(field)));
     if (key === "body") rows.append(adjustmentRow(lineBreakField, state.manuscript?.mode, changeLineBreaks));
     if (extra) {
       const details = document.createElement("details");
@@ -684,7 +689,6 @@ function showRelevantSettings(animate = false) {
   for (const button of $("setting-lineBreaks").children) {
     button.setAttribute("aria-pressed", String(button.dataset.value === state.manuscript?.mode));
   }
-  showRow("hda", settings.hd !== "none");
   for (const key of ["dw", "dp"]) showRow(key, Number(settings.dl) > 0);
   if (state.manuscript && !parsed) return;
   const html = parsed && [...parsed.blocks, ...parsed.notes.values()].map(part => part.html).join("\n");
@@ -1286,10 +1290,10 @@ document.querySelectorAll("[data-check-sample]").forEach(button => {
   });
 });
 
-function sourcePageLabel(sheet) {
+function sourcePageLabel(sheet, total) {
   if (sheet.dataset.front === "cover") return t("cover");
   if (sheet.dataset.front === "blank") return t("coverBack");
-  return q().page(sheet.dataset.pageNumber);
+  return q().pageOf(sheet.dataset.pageNumber, total);
 }
 
 function showPageSource(step = 0, from = workbench.currentSheet()) {
@@ -1298,7 +1302,7 @@ function showPageSource(step = 0, from = workbench.currentSheet()) {
   const sheet = sheets[index];
   if (!sheet) return;
   if (step) workbench.showSheet(sheet);
-  $("source-page-number").value = sourcePageLabel(sheet);
+  $("source-page-number").value = sourcePageLabel(sheet, workbench.pages.length);
   $("src").lang = state.manuscript.lang;
   $("src").textContent = workbench.sourceFor(sheet) || t("noPageSource");
   $("src").scrollTop = 0;
@@ -1534,8 +1538,8 @@ $("finish-form").addEventListener("submit", async event => {
   $("restart").focus();
 });
 $("restart").addEventListener("click", () => { $("finished").hidden = true; visibleScreen(); });
-$("restore-presets").addEventListener("click", () => {
-  if (!library.restoreDefaults()) return;
+$("restore-presets").addEventListener("click", async () => {
+  if (!await library.restoreDefaults()) return;
   if (Object.hasOwn(presets, state.styleId)) {
     const style = library.get(state.styleId);
     state.styleName = style.name;

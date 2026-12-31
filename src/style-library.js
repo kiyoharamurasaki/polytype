@@ -81,13 +81,29 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     return item ? replace({ ...item, pinned: !item.pinned }) : false;
   }
 
-  function action(label, callback) {
+  function action(label, callback, name) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn";
     button.textContent = t(label);
+    if (name) button.setAttribute("aria-label", t(name));
     button.addEventListener("click", callback);
     return button;
+  }
+
+  /** Asks in a Polytype window. Resolves to true only when the named button is pressed. */
+  function confirm(kind, name = "", text = kind + "Prompt", accept = kind + "Confirm") {
+    const dialog = $("confirm-dialog");
+    const button = $("confirm-accept");
+    $("confirm-title").textContent = t(kind + "Title").replace("{name}", () => name);
+    $("confirm-text").textContent = t(text);
+    button.textContent = t(accept);
+    button.className = kind === "deleteStyle" ? "btn destructive" : "btn primary";
+    dialog.showModal();
+    return new Promise(resolve => {
+      button.onclick = () => { resolve(true); dialog.close(); };
+      dialog.addEventListener("close", () => resolve(false), { once: true });
+    });
   }
 
   function draw() {
@@ -110,7 +126,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       const metadata = document.createElement("span");
       metadata.textContent = [style.author, $("style-language").querySelector(`[value="${style.language}"]`)?.textContent, style.paper].filter(Boolean).join(" · ");
       row.append(name, metadata, action("download", () => download(style)));
-      row.append(action("renameStyle", () => edit(style)), action("deleteStyle", () => remove(style)));
+      row.append(action("renameShort", () => edit(style), "renameStyle"), action("deleteConfirm", () => remove(style), "deleteStyle"));
       return row;
     }));
   }
@@ -137,8 +153,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     $("saved-style-name").select();
   }
 
-  function remove(item) {
-    if (!window.confirm(t("deleteStylePrompt") + " " + item.name)) return;
+  async function remove(item) {
+    const text = Object.hasOwn(presets, item.id) ? "deletePresetPrompt" : "deleteStylePrompt";
+    if (!await confirm("deleteStyle", item.name, text, "deleteConfirm")) return;
     const nextHidden = Object.hasOwn(presets, item.id) ? [...hidden, item.id] : hidden;
     if (!store(styles.filter(style => style.id !== item.id), nextHidden)) return;
     deleted(item.id);
@@ -157,7 +174,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
   });
   $("style-language").addEventListener("change", draw);
   $("style-search").addEventListener("input", draw);
-  $("saved-style-form").addEventListener("submit", event => {
+  $("saved-style-form").addEventListener("submit", async event => {
     event.preventDefault();
     const name = $("saved-style-name").value.trim();
     if (!name) {
@@ -166,7 +183,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
       return;
     }
     const existing = !editing && templates().find(item => item.name.normalize("NFC") === name.normalize("NFC"));
-    if (existing && !window.confirm(t("replaceStylePrompt").replace("{name}", () => name))) return;
+    if (existing && !await confirm("replaceStyle", name)) return;
     const style = {
       ...(editing ?? capture()),
       id: editing?.id ?? existing?.id ?? crypto.randomUUID(),
@@ -181,8 +198,8 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
     else select(style);
   });
 
-  function restoreDefaults() {
-    if (!window.confirm(t("restorePresetsPrompt"))) return false;
+  async function restoreDefaults() {
+    if (!await confirm("restorePresets", "", "restorePresetsPrompt", "restoreConfirm")) return false;
     return store(saved(), []);
   }
 

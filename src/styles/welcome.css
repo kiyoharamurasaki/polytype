@@ -20,7 +20,7 @@
 .welcome-title { position: relative; top: -4px; margin: 0; font-size: 56px; }  /* ロゴの上下を、文字の l の上端から y の下端までにそろえる */
 .welcome-start .drop-area { flex: 1; align-content: center; margin-top: 24px; }  /* 左の下端が、右の絵の下端とそろう */
 .welcome-start .sample-links { justify-content: center; margin-top: 16px; }  /* 枠の中のボタンと同じ中心線 */
-.welcome-start .sample-links > span { margin-inline-end: 12px; }
+.welcome-start .sample-links > span { flex-basis: 100%; text-align: center; }  /* 名前の下に、2つの版を横に並べる（作者、2026-12-31） */
 .welcome-start .sample-links .text-link { padding-inline: 0; }
 .welcome-start .sample-links .text-link + .text-link { margin-inline-start: 12px; }
 
@@ -57,7 +57,6 @@
 #welcome[data-quiet] .welcome-title { top: 0; margin: 0; font-size: 34px; }
 #welcome[data-quiet] .drop-area { margin-top: 24px; }
 #welcome[data-quiet] .sample-links { justify-content: center; margin-top: 18px; }
-#welcome[data-quiet] .sample-links > span { flex-basis: auto; margin-inline-end: 12px; }
 
 /* ---- 2画面目：どんなツールか ---- */
 .welcome-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px 48px; width: min(860px, 100% - 64px); margin: 0 auto; padding: 28px 0 48px; border-top: 1px solid var(--ui); }

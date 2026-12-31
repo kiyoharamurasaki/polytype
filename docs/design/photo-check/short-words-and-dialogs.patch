@@ -1,0 +1,369 @@
+diff --git a/index.html b/index.html
+index 95f26fd..602250a 100644
+--- a/index.html
++++ b/index.html
+@@ -225,7 +225,6 @@
+   <input type="file" id="file-input" accept=".md,.markdown,.txt,.textpack,.ulss,.ulstyle,text/plain,text/markdown" hidden>
+   <section id="color-popover" class="document-popover color-popover" popover>
+     <div class="color-grid"></div>
+-    <label class="color-code"><span data-text="colorCode">色番号</span> <input type="text" spellcheck="false" autocomplete="off"></label>
+   </section>
+   <input type="file" id="image-input" accept="image/*" multiple hidden>
+ 
+@@ -326,6 +325,11 @@
+       <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" data-text="storeStyle">保存</button></div>
+     </form>
+   </dialog>
++  <dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
++    <h2 id="confirm-title"></h2>
++    <p id="confirm-text"></p>
++    <div class="dialog-actions"><button class="btn" type="button" data-dismiss data-text="cancel">キャンセル</button><button class="btn primary" type="button" id="confirm-accept"></button></div>
++  </dialog>
+   <dialog id="style-changes-dialog" aria-labelledby="template-changes">
+     <ul id="style-differences"></ul>
+     <p data-style-error role="alert" hidden></p>
+diff --git a/src/app.js b/src/app.js
+index 8b3a7f8..7deeef2 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1538,8 +1538,8 @@ $("finish-form").addEventListener("submit", async event => {
+   $("restart").focus();
+ });
+ $("restart").addEventListener("click", () => { $("finished").hidden = true; visibleScreen(); });
+-$("restore-presets").addEventListener("click", () => {
+-  if (!library.restoreDefaults()) return;
++$("restore-presets").addEventListener("click", async () => {
++  if (!await library.restoreDefaults()) return;
+   if (Object.hasOwn(presets, state.styleId)) {
+     const style = library.get(state.styleId);
+     state.styleName = style.name;
+diff --git a/src/color-picker.js b/src/color-picker.js
+index 85d804d..3bb8c78 100644
+--- a/src/color-picker.js
++++ b/src/color-picker.js
+@@ -3,9 +3,7 @@ import { flexoki, hues, inkRows } from "./flexoki.js";
+ /** One small window with the Flexoki colours that read well on paper, shared by every colour setting. */
+ export function createColorPicker(popover, t) {
+   const grid = popover.querySelector(".color-grid");
+-  const code = popover.querySelector("input");
+   let opener;
+-  let current;
+   let choose;
+ 
+   const buttons = inkRows.flat().map(({ hue, step }) => {
+@@ -22,8 +20,6 @@ export function createColorPicker(popover, t) {
+   grid.append(...buttons);
+ 
+   function show(value) {
+-    current = value;
+-    code.value = value;
+     const chosen = buttons.find(button => button.value === value);
+     for (const button of buttons) {
+       button.setAttribute("aria-pressed", String(button === chosen));
+@@ -43,11 +39,6 @@ export function createColorPicker(popover, t) {
+     event.preventDefault();
+     next.focus();
+   });
+-  code.addEventListener("change", () => {
+-    const digits = /^#?([\da-f]{6}|[\da-f]{3})$/iu.exec(code.value.trim())?.[1].toLowerCase();
+-    if (digits) pick("#" + (digits.length === 3 ? digits.replace(/./gu, "$&$&") : digits));
+-    else code.value = current;
+-  });
+   popover.addEventListener("toggle", event => {
+     opener?.setAttribute("aria-expanded", String(event.newState === "open"));
+   });
+diff --git a/src/settings.js b/src/settings.js
+index 15562ab..1094128 100644
+--- a/src/settings.js
++++ b/src/settings.js
+@@ -37,7 +37,7 @@ const headingFields = levels => levels.flatMap(level => [
+ export const groups = [
+   ["paperGroup", [
+     choice("paper", "paper", "A4", Object.fromEntries(Object.keys(paperSizes).map(name => [name, name]))),
+-    choice("ts", "sides", "yes", { yes: "duplex", no: "simplex" }),
++    choice("ts", "sides", "yes", { yes: "sidesTwo", no: "sidesOne" }),
+     choice("unit", "unit", "mm", { mm: "mm", in: "in" }),
+   ]],
+   ["bookbinding", [
+diff --git a/src/strings.js b/src/strings.js
+index b7fe510..80b513b 100644
+--- a/src/strings.js
++++ b/src/strings.js
+@@ -40,7 +40,9 @@ const strings = {
+   latinFont: ["欧文の書体", "Latin typeface", "Lateinische Schrift"],
+   plainShape: ["普通", "Regular", "Normal"],
+   restorePresets: ["はじめのテンプレートを戻す", "Restore default templates", "Standardvorlagen wiederherstellen"],
+-  restorePresetsPrompt: ["はじめのテンプレートの名前、設定、ピン留めを初期状態に戻しますか？", "Reset the default templates’ names, settings and pins?", "Namen, Einstellungen und Markierungen der Standardvorlagen zurücksetzen?"],
++  restorePresetsTitle: ["はじめのテンプレートに戻しますか？", "Restore the default templates?", "Standardvorlagen wiederherstellen?"],
++  restorePresetsPrompt: ["名前、設定、ピン留めが初めの状態に戻ります。", "Their names, settings and pins will be reset.", "Namen, Einstellungen und Markierungen werden zurückgesetzt."],
++  restoreConfirm: ["戻す", "Restore", "Wiederherstellen"],
+   welcomeWhy: ["Ulysses が好きで作りました。","I made Polytype because I love Ulysses.","Ich mag Ulysses, deshalb habe ich Polytype entwickelt."],
+   welcomeHowTitle: ["使い方","How to use it","So geht’s"],
+   welcomeHow1: ["原稿かスタイルを入れる。","Open a manuscript or a style.","Manuskript oder Stil öffnen."],
+@@ -81,15 +83,21 @@ const strings = {
+   saveStyleAction: ["今の設定を保存…", "Save current settings…", "Aktuelle Einstellungen speichern…"],
+   overwriteStyle: ["上書き保存", "Overwrite style", "Stil überschreiben"],
+   saveStyleCopy: ["別の名前で保存", "Save as…", "Speichern unter…"],
+-  replaceStylePrompt: ["『{name}』を置き換えますか？", "Replace “{name}”?", "„{name}“ ersetzen?"],
++  replaceStyleTitle: ["「{name}」を置き換えますか？", "Replace “{name}”?", "„{name}“ ersetzen?"],
++  replaceStylePrompt: ["同じ名前のスタイルがあります。前の設定は消えます。", "A style with this name already exists. Its settings will be lost.", "Ein Stil mit diesem Namen existiert bereits. Seine Einstellungen gehen verloren."],
++  replaceStyleConfirm: ["置き換える", "Replace", "Ersetzen"],
+   saveStyleError: ["ブラウザにスタイルを保存できませんでした。", "The browser could not save your styles.", "Der Browser konnte deine Stile nicht speichern."],
+   storeStyle: ["保存", "Save", "Speichern"],
+   storeStyleHint: ["このブラウザの中だけに保存します。消えたときのために、.ulss もダウンロードしておくと安心です。", "Saved only in this browser. Download the .ulss file too, in case the browser clears it.", "Wird nur in diesem Browser gespeichert. Lade auch die .ulss-Datei herunter, falls der Browser sie löscht."],
+   useStyle: ["このスタイルを使う", "Use style", "Stil anwenden"],
+   renameStyle: ["スタイル名を変更", "Rename style", "Stil umbenennen"],
+   pinStyle: ["ピン留め", "Pin", "Anheften"],
++  renameShort: ["名前を変更", "Rename", "Umbenennen"],
+   deleteStyle: ["スタイルを削除", "Delete style", "Stil löschen"],
+-  deleteStylePrompt: ["このブラウザからスタイルを削除しますか？", "Delete this style from this browser?", "Diesen Stil aus diesem Browser löschen?"],
++  deleteStyleTitle: ["「{name}」を削除しますか？", "Delete “{name}”?", "„{name}“ löschen?"],
++  deleteStylePrompt: ["このブラウザから消えます。元には戻せません。", "It will be deleted from this browser. This can’t be undone.", "Er wird aus diesem Browser gelöscht. Das lässt sich nicht rückgängig machen."],
++  deletePresetPrompt: ["「はじめのテンプレートを戻す」を押すと、最初の設定で戻せます。", "You can bring back the original with “Restore default templates”.", "Mit „Standardvorlagen wiederherstellen“ holst du das Original zurück."],
++  deleteConfirm: ["削除", "Delete", "Löschen"],
+   cleared: ["またね。", "See you.", "Bis bald."],
+   clearedStyle: ["原稿と画像、調整中の設定を消しました。", "Your manuscript, images and current settings are cleared.", "Manuskript, Bilder und aktuelle Einstellungen sind gelöscht."],
+   savedStylesRemain: ["保存した自分のスタイルは残っています。", "Styles you saved are still here.", "Gespeicherte Stile bleiben erhalten."],
+@@ -126,7 +134,10 @@ const strings = {
+   deleteFinish: ["消して終了", "Delete and finish", "Löschen und beenden"],
+   paperGroup: ["用紙", "Paper", "Papier"],
+   paper: ["大きさ", "Size", "Format"],
+-  sides: ["印刷", "Print", "Druck"],
++  // Long words stay on the left, where there is room. The buttons on the right are short in every language.
++  sides: ["印刷", "Two-sided", "Beidseitig"],
++  sidesTwo: ["両面", "On", "Ein"],
++  sidesOne: ["片面", "Off", "Aus"],
+   duplex: ["両面", "Two-sided", "Beidseitig"],
+   simplex: ["片面", "One-sided", "Einseitig"],
+   unit: ["単位", "Unit", "Einheit"],
+@@ -244,7 +255,6 @@ const strings = {
+   green: ["緑", "Green", "Grün"],
+   cyan: ["青緑", "Cyan", "Cyan"],
+   magenta: ["赤紫", "Magenta", "Magenta"],
+-  colorCode: ["色番号", "Color code", "Farbcode"],
+   customColor: ["ほかの色", "More colors", "Weitere Farben"],
+ };
+ 
+diff --git a/src/style-library.js b/src/style-library.js
+index 772c717..bae97bb 100644
+--- a/src/style-library.js
++++ b/src/style-library.js
+@@ -81,15 +81,31 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+     return item ? replace({ ...item, pinned: !item.pinned }) : false;
+   }
+ 
+-  function action(label, callback) {
++  function action(label, callback, name) {
+     const button = document.createElement("button");
+     button.type = "button";
+     button.className = "btn";
+     button.textContent = t(label);
++    if (name) button.setAttribute("aria-label", t(name));
+     button.addEventListener("click", callback);
+     return button;
+   }
+ 
++  /** Asks in a Polytype window. Resolves to true only when the named button is pressed. */
++  function confirm(kind, name = "", text = kind + "Prompt", accept = kind + "Confirm") {
++    const dialog = $("confirm-dialog");
++    const button = $("confirm-accept");
++    $("confirm-title").textContent = t(kind + "Title").replace("{name}", () => name);
++    $("confirm-text").textContent = t(text);
++    button.textContent = t(accept);
++    button.className = kind === "deleteStyle" ? "btn destructive" : "btn primary";
++    dialog.showModal();
++    return new Promise(resolve => {
++      button.onclick = () => { resolve(true); dialog.close(); };
++      dialog.addEventListener("close", () => resolve(false), { once: true });
++    });
++  }
++
+   function draw() {
+     const locale = $("style-language").value;
+     const text = $("style-search").value.trim().normalize("NFKC").toLowerCase().split(/\s+/u);
+@@ -110,7 +126,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+       const metadata = document.createElement("span");
+       metadata.textContent = [style.author, $("style-language").querySelector(`[value="${style.language}"]`)?.textContent, style.paper].filter(Boolean).join(" · ");
+       row.append(name, metadata, action("download", () => download(style)));
+-      row.append(action("renameStyle", () => edit(style)), action("deleteStyle", () => remove(style)));
++      row.append(action("renameShort", () => edit(style), "renameStyle"), action("deleteConfirm", () => remove(style), "deleteStyle"));
+       return row;
+     }));
+   }
+@@ -137,8 +153,9 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+     $("saved-style-name").select();
+   }
+ 
+-  function remove(item) {
+-    if (!window.confirm(t("deleteStylePrompt") + " " + item.name)) return;
++  async function remove(item) {
++    const text = Object.hasOwn(presets, item.id) ? "deletePresetPrompt" : "deleteStylePrompt";
++    if (!await confirm("deleteStyle", item.name, text, "deleteConfirm")) return;
+     const nextHidden = Object.hasOwn(presets, item.id) ? [...hidden, item.id] : hidden;
+     if (!store(styles.filter(style => style.id !== item.id), nextHidden)) return;
+     deleted(item.id);
+@@ -157,7 +174,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+   });
+   $("style-language").addEventListener("change", draw);
+   $("style-search").addEventListener("input", draw);
+-  $("saved-style-form").addEventListener("submit", event => {
++  $("saved-style-form").addEventListener("submit", async event => {
+     event.preventDefault();
+     const name = $("saved-style-name").value.trim();
+     if (!name) {
+@@ -166,7 +183,7 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+       return;
+     }
+     const existing = !editing && templates().find(item => item.name.normalize("NFC") === name.normalize("NFC"));
+-    if (existing && !window.confirm(t("replaceStylePrompt").replace("{name}", () => name))) return;
++    if (existing && !await confirm("replaceStyle", name)) return;
+     const style = {
+       ...(editing ?? capture()),
+       id: editing?.id ?? existing?.id ?? crypto.randomUUID(),
+@@ -181,8 +198,8 @@ export function createStyleLibrary({ t, language, current, select, renamed, dele
+     else select(style);
+   });
+ 
+-  function restoreDefaults() {
+-    if (!window.confirm(t("restorePresetsPrompt"))) return false;
++  async function restoreDefaults() {
++    if (!await confirm("restorePresets", "", "restorePresetsPrompt", "restoreConfirm")) return false;
+     return store(saved(), []);
+   }
+ 
+diff --git a/src/styles/app.css b/src/styles/app.css
+index d00d7b7..700e0a1 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -285,9 +285,6 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ .color-grid { display: grid; grid-template-columns: repeat(9, 24px); }
+ .color-grid .color-swatch { display: grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; }
+ .color-grid .color-swatch::after { width: 18px; height: 18px; border-color: var(--ui-3); }
+-.color-code { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui); color: var(--tx-2); }
+-.color-code input { flex: 1; min-width: 0; width: 0; height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); font-variant-numeric: tabular-nums; }
+-.color-code input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+ .swatches .color-swatch { display: grid; place-items: center; width: 22px; min-height: 22px; padding: 0; border-radius: 50%; }
+ .color-swatch::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--swatch); border: 1px solid var(--tx-2); }
+ .color-swatch[aria-pressed="true"] { outline: 1px solid var(--accent); outline-offset: -1px; }
+@@ -301,8 +298,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+ }
+ .segmented { gap: 0; }
+ .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
+-/* 英語の言葉は長いので、枠との間を空ける */
+-#side:lang(en) .segmented .btn { font-size: 12px; }
++/* 欧文の言葉と、改行の行の言葉は長いので、枠との間を空ける */
++#side:not(:lang(ja)) .segmented .btn, #setting-lineBreaks .btn { font-size: 12px; }
+ /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
+ /* 3つ並ぶとき、言葉を1行に収める */
+ .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
+@@ -337,6 +334,7 @@ dialog { width: 400px; max-width: calc(100vw - 24px); padding: 18px 20px; }
+ #source-dialog { width: 640px; }
+ dialog::backdrop { background: color-mix(in srgb, var(--flexoki-black) 45%, transparent); }
+ dialog h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
++#confirm-dialog h2 { overflow-wrap: anywhere; }  /* 長い名前も切らない */
+ dialog p { margin: 0 0 10px; }
+ dialog :is(p, li), #finished p { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }
+ dialog label { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+@@ -384,7 +382,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
+ #style-differences li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0; padding-block: 6px; border-block-end: 1px solid var(--ui); }
+ #style-differences .btn { color: var(--tx-2); }
+ /* Print range: two radios drawn as the same segmented switch the panel uses. */
+-#print-form fieldset { display: grid; grid-template-columns: 1fr 100px 100px; align-items: center; row-gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
++#print-form fieldset { display: grid; grid-template-columns: 1fr 112px 112px; align-items: center; row-gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+ #print-form legend { float: left; padding: 0; }
+ #print-form fieldset label { position: relative; justify-content: center; min-height: 24px; padding: 1px 6px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx-2); cursor: pointer; }
+ #print-form fieldset label:has(:focus-visible) { outline: 1px solid var(--accent); outline-offset: 1px; }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index d66fef9..ef63fbe 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -78,6 +78,16 @@ async function chooseSetting(page, key, value) {
+   await setting.locator(`[data-value="${value}"]`).click();
+ }
+ 
++async function answer(page, title, accept) {
++  const dialog = page.locator("#confirm-dialog");
++  await dialog.waitFor();
++  assert.equal(await dialog.locator("h2").textContent(), title);
++  const cancel = dialog.locator("[data-dismiss]");
++  assert.ok(await cancel.evaluate(button => button === document.activeElement));
++  await (accept ? page.locator("#confirm-accept") : cancel).click();
++  await dialog.waitFor({ state: "hidden" });
++}
++
+ async function segmentedValue(page, key) {
+   if (Object.hasOwn(paperToggleOff, key)) {
+     const toggle = page.locator(`#setting-${key}`).getByRole("button");
+@@ -1473,19 +1483,23 @@ test("自分のスタイルを一つの窓で保存し、製本の設定ごと
+   await page.locator("#template-name").click();
+   await page.locator('#templates [data-save-style]:is([data-save-style="new"], [data-save-style="copy"]):visible').click();
+   await page.locator("#saved-style-name").fill("目次なし");
+-  page.once("dialog", dialog => dialog.dismiss());
+   await save.click();
++  await answer(page, "「目次なし」を置き換えますか？", false);
+   assert.equal(await page.locator("#saved-style-dialog").isVisible(), true);
+-  page.once("dialog", dialog => dialog.accept());
+   await save.click();
++  await answer(page, "「目次なし」を置き換えますか？", true);
+   await page.locator("#template-name").click();
+   assert.equal(await saved.count(), 2);
+   assert.equal(await pin.getAttribute("aria-pressed"), "true");
+   await pin.click();
+   assert.equal(await pin.getAttribute("aria-pressed"), "false");
+   assert.deepEqual(await saved.allTextContents(), ["製本の見本A4", "目次なしA4"]);
+-  page.once("dialog", dialog => dialog.accept());
+-  await page.locator("#presets .personal-preset").filter({ has: page.locator(".preset:not([data-built-in])") }).last().locator(".style-delete").click();
++  const removeLast = page.locator("#presets .personal-preset").filter({ has: page.locator(".preset:not([data-built-in])") }).last().locator(".style-delete");
++  for (const accept of [false, true]) {
++    assert.equal(await saved.count(), 2);
++    await removeLast.click();
++    await answer(page, "「目次なし」を削除しますか？", accept);
++  }
+   assert.equal(await saved.count(), 1);
+ });
+ 
+@@ -1538,11 +1552,12 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削
+   await page.emulateMedia({ reducedMotion: "reduce" });
+   assert.deepEqual(await pinMotions(), []);
+   assert.equal(await pinBasic.getAttribute("aria-pressed"), "false");
+-  page.once("dialog", dialog => dialog.accept());
+   await binder.locator(".style-delete").click();
++  assert.match(await page.locator("#confirm-text").textContent(), /戻せます/u);
++  await answer(page, "「手元の Binder」を削除しますか？", true);
+   assert.equal(await binder.count(), 0);
+-  page.once("dialog", dialog => dialog.accept());
+   await page.locator("#restore-presets").click();
++  await answer(page, "はじめのテンプレートに戻しますか？", true);
+   assert.equal(await rows.count(), 3);
+   assert.match(await binder.locator(".preset").textContent(), /和文 Binder/u);
+   assert.equal(await basic.locator(".style-pin").getAttribute("aria-pressed"), "false");
+@@ -2818,15 +2833,10 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め
+   await page.keyboard.press("ArrowRight");
+   await page.keyboard.press("Enter");
+   await inkIs("p strong", "rgb(22, 79, 74)");
+-  await popover.locator("input").fill("何か");
+-  await popover.locator("input").press("Tab");
+-  assert.equal(await popover.locator("input").inputValue(), "#164f4a");
+-  await popover.locator("input").fill("F80");
+-  await popover.locator("input").press("Enter");
+-  await inkIs("p strong", "rgb(255, 136, 0)");
++  assert.equal(await popover.locator("input").count(), 0);
+   await page.keyboard.press("Escape");
+   assert.equal(await popover.isVisible(), false);
+-  assert.equal(await more.getAttribute("value"), "#ff8800");
++  assert.equal(await more.getAttribute("value"), "#164f4a");
+ 
+   const imported = [
+     "inline-strong { font-color: #af3029 }",
+@@ -3133,9 +3143,10 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   assert.equal(await page.locator("#style-results li").count(), 3);
+   await page.locator("#style-language").selectOption("");
+   assert.equal(await page.locator("#style-results li").count(), 7);
+-  page.once("dialog", confirmation => confirmation.accept());
+   await page.locator("#style-results li").filter({ hasText: "改名したスタイル" })
+     .getByRole("button", { name: "Delete style", exact: true }).click();
++  await answer(page, "Delete “改名したスタイル”?", true);
++  assert.equal(await page.locator("#library-dialog").isVisible(), true);
+   assert.equal(await page.locator("#style-results li").count(), 6);
+   await page.locator("#library-dialog [data-dismiss]").click();
+ 

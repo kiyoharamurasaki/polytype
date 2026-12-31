@@ -91,7 +91,7 @@
 }
 
 .markdown-page .tb > :is(h1, h2, h3, h4, h5, h6) + p,
-.markdown-page .tb > .paragraph-continuation {
+.markdown-page .tb > :is(.paragraph-continuation, .marked-lines) {
   text-indent: 0;
 }
 

@@ -276,17 +276,15 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 /* 「＋」：ほかの色。選んだ色が左の丸にないときは、ここにその色を出す */
 .more-colors { display: grid; place-items: center; flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%; corner-shape: round;
   background: linear-gradient(var(--tx-2), var(--tx-2)) center / 9px 1px no-repeat, linear-gradient(var(--tx-2), var(--tx-2)) center / 1px 9px no-repeat; }
-.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { background: none; outline: 1px solid var(--accent); outline-offset: -1px; }
-.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors::after { content: ""; width: 14px; height: 14px; border-radius: 50%; corner-shape: round; background: var(--swatch); border: 1px solid var(--tx-2); }
+/* ほかの色を選んだとき：その色の丸の右に「＋」を残す（作者、2026-12-31） */
+.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { justify-items: start; width: 46px; padding-inline-start: 4px; background-position: right 5px center, right 9px center; border-radius: 11px; }
+.swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors::after { content: ""; width: 14px; height: 14px; border-radius: 50%; corner-shape: round; background: var(--swatch); border: 1px solid var(--tx-2); outline: 1px solid var(--accent); outline-offset: 3px; }
 :is(.color-swatch, .more-colors):focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 /* Flexoki の全色。横に色、下へ行くほど濃い */
 .color-popover.document-popover { inset: auto; width: auto; padding: 12px; }
 .color-grid { display: grid; grid-template-columns: repeat(9, 24px); }
 .color-grid .color-swatch { display: grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; }
 .color-grid .color-swatch::after { width: 18px; height: 18px; border-color: var(--ui-3); }
-.color-code { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui); color: var(--tx-2); }
-.color-code input { flex: 1; min-width: 0; width: 0; height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx); font-variant-numeric: tabular-nums; }
-.color-code input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .swatches .color-swatch { display: grid; place-items: center; width: 22px; min-height: 22px; padding: 0; border-radius: 50%; }
 .color-swatch::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--swatch); border: 1px solid var(--tx-2); }
 .color-swatch[aria-pressed="true"] { outline: 1px solid var(--accent); outline-offset: -1px; }
@@ -300,8 +298,8 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 }
 .segmented { gap: 0; }
 .segmented .btn { flex: 1; align-self: stretch; min-height: 0; border-radius: var(--radius-s); padding: 0 3px; font-size: 13px; color: var(--tx-2); }
-/* 英語の言葉は長いので、枠との間を空ける */
-#side:lang(en) .segmented .btn { font-size: 12px; }
+/* 欧文の言葉と、改行の行の言葉は長いので、枠との間を空ける */
+#side:not(:lang(ja)) .segmented .btn, #setting-lineBreaks .btn { font-size: 12px; }
 /* Chosen looks the same everywhere: a thin yellow ring, no fill. */
 /* 3つ並ぶとき、言葉を1行に収める */
 .segmented:has(> :nth-child(3)) .btn { font-size: 12px; white-space: nowrap; }
@@ -318,7 +316,6 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
 .icon-hole { stroke-width: 1.2; }
 /* 1つだけのボタンは、隣の行とそろえる（作者、2026-12-30）。製本は上の「片面」と、章名は下の「揃え」の1つ分と同じ幅 */
 .segmented.single { width: 50%; flex: none; margin-inline-start: auto; }
-#setting-hd.single { width: calc(100% / 3); }
 /* 親を入れると、下の行がすっと出る（作者、2026-12-30）。出し入れは JS が hidden で行う */
 .row[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -337,6 +334,7 @@ dialog { width: 400px; max-width: calc(100vw - 24px); padding: 18px 20px; }
 #source-dialog { width: 640px; }
 dialog::backdrop { background: color-mix(in srgb, var(--flexoki-black) 45%, transparent); }
 dialog h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
+#confirm-dialog h2 { overflow-wrap: anywhere; }  /* 長い名前も切らない */
 dialog p { margin: 0 0 10px; }
 dialog :is(p, li), #finished p { text-wrap: pretty; line-break: strict; word-break: auto-phrase; }
 dialog label { display: flex; align-items: center; gap: 8px; min-height: 26px; }
@@ -384,7 +382,7 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
 #style-differences li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0; padding-block: 6px; border-block-end: 1px solid var(--ui); }
 #style-differences .btn { color: var(--tx-2); }
 /* Print range: two radios drawn as the same segmented switch the panel uses. */
-#print-form fieldset { display: grid; grid-template-columns: 1fr 100px 100px; align-items: center; row-gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#print-form fieldset { display: grid; grid-template-columns: 1fr 112px 112px; align-items: center; row-gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
 #print-form legend { float: left; padding: 0; }
 #print-form fieldset label { position: relative; justify-content: center; min-height: 24px; padding: 1px 6px; border-radius: var(--radius-s); background: var(--bg-2); color: var(--tx-2); cursor: pointer; }
 #print-form fieldset label:has(:focus-visible) { outline: 1px solid var(--accent); outline-offset: 1px; }
@@ -542,7 +540,8 @@ dialog pre { max-height: 60dvh; margin: 0; padding: 12px; overflow: auto; border
   .color-popover.document-popover { inset: auto; width: auto; }
   .color-grid { grid-template-columns: repeat(9, 34px); }
   .color-grid .color-swatch { width: 34px; min-height: 34px; }
-  .swatches .color-swatch[aria-pressed="true"], .swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { outline-offset: -8px; }
+  .swatches .color-swatch[aria-pressed="true"] { outline-offset: -8px; }
+  .swatches:not(:has(.color-swatch[aria-pressed="true"])) .more-colors { width: 78px; padding-inline-start: 11px; background-position: right 14px center, right 18px center; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

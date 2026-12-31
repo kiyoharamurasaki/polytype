@@ -17,15 +17,17 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
 When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
 
 1. Line spacing, up to 8%.
-2. Before headings, around figures and between paragraphs, the same small amount everywhere, up to a quarter of a line.
-3. Before headings and around figures, tables, quotes and lists, up to 1.5 lines more.
-4. Between paragraphs and between list items, up to half a line more.
+2. Before headings and around figures, tables, quotes and lists, up to three quarters of a line each.
+3. Around figures, tables, quotes and lists, up to one line more.
+4. Between list items, up to half a line.
+5. If space is still left, a little more line spacing, up to 12% in all.
 
-No space is added right after a heading.
+No space is added right after a heading or between paragraphs.
 
 ## What are the indents and fixed sizes?
 
 - A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
+- A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
 - The space below `##` and `###` equals their own text size. `####` and below have no space after them.
 - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
 - Captions and sources are 86% of the text size, formulas 110%.

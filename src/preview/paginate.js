@@ -642,6 +642,17 @@ function fitFormula(formula) {
   if (needed > available) formula.style.fontSize = `${Math.floor(available / needed * 990) / 10}%`;
 }
 
+const lineMarker = /^\s*(?:[・•●○■□◆◇▪①-⑳❶-❿]|[(（]?[0-9０-９]{1,2}[)）.．])/u;
+
+/** Lines that each start with a mark, as in ①②③, form a list: they start at the same place. */
+function hasMarkedLines(paragraph) {
+  const lines = [""];
+  for (const node of paragraph.childNodes) {
+    if (node.nodeName === "BR") lines.push(""); else lines[lines.length - 1] += node.textContent;
+  }
+  return lines.length > 1 && lines.every(line => lineMarker.test(line));
+}
+
 const structural = "h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol";
 
 function spreadPoints(body) {
@@ -680,13 +691,16 @@ async function fillPageFeet(pages, isCurrent) {
     last.style.marginBlockEnd = "0";
     const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
     const leading = line / parseFloat(style.fontSize);
-    let low = 1, high = 1.08;
-    for (let step = 0; step < 6; step++) {
-      const factor = (low + high) / 2;
-      page.style.setProperty("--body-leading", leading * factor);
-      if (fits()) low = factor; else high = factor;
-    }
-    page.style.setProperty("--body-leading", leading * low);
+    const stretchLines = (low, high) => {
+      for (let step = 0; step < 6; step++) {
+        const factor = (low + high) / 2;
+        page.style.setProperty("--body-leading", leading * factor);
+        if (fits()) low = factor; else high = factor;
+      }
+      page.style.setProperty("--body-leading", leading * low);
+      return low;
+    };
+    const fittedStretch = stretchLines(1, 1.08);
     // Express the following spacing limits in lines of the adjusted page.
     const fittedLine = parseFloat(getComputedStyle(body).lineHeight);
     const spread = (elements, limit) => {
@@ -717,12 +731,15 @@ async function fillPageFeet(pages, isCurrent) {
     // A heading stays as close to its text as the setting says.
     const maySpread = element => !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6");
     const beside = besideBlocks.filter(maySpread);
-    const betweenBlocks = between.filter(maySpread);
+    // Paragraphs are told apart by their indent. A gap on some pages only would look like a different kind of break.
+    const betweenBlocks = between.filter(element => maySpread(element) && !(element.matches("p") && element.previousElementSibling.matches("p")));
     // A little everywhere first: on a page with one heading, all the space would otherwise gather above it.
     spread([...beside, ...betweenBlocks], fittedLine / 4);
-    spread(beside, fittedLine * 1.5);
+    spread(beside, fittedLine / 2);
+    spread(beside.filter(element => !element.matches("h2, h3, h4, h5, h6")), fittedLine);
     spread(betweenBlocks, fittedLine / 2);
     spread(items, fittedLine / 2);
+    if (room() >= 2) stretchLines(fittedStretch, 1.12);
   }
 }
 
@@ -780,6 +797,9 @@ export async function paginateMarkdown(container, manuscript, {
     }
   }
   measurement.body.append(...content);
+  for (const paragraph of measurement.body.querySelectorAll(":scope > p:has(> br)")) {
+    if (hasMarkedLines(paragraph)) paragraph.classList.add("marked-lines");
+  }
   if (japanese) {
     joinRubies(measurement.body);
     protectJapaneseLines(measurement.body);

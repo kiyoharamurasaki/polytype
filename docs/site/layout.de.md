@@ -17,15 +17,17 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
 Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
 
 1. Zeilenabstand, bis zu 8 %.
-2. Vor Überschriften, um Abbildungen und zwischen Absätzen überall gleich wenig, bis zu einer Viertelzeile.
-3. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 weitere Zeilen.
-4. Zwischen Absätzen und Listenpunkten, bis zu einer weiteren halben Zeile.
+2. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, jeweils bis zu einer Dreiviertelzeile.
+3. Um Abbildungen, Tabellen, Zitate und Listen, bis zu einer weiteren Zeile.
+4. Zwischen Listenpunkten, bis zu einer halben Zeile.
+5. Bleibt noch Platz, etwas mehr Zeilenabstand, insgesamt bis zu 12 %.
 
-Direkt nach einer Überschrift kommt kein Raum hinzu.
+Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
 
 ## Welche Einzüge und festen Größen gibt es?
 
 - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
+- Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
 - Der Abstand unter `##` und `###` entspricht ihrer Schriftgröße. Ab `####` gibt es keinen Abstand darunter.
 - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
 - Bildunterschriften und Quellen haben 86 % der Schriftgröße, Formeln 110 %.

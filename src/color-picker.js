@@ -3,9 +3,7 @@ import { flexoki, hues, inkRows } from "./flexoki.js";
 /** One small window with the Flexoki colours that read well on paper, shared by every colour setting. */
 export function createColorPicker(popover, t) {
   const grid = popover.querySelector(".color-grid");
-  const code = popover.querySelector("input");
   let opener;
-  let current;
   let choose;
 
   const buttons = inkRows.flat().map(({ hue, step }) => {
@@ -22,8 +20,6 @@ export function createColorPicker(popover, t) {
   grid.append(...buttons);
 
   function show(value) {
-    current = value;
-    code.value = value;
     const chosen = buttons.find(button => button.value === value);
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button === chosen));
@@ -42,11 +38,6 @@ export function createColorPicker(popover, t) {
     if (!next) return;
     event.preventDefault();
     next.focus();
-  });
-  code.addEventListener("change", () => {
-    const digits = /^#?([\da-f]{6}|[\da-f]{3})$/iu.exec(code.value.trim())?.[1].toLowerCase();
-    if (digits) pick("#" + (digits.length === 3 ? digits.replace(/./gu, "$&$&") : digits));
-    else code.value = current;
   });
   popover.addEventListener("toggle", event => {
     opener?.setAttribute("aria-expanded", String(event.newState === "open"));

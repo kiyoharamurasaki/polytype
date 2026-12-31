@@ -64,7 +64,7 @@ async function chooseExport(page, id) {
   await page.locator("#export-menu #" + id).click();
 }
 
-const paperToggleOff = { binding: "none", cover: "no", toc: "no", hd: "none" };
+const paperToggleOff = { binding: "none", cover: "no", toc: "no" };
 
 async function chooseSetting(page, key, value) {
   const setting = page.locator(`#setting-${key}`);
@@ -76,6 +76,16 @@ async function chooseSetting(page, key, value) {
     return;
   }
   await setting.locator(`[data-value="${value}"]`).click();
+}
+
+async function answer(page, title, accept) {
+  const dialog = page.locator("#confirm-dialog");
+  await dialog.waitFor();
+  assert.equal(await dialog.locator("h2").textContent(), title);
+  const cancel = dialog.locator("[data-dismiss]");
+  assert.ok(await cancel.evaluate(button => button === document.activeElement));
+  await (accept ? page.locator("#confirm-accept") : cancel).click();
+  await dialog.waitFor({ state: "hidden" });
 }
 
 async function segmentedValue(page, key) {
@@ -101,17 +111,16 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設�
   assert.equal(await page.locator("#paper-plain").count(), 0);
   const buttonWidth = node => node.getBoundingClientRect().width;
   const halfWidth = await page.locator("#setting-ts button").first().evaluate(buttonWidth);
-  const thirdWidth = await page.locator("#setting-pna button").first().evaluate(buttonWidth);
 
   for (const [key, label, icon, pressed] of [
     ["binding", "パンチ穴の目印", "holes", false], ["cover", "表紙", "cover", false],
-    ["toc", "目次", "contents", false], ["hd", "表示", "chapter", true],
+    ["toc", "目次", "contents", false],
   ]) {
     const group = page.locator(`#setting-${key}`);
     assert.equal(await group.getByRole("button").count(), 1);
     const button = group.getByRole("button", { name: label, exact: true });
     assert.equal(await button.getAttribute("title"), label);
-    assert.ok(Math.abs(await button.evaluate(buttonWidth) - (key === "hd" ? thirdWidth : halfWidth)) < 1, label);
+    assert.ok(Math.abs(await button.evaluate(buttonWidth) - halfWidth) < 1, label);
     const svg = button.locator("svg");
     const reference = "#paper-" + icon;
     const state = () => button.evaluate(node => [node.getAttribute("aria-pressed"), getComputedStyle(node).boxShadow !== "none"]);
@@ -127,7 +136,6 @@ test("紙の線画は項目ごとの一つのボタンで切り替わり、設�
 
   await page.locator("#language").click();
   await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
-  assert.equal(await page.locator("#setting-hd").getByRole("button", { name: "Show", exact: true }).count(), 1);
   await page.setViewportSize({ width: 390, height: 844 });
   const fits = element => element.evaluate(node => node.getBoundingClientRect().right <= innerWidth && node.scrollWidth <= node.clientWidth);
   await page.locator("#export-button").click();
@@ -747,11 +755,20 @@ test("章名は章の続きの紙に出て、表示と揃えを改ページせ�
   await chooseSetting(page, "pna", "left");
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
   assert.deepEqual(await alignments(), [["right"], ["left"]]);
-  await chooseSetting(page, "hd", "none");
+  // Pressing the chosen button again takes the header off the paper.
+  const headerChoice = () => page.locator("#setting-hda button").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-pressed")));
+  await chooseSetting(page, "hda", "right");
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.deepEqual(await headerChoice(), ["false", "false", "false"]);
   assert.equal(await heads.first().evaluate(head => getComputedStyle(head).display), "none");
-  await chooseSetting(page, "hd", "chapter");
+  await page.reload();
+  await heads.first().waitFor({ state: "attached" });
+  assert.deepEqual(await headerChoice(), ["false", "false", "false"]);
+  await page.evaluate(() => { window.originalHead = document.querySelector(".running-head"); });
+  await chooseSetting(page, "hda", "left");
   await page.waitForFunction(() => !document.getElementById("print-button").disabled);
+  assert.deepEqual(await headerChoice(), ["true", "false", "false"]);
+  assert.deepEqual(await alignments(), [["left"], ["left"]]);
   await page.emulateMedia({ media: "print" });
   assert.equal(await heads.first().isVisible(), true);
   assert.equal(await heads.first().evaluate(head => head === window.originalHead), true);
@@ -785,12 +802,7 @@ test("設定パネルは原稿にあるものだけを出し、親を入れる�
 
   const alignment = page.locator("#setting-hda");
   assert.equal(await alignment.isVisible(), true);
-  await chooseSetting(page, "hd", "none");
-  assert.equal(await alignment.isVisible(), false);
-  await page.locator("#setting-paper").selectOption("A5");
-  assert.equal(await alignment.isVisible(), false);
-  await chooseSetting(page, "hd", "chapter");
-  assert.equal(await alignment.isVisible(), true);
+  assert.equal(await page.locator("#setting-hd").count(), 0);
 
   await open("多い.md", "# 多い\n\n### 小見出し\n\n**強調**と[リンク](https://example.com)と$x^2$、註[^a]。\n\n> 引用\n\n[^a]: 註の文。");
   assert.deepEqual(await shown(), [...always, "emphasis", "quoteGroup", "links", "maths", "notes", "header", "footer"]);
@@ -1471,19 +1483,23 @@ test("自分のスタイルを一つの窓で保存し、製本の設定ごと�
   await page.locator("#template-name").click();
   await page.locator('#templates [data-save-style]:is([data-save-style="new"], [data-save-style="copy"]):visible').click();
   await page.locator("#saved-style-name").fill("目次なし");
-  page.once("dialog", dialog => dialog.dismiss());
   await save.click();
+  await answer(page, "「目次なし」を置き換えますか？", false);
   assert.equal(await page.locator("#saved-style-dialog").isVisible(), true);
-  page.once("dialog", dialog => dialog.accept());
   await save.click();
+  await answer(page, "「目次なし」を置き換えますか？", true);
   await page.locator("#template-name").click();
   assert.equal(await saved.count(), 2);
   assert.equal(await pin.getAttribute("aria-pressed"), "true");
   await pin.click();
   assert.equal(await pin.getAttribute("aria-pressed"), "false");
   assert.deepEqual(await saved.allTextContents(), ["製本の見本A4", "目次なしA4"]);
-  page.once("dialog", dialog => dialog.accept());
-  await page.locator("#presets .personal-preset").filter({ has: page.locator(".preset:not([data-built-in])") }).last().locator(".style-delete").click();
+  const removeLast = page.locator("#presets .personal-preset").filter({ has: page.locator(".preset:not([data-built-in])") }).last().locator(".style-delete");
+  for (const accept of [false, true]) {
+    assert.equal(await saved.count(), 2);
+    await removeLast.click();
+    await answer(page, "「目次なし」を削除しますか？", accept);
+  }
   assert.equal(await saved.count(), 1);
 });
 
@@ -1511,7 +1527,7 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   await latinFont.selectOption("Times New Roman");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#pages .tb")).getPropertyValue("--body-font").trim().startsWith('"Times New Roman", "Hiragino Mincho ProN"'));
   assert.equal(await page.locator('#controls input[type="checkbox"]').count(), 0);
-  for (const key of ["binding", "cover", "toc", "hd", "qa", "fna"]) {
+  for (const key of ["binding", "cover", "toc", "qa", "fna"]) {
     const buttons = page.locator("#setting-" + key + " button");
     assert.equal(await buttons.count(), Object.hasOwn(paperToggleOff, key) ? 1 : 2, key);
     assert.ok(await buttons.evaluateAll(nodes => nodes.every(button => button.title && button.getAttribute("aria-label") && button.querySelector("svg use"))), key);
@@ -1536,11 +1552,12 @@ test("はじめのテンプレートを改名・上書き・ピン留め・削�
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.deepEqual(await pinMotions(), []);
   assert.equal(await pinBasic.getAttribute("aria-pressed"), "false");
-  page.once("dialog", dialog => dialog.accept());
   await binder.locator(".style-delete").click();
+  assert.match(await page.locator("#confirm-text").textContent(), /戻せます/u);
+  await answer(page, "「手元の Binder」を削除しますか？", true);
   assert.equal(await binder.count(), 0);
-  page.once("dialog", dialog => dialog.accept());
   await page.locator("#restore-presets").click();
+  await answer(page, "はじめのテンプレートに戻しますか？", true);
   assert.equal(await rows.count(), 3);
   assert.match(await binder.locator(".preset").textContent(), /和文 Binder/u);
   assert.equal(await basic.locator(".style-pin").getAttribute("aria-pressed"), "false");
@@ -2772,7 +2789,7 @@ test("パンチ穴の目印は紙面を組み直さずに出し入れし、紙�
   assert.equal(await view.evaluate(element => getComputedStyle(element).outlineStyle), "none");
 });
 
-test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色と色番号を選べる", async t => {
+test("強調の色は ** と * の両方に効き、「＋」から紙で読める18色を選べる", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -2816,15 +2833,10 @@ test("強調の色は ** と * の両方に効き、「＋」から紙で読め�
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await inkIs("p strong", "rgb(22, 79, 74)");
-  await popover.locator("input").fill("何か");
-  await popover.locator("input").press("Tab");
-  assert.equal(await popover.locator("input").inputValue(), "#164f4a");
-  await popover.locator("input").fill("F80");
-  await popover.locator("input").press("Enter");
-  await inkIs("p strong", "rgb(255, 136, 0)");
+  assert.equal(await popover.locator("input").count(), 0);
   await page.keyboard.press("Escape");
   assert.equal(await popover.isVisible(), false);
-  assert.equal(await more.getAttribute("value"), "#ff8800");
+  assert.equal(await more.getAttribute("value"), "#164f4a");
 
   const imported = [
     "inline-strong { font-color: #af3029 }",
@@ -3131,9 +3143,10 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   assert.equal(await page.locator("#style-results li").count(), 3);
   await page.locator("#style-language").selectOption("");
   assert.equal(await page.locator("#style-results li").count(), 7);
-  page.once("dialog", confirmation => confirmation.accept());
   await page.locator("#style-results li").filter({ hasText: "改名したスタイル" })
     .getByRole("button", { name: "Delete style", exact: true }).click();
+  await answer(page, "Delete “改名したスタイル”?", true);
+  assert.equal(await page.locator("#library-dialog").isVisible(), true);
   assert.equal(await page.locator("#style-results li").count(), 6);
   await page.locator("#library-dialog [data-dismiss]").click();
 
@@ -3271,7 +3284,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の�
   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
 });
 
-test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下には入らない", async t => {
+test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下と段落の間には入らない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -3293,10 +3306,39 @@ test("ページに見出しが1つでも、余りの空きは見出しの上に�
       after: above(heading.nextElementSibling) - parseFloat(getComputedStyle(heading).marginBlockEnd) }];
   }));
   assert.ok(gaps.some(gap => gap.heading > 1), JSON.stringify(gaps));
-  assert.ok(gaps.every(gap => gap.heading <= 4 || gap.paragraph >= 2), JSON.stringify(gaps));
+  // At most three quarters of a line, and nothing between paragraphs.
+  assert.ok(gaps.every(gap => gap.heading <= 21 && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
   assert.ok(gaps.every(gap => Math.abs(gap.after) <= 1), JSON.stringify(gaps));
   assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
     elements.filter(element => element.style.marginBlockStart).length), 0);
+});
+
+test("①②③や・の行が改行で並ぶ段落は、どの行も同じ位置から始まる", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const text = "はじめの段落。\n\n次のようなものだ。\n\n①資金不足  \n②**市場**の欠如  \n③調整の失敗\n\n・**職場**  \n・保健\n\nふつうの行  \n次の行\n\n①だけの段落。\n";
+  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.locator("#pages .marked-lines").first().waitFor();
+  const starts = await page.locator("#pages .tb > p").evaluateAll(paragraphs => paragraphs.map(paragraph => {
+    const left = paragraph.getBoundingClientRect().left;
+    const lines = [0];
+    for (const node of paragraph.childNodes) if (node.nodeName === "BR") lines.push([...paragraph.childNodes].indexOf(node) + 1);
+    return lines.map(index => {
+      const range = document.createRange();
+      const walker = document.createTreeWalker(paragraph.childNodes[index], NodeFilter.SHOW_TEXT);
+      const node = paragraph.childNodes[index].nodeType === 3 ? paragraph.childNodes[index] : walker.nextNode();
+      const start = node.data.search(/\S/u);
+      range.setStart(node, start);
+      range.setEnd(node, start + 1);
+      return range.getBoundingClientRect().left - left > 3;
+    });
+  }));
+  assert.deepEqual(starts, [[true], [true], [false, false, false], [false, false], [true, false], [true]]);
 });
 
 test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
