@@ -1,0 +1,420 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index fce54f6..17f0774 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -47,8 +47,10 @@ Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung
+ ## Wie werden Fußnoten gesetzt?
+ 
+ - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
+-- Bliebe dabei eine Lücke von mehr als dreieinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, damit die Fußnote auf einer Seite bleibt. Reicht das nicht, erhält eine Seite eine Zeile mehr im unteren Rand. Danach bleibt eher eine Lücke von bis zu acht Zeilen (auf kleinem Papier ein Viertel der Seite), als dass die Fußnote geteilt wird.
+-- Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
++- Bliebe dabei eine Lücke von mehr als eineinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder eine Seite erhält eine Zeile mehr im unteren Rand, damit die Lücke kleiner wird. Polytype sucht zuerst einen Satz mit höchstens eineinhalb Zeilen Lücke, dann mit zweieinhalb, dann mit dreieinhalb.
++- Nur eine Fußnote, für die das nicht reicht, wird geteilt. Der Rest steht unten auf der nächsten Seite und wird nicht noch einmal geteilt, außer er ist länger als eine Seite.
++- Wandert eine große Abbildung auf die nächste Seite, kann die Lücke über den Fußnoten größer sein.
++- Bei sehr langen Manuskripten ist die Zahl der Versuche begrenzt. Danach werden die übrigen Fußnoten ohne weitere Suche geteilt.
+ - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
+ - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index aa50bac..ac243c1 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -47,8 +47,10 @@ When a page would end a line or more short, one row is added before each heading
+ ## How are notes set?
+ 
+ - Notes go at the foot of the page that refers to them. If a note doesn’t fit, it moves to the next page together with the line that refers to it.
+-- If that would leave a gap of more than three and a half lines, up to six pages before it each pass on one to three lines, so that the note stays on one page. If needed, a page takes one more row from the bottom margin. After that, a gap of up to eight lines (a quarter of the page on small paper) is left rather than dividing the note.
+-- A note continues on the next page only if none of this works.
++- If that would leave a gap of more than one and a half lines, up to six pages before it each pass on one to three lines, or a page takes one more row from the bottom margin, to make the gap smaller. Polytype looks for a layout with a gap of up to one and a half lines, then two and a half, then three and a half.
++- Only a note that needs a larger gap than that is divided, and the rest goes at the foot of the next page. The rest is not divided again unless it is longer than a page.
++- When a large figure moves to the next page, the gap above the notes can be larger.
++- In a very long manuscript, the number of tries is limited. Beyond that, the remaining notes are divided without looking further.
+ - A single note that can’t be divided and doesn’t fit the page is made smaller.
+ - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index c52a784..13e6408 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -47,8 +47,10 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ ## 注は？
+ 
+ - 注は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
+-- 前のページの空きが3行半を超えるときは、手前の最大6ページから1〜3行ずつ送って、注が1ページに収まるようにします。足りなければ、ページを下の余白へ1行分のばします。それでも足りなければ、注を分ける代わりに、最大8行（小さい用紙では紙の4分の1）まで空きを残します。
+-- それでも収まらない注だけ、続きを次のページの下に送ります。
++- そのとき前のページの空きが1行半を超えるなら、手前の最大6ページから1〜3行ずつ送るか、ページを下の余白へ1行分のばして、空きを小さくします。空きは1行半まで、2行半まで、3行半までの順に、収まる組み方を探します。
++- 3行半までで収まらない注だけ、2つに分けて、続きを次のページの下に置きます。続きは、紙1枚より長くないかぎり、それ以上分けません。
++- 大きな図が次のページへ動いたときは、注の上がもっとあくことがあります。
++- とても長い原稿では、探す回数に限りがあります。限りを超えたら、残りの注は探さずに分けます。
+ - 分けられない注が1つだけで紙に入りきらないときは、縮めます。
+ - 図が動いて注の順番が変わったら、番号を章の中で付け直します。
+ 
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 0f16c47..ee99b8e 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -220,7 +220,8 @@ function drawNotes(page, createNote) {
+   if (!last || fitsPage(page)) return;
+   const continuation = last.hasAttribute("data-note-continuation");
+   const divisible = !page.wholeNotes && last.offsetHeight >= 1.8 * parseFloat(getComputedStyle(page.notes).lineHeight);
+-  if (divisible || continuation) {
++  // The rest of a divided note comes before new text: divide it again only when it is longer than the page.
++  if (divisible || (continuation && (!page.wholeNotes || !page.body.childElementCount))) {
+     last.remove();
+     const parts = fitNote(page, last);
+     if (parts) {
+@@ -282,10 +283,17 @@ function renumberNotes(pages) {
+   }
+ }
+ 
++/** Two attempts that start a page with the same text, and shorten the same pages from there, end in the same way. */
++function startKey({ carried, position, blocks }, index, plan) {
++  return [index, position, ...[carried, ...blocks].map(block => block ? block.localName + block.textContent.length : ""),
++    ...[...plan.short].filter(([page, lines]) => page >= index && lines).sort(([a], [b]) => a - b).flat()].join();
++}
++
+ /**
+  * Fill the pages of one chapter. When keeping a note whole would leave too large a gap, stop and return
+  * { divided: page index, pages, starts }, unless plan.divided allows that page to divide its note.
+- * plan.short gives some pages fewer lines, or one more (-1). plan.loose lets a page keep a larger gap. kept has the pages that stay as they are, and what follows them.
++ * plan.short gives some pages fewer lines, or one more (-1). plan.gaps lets a page keep a larger gap. plan.failed has
++ * the page starts that already led to such a stop. kept has the pages that stay as they are, and what follows them.
+  */
+ async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan, kept) {
+   const pages = [...kept.pages];
+@@ -300,7 +308,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+   let position = kept.start?.position ?? 0;
+   const deferred = [...kept.start?.blocks ?? []];
+   const newPage = (carried, ...blocks) => {
+-    starts[pages.length] = { carried, position, blocks: [...blocks, ...deferred] };
++    const start = starts[pages.length] = { carried, position, blocks: [...blocks, ...deferred] };
+     const page = makePage(root, firstIndex + pages.length, options);
+     page.index = pages.length;
+     page.short = plan.short.get(page.index) ?? 0;
+@@ -313,6 +321,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+       page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * row}px)`);
+     }
+     page.carried = carried;
++    page.failure = plan.failed?.get(startKey(start, page.index, plan));
+     page.wholeNotes = true;
+     if (carried) {
+       drawNotes(page, notes);
+@@ -321,11 +330,10 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     return page;
+   };
+   let page = newPage(kept.start?.carried);
+-  const checkedLooseLines = new WeakSet();
+   const append = element => {
+     page.body.append(element);
+-    if (options.japanese && !checkedLooseLines.has(element)) {
+-      checkedLooseLines.add(element);
++    if (options.japanese && !options.checkedLines.has(element)) {
++      options.checkedLines.add(element);
+       if (element.matches("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(element);
+       else for (const p of element.querySelectorAll("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(p);
+     }
+@@ -344,13 +352,13 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     const line = parseFloat(getComputedStyle(page.body).lineHeight);
+     const lines = (spaceBelow(page.body) + (kept === last ? 0 : last.offsetTop + last.offsetHeight - kept.offsetTop - kept.offsetHeight)) /
+       line + page.short;
+-    const most = Math.max(3.5, page.body.parentElement.clientHeight / line / 4);
+-    return lines > Math.min(plan.loose.get(page.index) ?? 3.5, most);
++    page.gap = lines;
++    return lines > (plan.gaps.get(page.index) ?? plan.gap);
+   };
+   const stopAtNote = (index = page.index) => {
+     plan.effort.pages += pages.length - kept.pages.length;
+     for (const sheet of pages.slice(kept.pages.length)) sheet.remove();
+-    return { divided: index, pages, starts };
++    return { divided: index, gap: page.gap, pages, starts };
+   };
+   const hasRoomForText = () => {
+     const body = page.body;
+@@ -421,6 +429,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     }
+     deferred.unshift(...spacers, ...(next ? [next] : []));
+   }
++  const stopAtKnown = () => ({ ...stopAtNote(page.failure.divided), gap: page.failure.gap });
+   let deadline = performance.now() + 25;
+   for (let original = take(); original; original = take()) {
+     if (performance.now() >= deadline) {
+@@ -431,6 +440,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     if (page.page.classList.contains("markdown-page-overflow") ||
+         (original.matches("h1, [data-start-page]") && page.body.childElementCount)) {
+       page = newPage(page.remaining, original);
++      if (page.failure) return stopAtKnown();
+     }
+     let element = original;
+     while (element && !append(element)) {
+@@ -508,6 +518,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+         element = parts[1];
+         if (element) {
+           page = newPage(page.remaining, element);
++          if (page.failure) return stopAtKnown();
+         }
+       } else if (page.body.childElementCount || page.carried) {
+         if (page.body.childElementCount && element.matches("figure:has(img)") && hasRoomForText()) {
+@@ -534,6 +545,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+           drawNotes(page, notes);
+         }
+         page = newPage(page.remaining, ...carried, element);
++        if (page.failure) return stopAtKnown();
+         for (const block of carried) {
+           page.body.append(block);
+           alignToRows(page.body);
+@@ -571,22 +583,21 @@ function notePlans(index) {
+       }
+     }
+   }
+-  return [shorter(1, 1), shorter(1, 2), shorter(1, 3), shorter(2, 2), shorter(2, 3),
+-    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [[index, 5.5]] },
+-    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven,
++  return [shorter(1, 1), shorter(1, 2), shorter(1, 3), shorter(2, 2), shorter(2, 3), shorter(3, 2), shorter(3, 3), ...uneven,
++    shorter(4, 1), shorter(4, 2), shorter(4, 3), shorter(5, 2), shorter(5, 3), shorter(6, 3),
+     // One row more, in the margin below.
+-    ...[1, 2, 3].map(count => ({ short: pages(count).map(page => [page, -1]) })),
+-    // Rather than divide a note, leave a larger gap above it.
+-    ...[{}, ...uneven.filter(({ short }) => short.reduce((sum, [, lines]) => sum + lines, 0) % 3 === 2)].map(plan =>
+-      ({ ...plan, loose: [[index, 8], [index - 1, 5.5], [index - 2, 5.5], [index - 3, 5.5]], last: true }))]
+-    .filter(({ short = [] }) => short.every(([page]) => page >= 0));
++    ...[1, 2, 3].map(count => ({ short: pages(count).map(page => [page, -1]) }))]
++    .filter(({ short }) => short.every(([page]) => page >= 0));
+ }
+ 
+ // The most pages before a note that a plan changes.
+ const plannedPagesBefore = 6;
+ // Pages filled while looking for a plan: for each chapter, and beyond that for the whole manuscript.
+ const maxPlannedPages = 60;
+-const sharedPlannedPages = 500;
++const sharedPlannedPages = 3000;
++const maxPagesForNote = 250;
++// Rows that may stay empty above the notes. A larger gap is allowed only when nothing else helps, and then the note divides.
++const noteGaps = [1.5, 2.5, 3.5];
+ 
+ async function fillPages(root, content, notes, options, isCurrent) {
+   const chapters = [];
+@@ -599,15 +610,15 @@ async function fillPages(root, content, notes, options, isCurrent) {
+   for (const chapter of chapters) {
+     const effort = { pages: 0 };
+     let kept = { pages: [], starts: [] };
+-    const fill = plan => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan, kept);
++    const fill = (plan, from = kept) => fillChapter(root, chapter, notes, options, isCurrent, pages.length + 1, plan, from);
+     // No later plan changes the pages far enough before a note: keep them instead of filling them again.
+-    const keepPages = result => {
+-      const count = result.divided - plannedPagesBefore;
+-      if (count <= kept.pages.length) return;
++    const keepPages = (result, before) => {
++      const count = result.divided - before;
++      if (count <= kept.pages.length) return kept;
+       root.append(...result.pages.slice(kept.pages.length, count));
+-      kept = { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
++      return { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
+     };
+-    const unadjusted = { short: new Map(), loose: new Map(), divided: new Set(), resized: new Set(), effort };
++    const unadjusted = { short: new Map(), gap: noteGaps[0], gaps: new Map(), divided: new Set(), resized: new Set(), effort };
+     let plan = unadjusted;
+     let result = await fill(plan);
+     while (result && "divided" in result) {
+@@ -617,26 +628,52 @@ async function fillPages(root, content, notes, options, isCurrent) {
+         // Finish this chapter with its normal page heights instead of retrying that plan.
+         for (const sheet of kept.pages) sheet.remove();
+         kept = { pages: [], starts: [] };
+-        plan = { ...unadjusted, divided: { has: () => true } };
++        plan = { ...unadjusted, gap: noteGaps.at(-1), divided: { has: () => true } };
+         result = await fill(plan);
+         break;
+       }
+-      keepPages(result);
++      kept = keepPages(result, plannedPagesBefore);
++      // Most plans change only the last three pages: they start from there.
++      let near = keepPages(result, 3);
+       const before = plan;
++      // Where each plan failed, and with how large a gap: a plan is worth another try only where that gap is allowed.
++      const failures = new Map([[{ short: [] }, result], ...notePlans(divided).map(change => [change])]);
++      const already = effort.pages;
++      const spent = () => effort.pages > maxPlannedPages + reserve || effort.pages - already > maxPagesForNote;
+       result = undefined;
+-      for (const { short = [], loose = [], last } of notePlans(divided)) {
+-        // The last few plans always get their turn: they keep almost every note whole.
+-        if (effort.pages > maxPlannedPages + reserve && !last) continue;
+-        plan = { ...before, short: new Map([...before.short, ...short]),
+-          loose: new Map([...before.loose, ...loose]) };
+-        const attempt = await fill(plan);
+-        if (!attempt) return null;
+-        if (!("divided" in attempt) || attempt.divided > divided) { result = attempt; break; }
++      search: for (const gap of noteGaps) {
++        const gaps = new Map(before.gaps);
++        const failed = new Map();
++        for (let page = divided - 3; page <= divided; page++) gaps.set(page, Math.max(gap, gaps.get(page) ?? 0));
++        for (const [change, failure] of failures) {
++          if (failure ? failure.divided < divided - 3 || !(failure.gap <= gap) : spent()) continue;
++          plan = { ...before, gaps, failed, short: new Map([...before.short, ...change.short]) };
++          const far = change.short.some(([page]) => page < divided - 3);
++          if (far) near = undefined;
++          else if (!near) {
++            const again = await fill(before);
++            if (!again) return null;
++            near = keepPages(again, 3);
++          }
++          const attempt = await fill(plan, far ? kept : near);
++          if (!attempt) return null;
++          if (!("divided" in attempt) || attempt.divided > divided) {
++            result = attempt;
++            plan = { ...plan, failed: undefined };
++            break search;
++          }
++          const reason = { divided: attempt.divided, gap: attempt.gap };
++          failures.set(change, reason);
++          if (reason.divided < 0) continue;
++          for (let index = (far ? kept : near).pages.length + 1; index < attempt.starts.length; index++) {
++            failed.set(startKey(attempt.starts[index], index, plan), reason);
++          }
++        }
+       }
+       if (!result) {
+         // Small paper with many long notes would need too many attempts: divide the remaining notes as needed.
+-        const rest = effort.pages > maxPlannedPages + reserve;
+-        plan = { ...before, divided: rest ? { has: () => true } : new Set([...before.divided, divided]) };
++        plan = effort.pages > maxPlannedPages + reserve ? { ...before, gap: noteGaps.at(-1), divided: { has: () => true } }
++          : { ...before, divided: new Set([...before.divided, divided]) };
+         result = await fill(plan);
+       }
+     }
+@@ -741,7 +778,7 @@ export async function paginateMarkdown(container, manuscript, {
+   const language = (staging.lang || container.closest("[lang]")?.lang || "").toLowerCase().split("-")[0];
+   const japanese = language === "ja";
+   const createNote = createNoteTemplates(doc, manuscript.notes, japanese);
+-  const options = { width, height, margins, twoSided, japanese,
++  const options = { width, height, margins, twoSided, japanese, checkedLines: new WeakSet(),
+     hasRuby: manuscript.blocks.some(block => block.html.includes("<ruby>")) };
+   const measurement = makePage(staging, 1, options);
+   const template = doc.createElement("template");
+diff --git a/src/preview/split.js b/src/preview/split.js
+index b5cc11a..540ccac 100644
+--- a/src/preview/split.js
++++ b/src/preview/split.js
+@@ -94,8 +94,12 @@ function discardEdgeBreaks(node, trailing) {
+   return children.some(child => discardEdgeBreaks(child, trailing));
+ }
+ 
+-function paragraphParts(paragraph) {
+-  const { points, legal } = paragraphBoundaries(paragraph);
++// The pages before a long note are filled several times. A paragraph keeps its line ends from one time to the next.
++const measured = new WeakMap();
++
++function paragraphParts(paragraph, remember) {
++  if (!remember || !measured.has(paragraph)) measured.set(paragraph, { ...paragraphBoundaries(paragraph), ends: new Map() });
++  const { points, legal, ends: known } = measured.get(paragraph);
+   const range = paragraph.ownerDocument.createRange();
+   let boundaries = legal;
+   let justifyEnd = false;
+@@ -158,7 +162,10 @@ function paragraphParts(paragraph) {
+           const style = getComputedStyle(paragraph);
+           justifyEnd = style.textAlign === "justify";
+           autoHyphens = style.hyphens === "auto";
+-          return lineEnds(paragraph, points);
++          // The first line has no indent after a heading.
++          const key = [style.width, style.textIndent, style.textWrapStyle].join();
++          if (!known.has(key)) known.set(key, lineEnds(paragraph, points));
++          return known.get(key);
+         });
+       } finally {
+         if (className === null) paragraph.removeAttribute("class");
+@@ -236,7 +243,7 @@ function groupParts(element) {
+ export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = false, allowShortContinuation, measureLines } = {}) {
+   if (element.querySelector(":scope > .printed-toc-entry")) return null;
+   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
+-    ? paragraphParts(element)
++    ? paragraphParts(element, Boolean(measureLines))
+     : element.matches("table, ol, ul, blockquote, li") ? groupParts(element)
+     : element.matches("pre") ? codeParts(element, allowOneLine) : null;
+   if (!parts?.count) return null;
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index a530298..5cc2761 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -12,6 +12,8 @@
+   visibility: hidden;
+   pointer-events: none;
+ }
++/* Filling one page must not lay out the others again. */
++.markdown-measuring > .markdown-page { contain: strict; }
+ 
+ .markdown-page {
+   position: relative;
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 1d3244e..4484f09 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -184,7 +184,7 @@ test("ページ先頭の新しい段落は字下げし、段落の続きは字
+   }
+ });
+ 
+-test("A4 のどのテンプレートでも、『Plurality』の註は2ページに分かれない", fullLibraryOnly, async t => {
++test("A4 のどのテンプレートでも、『Plurality』の註はほとんど分かれず、上に大きな空きも残らない", fullLibraryOnly, async t => {
+   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -204,9 +204,24 @@ test("A4 のどのテンプレートでも、『Plurality』の註は2ページ
+     await page.locator(`[data-sample="${language}"]`).click();
+     await page.waitForFunction(() => document.querySelectorAll("#pages .markdown-page").length > 200 &&
+       !document.getElementById("print-button").disabled, null, { timeout: 90000 });
+-    assert.deepEqual(await page.evaluate(() => [".fn [data-note-continuation]", ".markdown-page-overflow"].map(selector =>
+-      document.querySelectorAll("#pages " + selector).length)), [0, 0], preset);
+     await page.addStyleTag({ content: "#pages * { content-visibility: visible !important; }" });
++    const { divided, overflow, gaps } = await page.evaluate(() => {
++      const sheets = [...document.querySelectorAll("#pages .markdown-page")];
++      return {
++        divided: sheets.filter(sheet => sheet.querySelector(".fn [data-note-continuation]")).length,
++        overflow: document.querySelectorAll("#pages .markdown-page-overflow").length,
++        // Rows left empty above the notes, except where a chapter ends or a figure had to move to the next page.
++        gaps: sheets.filter((sheet, i) => sheet.querySelector(".footnote") && sheets[i + 1] &&
++          !sheets[i + 1].querySelector(".tb > :is(h1, figure):first-child")).map(sheet => {
++          const area = sheet.querySelector(".tb");
++          const last = area.lastElementChild;
++          return last ? (area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight) / parseFloat(getComputedStyle(area).lineHeight) : 0;
++        }),
++      };
++    });
++    assert.ok(divided <= 1, preset + " で分かれる註は" + divided + "個");
++    assert.equal(overflow, 0, preset);
++    assert.ok(Math.max(...gaps) < 3.6, preset + " で註の上の空きは最大" + Math.max(...gaps) + "行");
+     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pages .tb")]
+       .filter(area => area.scrollHeight > area.clientHeight + 1)
+       .map(area => area.closest(".markdown-page").dataset.pageNumber)), [], preset + " で本文の下が切れるページ");
+@@ -1333,7 +1348,7 @@ test("脚注は大きな空きが残るときだけ分け、章末でも行送
+   assert.equal(result.leading, "");
+ });
+ 
+-test("大きな空きができるときは手前のページで調整し、註を1ページに収める", async t => {
++test("大きな空きができるときは手前のページで調整し、だめなときだけ註を2ページに分ける", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -1356,7 +1371,8 @@ test("大きな空きができるときは手前のページで調整し、註
+       });
+       const withNote = pages.filter(sheet => sheet.querySelector(".footnote"));
+       results.push({
+-        notes: withNote.map(sheet => sheet.querySelector(".footnote > div").textContent.trim() === note),
++        whole: withNote.map(sheet => sheet.querySelector(".footnote > div").textContent.trim()).join("") === note,
++        sheets: withNote.length,
+         together: Boolean(withNote[0].querySelector(".tb [data-footnote]")),
+         text: pages.map(sheet => sheet.querySelector(".tb").textContent).join("").replace(/[\s\u2060]/gu, ""),
+         expected: body.replace("[^1]", "1").replace(/\s/gu, ""),
+@@ -1370,11 +1386,13 @@ test("大きな空きができるときは手前のページで調整し、註
+     }
+     return results;
+   });
+-  for (const { largestGap, text, expected, ...result } of results) {
+-    assert.deepEqual(result, { notes: [true], together: true, restored: true });
++  for (const { largestGap, text, expected, sheets, ...result } of results) {
++    assert.deepEqual(result, { whole: true, together: true, restored: true });
+     assert.equal(text, expected);
+-    assert.ok(largestGap < 8, String(largestGap));
++    assert.ok(largestGap < 3.6, String(largestGap));
+   }
++  // The rest of a divided note stays together on the next page.
++  assert.deepEqual(results.map(result => result.sheets), [1, 1, 1, 1, 2, 1]);
+ });
+ 
+ test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {

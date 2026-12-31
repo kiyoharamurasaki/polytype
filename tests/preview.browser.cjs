@@ -184,7 +184,7 @@ test("ページ先頭の新しい段落は字下げし、段落の続きは字�
   }
 });
 
-test("A4 のどのテンプレートでも、『Plurality』の註は2ページに分かれない", fullLibraryOnly, async t => {
+test("A4 のどのテンプレートでも、『Plurality』の註はほとんど分かれず、上に大きな空きも残らない", fullLibraryOnly, async t => {
   const server = pageServer({ localEditions: true }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -204,9 +204,24 @@ test("A4 のどのテンプレートでも、『Plurality』の註は2ページ�
     await page.locator(`[data-sample="${language}"]`).click();
     await page.waitForFunction(() => document.querySelectorAll("#pages .markdown-page").length > 200 &&
       !document.getElementById("print-button").disabled, null, { timeout: 90000 });
-    assert.deepEqual(await page.evaluate(() => [".fn [data-note-continuation]", ".markdown-page-overflow"].map(selector =>
-      document.querySelectorAll("#pages " + selector).length)), [0, 0], preset);
     await page.addStyleTag({ content: "#pages * { content-visibility: visible !important; }" });
+    const { divided, overflow, gaps } = await page.evaluate(() => {
+      const sheets = [...document.querySelectorAll("#pages .markdown-page")];
+      return {
+        divided: sheets.filter(sheet => sheet.querySelector(".fn [data-note-continuation]")).length,
+        overflow: document.querySelectorAll("#pages .markdown-page-overflow").length,
+        // Rows left empty above the notes, except where a chapter ends or a figure had to move to the next page.
+        gaps: sheets.filter((sheet, i) => sheet.querySelector(".footnote") && sheets[i + 1] &&
+          !sheets[i + 1].querySelector(".tb > :is(h1, figure):first-child")).map(sheet => {
+          const area = sheet.querySelector(".tb");
+          const last = area.lastElementChild;
+          return last ? (area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight) / parseFloat(getComputedStyle(area).lineHeight) : 0;
+        }),
+      };
+    });
+    assert.ok(divided <= 1, preset + " で分かれる註は" + divided + "個");
+    assert.equal(overflow, 0, preset);
+    assert.ok(Math.max(...gaps) < 3.6, preset + " で註の上の空きは最大" + Math.max(...gaps) + "行");
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pages .tb")]
       .filter(area => area.scrollHeight > area.clientHeight + 1)
       .map(area => area.closest(".markdown-page").dataset.pageNumber)), [], preset + " で本文の下が切れるページ");
@@ -1333,7 +1348,7 @@ test("脚注は大きな空きが残るときだけ分け、章末でも行送�
   assert.equal(result.leading, "");
 });
 
-test("大きな空きができるときは手前のページで調整し、註を1ページに収める", async t => {
+test("大きな空きができるときは手前のページで調整し、だめなときだけ註を2ページに分ける", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1356,7 +1371,8 @@ test("大きな空きができるときは手前のページで調整し、註�
       });
       const withNote = pages.filter(sheet => sheet.querySelector(".footnote"));
       results.push({
-        notes: withNote.map(sheet => sheet.querySelector(".footnote > div").textContent.trim() === note),
+        whole: withNote.map(sheet => sheet.querySelector(".footnote > div").textContent.trim()).join("") === note,
+        sheets: withNote.length,
         together: Boolean(withNote[0].querySelector(".tb [data-footnote]")),
         text: pages.map(sheet => sheet.querySelector(".tb").textContent).join("").replace(/[\s\u2060]/gu, ""),
         expected: body.replace("[^1]", "1").replace(/\s/gu, ""),
@@ -1370,11 +1386,13 @@ test("大きな空きができるときは手前のページで調整し、註�
     }
     return results;
   });
-  for (const { largestGap, text, expected, ...result } of results) {
-    assert.deepEqual(result, { notes: [true], together: true, restored: true });
+  for (const { largestGap, text, expected, sheets, ...result } of results) {
+    assert.deepEqual(result, { whole: true, together: true, restored: true });
     assert.equal(text, expected);
-    assert.ok(largestGap < 8, String(largestGap));
+    assert.ok(largestGap < 3.6, String(largestGap));
   }
+  // The rest of a divided note stays together on the next page.
+  assert.deepEqual(results.map(result => result.sheets), [1, 1, 1, 1, 2, 1]);
 });
 
 test("図を次のページに送ったときは、同じ節の本文だけを手前の余白に流す", async t => {

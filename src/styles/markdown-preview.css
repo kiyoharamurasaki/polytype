@@ -12,6 +12,8 @@
   visibility: hidden;
   pointer-events: none;
 }
+/* Filling one page must not lay out the others again. */
+.markdown-measuring > .markdown-page { contain: strict; }
 
 .markdown-page {
   position: relative;

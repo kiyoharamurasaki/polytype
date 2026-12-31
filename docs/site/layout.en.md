@@ -47,8 +47,10 @@ When a page would end a line or more short, one row is added before each heading
 ## How are notes set?
 
 - Notes go at the foot of the page that refers to them. If a note doesn’t fit, it moves to the next page together with the line that refers to it.
-- If that would leave a gap of more than three and a half lines, up to six pages before it each pass on one to three lines, so that the note stays on one page. If needed, a page takes one more row from the bottom margin. After that, a gap of up to eight lines (a quarter of the page on small paper) is left rather than dividing the note.
-- A note continues on the next page only if none of this works.
+- If that would leave a gap of more than one and a half lines, up to six pages before it each pass on one to three lines, or a page takes one more row from the bottom margin, to make the gap smaller. Polytype looks for a layout with a gap of up to one and a half lines, then two and a half, then three and a half.
+- Only a note that needs a larger gap than that is divided, and the rest goes at the foot of the next page. The rest is not divided again unless it is longer than a page.
+- When a large figure moves to the next page, the gap above the notes can be larger.
+- In a very long manuscript, the number of tries is limited. Beyond that, the remaining notes are divided without looking further.
 - A single note that can’t be divided and doesn’t fit the page is made smaller.
 - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
 

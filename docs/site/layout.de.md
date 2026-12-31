@@ -47,8 +47,10 @@ Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung
 ## Wie werden Fußnoten gesetzt?
 
 - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
-- Bliebe dabei eine Lücke von mehr als dreieinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, damit die Fußnote auf einer Seite bleibt. Reicht das nicht, erhält eine Seite eine Zeile mehr im unteren Rand. Danach bleibt eher eine Lücke von bis zu acht Zeilen (auf kleinem Papier ein Viertel der Seite), als dass die Fußnote geteilt wird.
-- Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
+- Bliebe dabei eine Lücke von mehr als eineinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder eine Seite erhält eine Zeile mehr im unteren Rand, damit die Lücke kleiner wird. Polytype sucht zuerst einen Satz mit höchstens eineinhalb Zeilen Lücke, dann mit zweieinhalb, dann mit dreieinhalb.
+- Nur eine Fußnote, für die das nicht reicht, wird geteilt. Der Rest steht unten auf der nächsten Seite und wird nicht noch einmal geteilt, außer er ist länger als eine Seite.
+- Wandert eine große Abbildung auf die nächste Seite, kann die Lücke über den Fußnoten größer sein.
+- Bei sehr langen Manuskripten ist die Zahl der Versuche begrenzt. Danach werden die übrigen Fußnoten ohne weitere Suche geteilt.
 - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
 - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
 

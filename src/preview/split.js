@@ -94,8 +94,12 @@ function discardEdgeBreaks(node, trailing) {
   return children.some(child => discardEdgeBreaks(child, trailing));
 }
 
-function paragraphParts(paragraph) {
-  const { points, legal } = paragraphBoundaries(paragraph);
+// The pages before a long note are filled several times. A paragraph keeps its line ends from one time to the next.
+const measured = new WeakMap();
+
+function paragraphParts(paragraph, remember) {
+  if (!remember || !measured.has(paragraph)) measured.set(paragraph, { ...paragraphBoundaries(paragraph), ends: new Map() });
+  const { points, legal, ends: known } = measured.get(paragraph);
   const range = paragraph.ownerDocument.createRange();
   let boundaries = legal;
   let justifyEnd = false;
@@ -158,7 +162,10 @@ function paragraphParts(paragraph) {
           const style = getComputedStyle(paragraph);
           justifyEnd = style.textAlign === "justify";
           autoHyphens = style.hyphens === "auto";
-          return lineEnds(paragraph, points);
+          // The first line has no indent after a heading.
+          const key = [style.width, style.textIndent, style.textWrapStyle].join();
+          if (!known.has(key)) known.set(key, lineEnds(paragraph, points));
+          return known.get(key);
         });
       } finally {
         if (className === null) paragraph.removeAttribute("class");
@@ -236,7 +243,7 @@ function groupParts(element) {
 export function splitToFit(element, fits, { hasMultipleLines, allowOneLine = false, allowShortContinuation, measureLines } = {}) {
   if (element.querySelector(":scope > .printed-toc-entry")) return null;
   const parts = element.matches("p, figcaption") || (element.matches("li") && !blockListItem(element))
-    ? paragraphParts(element)
+    ? paragraphParts(element, Boolean(measureLines))
     : element.matches("table, ol, ul, blockquote, li") ? groupParts(element)
     : element.matches("pre") ? codeParts(element, allowOneLine) : null;
   if (!parts?.count) return null;
