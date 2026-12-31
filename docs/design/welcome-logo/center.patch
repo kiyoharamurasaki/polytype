@@ -1,0 +1,26 @@
+diff --git a/src/styles/welcome.css b/src/styles/welcome.css
+index 214d857..f6a1a54 100644
+--- a/src/styles/welcome.css
++++ b/src/styles/welcome.css
+@@ -15,8 +15,8 @@
+ .welcome-picture { grid-area: picture; align-self: start; }
+ 
+ /* ロゴの絵は名前の左に。言葉はロゴだけにして、説明は下に任せる（作者、2026-12-30） */
+-.welcome-intro { display: flex; align-items: center; gap: 14px; }
+-.welcome-intro::before { content: ""; flex: none; position: relative; left: -1.5px; width: 40px; height: 57px; background: url("../images/icon-mark.svg") left center / contain no-repeat; }
++.welcome-intro { display: flex; align-items: center; justify-content: center; gap: 14px; padding-inline-start: 3px; }  /* 「ファイルを選ぶ」と同じ中心線（作者、2026-12-31） */
++.welcome-intro::before { content: ""; flex: none; width: 40px; height: 57px; background: url("../images/icon-mark.svg") left center / contain no-repeat; }
+ .welcome-title { position: relative; top: -4px; margin: 0; font-size: 56px; }  /* ロゴの上下を、文字の l の上端から y の下端までにそろえる */
+ .welcome-start .drop-area { flex: 1; align-content: center; margin-top: 24px; }  /* 左の下端が、右の絵の下端とそろう */
+ .welcome-start .sample-links { justify-content: center; margin-top: 16px; }  /* 枠の中のボタンと同じ中心線 */
+@@ -52,8 +52,8 @@
+ #welcome[data-quiet] { place-content: safe center; }
+ #welcome[data-quiet] .welcome-hero { grid-template: "intro" "start" / minmax(0, 440px); min-height: 100%; row-gap: 0; padding: 28px 20px; }
+ #welcome[data-quiet] :is(.welcome-picture, .welcome-about) { display: none; }
+-#welcome[data-quiet] .welcome-intro { display: block; justify-self: center; text-align: center; }
+-#welcome[data-quiet] .welcome-intro::before { display: block; left: 0; width: 36px; height: 52px; margin: 0 auto 14px; background-position: center; }
++#welcome[data-quiet] .welcome-intro { display: block; justify-self: center; padding: 0; text-align: center; }
++#welcome[data-quiet] .welcome-intro::before { display: block; width: 36px; height: 52px; margin: 0 auto 14px; background-position: center; }
+ #welcome[data-quiet] .welcome-title { top: 0; margin: 0; font-size: 34px; }
+ #welcome[data-quiet] .drop-area { margin-top: 24px; }
+ #welcome[data-quiet] .sample-links { justify-content: center; margin-top: 18px; }
