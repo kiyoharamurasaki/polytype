@@ -1,0 +1,144 @@
+diff --git a/docs/DESIGN.md b/docs/DESIGN.md
+index 01a596b..e8a0bb2 100644
+--- a/docs/DESIGN.md
++++ b/docs/DESIGN.md
+@@ -68,6 +68,7 @@
+ - **作業を終える**：ヘッダーの「終える」で確認の窓。原稿と画像は消す、「調整中の設定も消す」は選べる（既定は消さない）。保存した自分のスタイルは消さず、残っていることを終わりの画面に書く（作者、2026-12-31）、印刷した紙や書き出したファイルは消えないこと。「消して終える」（赤）。終えると「このブラウザから消しました」の画面（何を消して何を残したか、もともとサーバーには送っていないこと、「新しく始める」）。
+ - **コーヒーは控えめに**：Polytype について のページのライセンスの段に、小さな一行（「Polytype は無料です。気に入ったら、コーヒーを一杯。」）だけ。組版画面・フッター・終わりの画面には出さない。外部のページへのリンクだけ（寄付サービスの埋め込みやスクリプトは使わない）。寄付先のサービスは未定。
+ - **紙の上のリンク**（作者、2026-12-31）：マウスで押しても、開いているページから離れない。⌘（Windows は Ctrl）を押しながら押すか、リンクにフォーカスして Enter を押すと、新しいタブで開く。原稿の中の見出しや注へのリンクは、そのまま移動する。
++- **ページの余りの空きは、見出しの上に集めない**（作者、2026-12-31）：行送り（最大8%）と、段落の間にも少しずつ分ける。見出しの「前の空き」が、設定より大きく見えないようにする。見出しのすぐ後には足さない（見出しは、続く文の近くに置く）。
+ - **文字を途中で切らない**：書体名（W3 か W6 か）、単位（mm）、選択肢の名前などを省略記号や欄の幅で切らない。入りきらないなら、まずラベルの列を詰めて値の列を広げる。それでも入らないときだけ、欄をラベルの下の全幅の行に移す（右端と左端がそろわなくなるので最後の手段）。
+ - **パネルの行**：ラベルは左の決まった幅（116px。ドイツ語の「Zeilenabstand」のように長い語は、ラベルの中で2行に折り返す。語の切れ目はソフトハイフン（U+00AD）で指定し、画面の `lang` を言語に合わせてハイフネーションを効かせる。ラベルが列を押し広げて、値の欄の左端がずれてはいけない）、値の欄はそのすぐ右から**右端まで**いっぱい。選択欄も、切り替え（両端揃え／左揃え、mm／in）も、数値の欄も、すべて右端でそろえる（数値の欄は入力が伸び、単位と上下の矢印は右端）。切り替えの各ボタンは等分の幅で、文字の大きさは他の欄と同じ 12px。パネルの幅は 312px。
+ - **揃えは線のアイコンで**：両端揃え・左揃えの切り替えは、文字ではなく行を表す線の絵（両端揃えは長さのそろった線、左揃えは長さの不ぞろいな線）で示す。名前は `aria-label` と、マウスを重ねたときの表示に。言語によって文字が窮屈になるのを避けるため。 両端揃えの最後の行だけは短い（最後の行は左寄せ）。引用と註の揃えも「両端・左」の2つだけ。「本文と同じ」は見せない。初めは本文と同じ側が選ばれていて、本文を変えると一緒に変わる（作者、2026-12-29）。
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index d3c4118..371cffa 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -16,9 +16,12 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
+ 
+ Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
+ 
+-1. Zeilenabstand, bis zu 6 %.
+-2. Um Überschriften, Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 Zeilen.
+-3. Zwischen Absätzen und Listenpunkten, bis zu einer halben Zeile.
++1. Zeilenabstand, bis zu 8 %.
++2. Vor Überschriften, um Abbildungen und zwischen Absätzen überall gleich wenig, bis zu einer Viertelzeile.
++3. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 weitere Zeilen.
++4. Zwischen Absätzen und Listenpunkten, bis zu einer weiteren halben Zeile.
++
++Direkt nach einer Überschrift kommt kein Raum hinzu.
+ 
+ ## Welche Einzüge und festen Größen gibt es?
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 574760c..5ddb973 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -16,9 +16,12 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
+ 
+ When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
+ 
+-1. Line spacing, up to 6%.
+-2. Around headings, figures, tables, quotes and lists, up to 1.5 lines.
+-3. Between paragraphs and between list items, up to half a line.
++1. Line spacing, up to 8%.
++2. Before headings, around figures and between paragraphs, the same small amount everywhere, up to a quarter of a line.
++3. Before headings and around figures, tables, quotes and lists, up to 1.5 lines more.
++4. Between paragraphs and between list items, up to half a line more.
++
++No space is added right after a heading.
+ 
+ ## What are the indents and fixed sizes?
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index 3d4c6f2..d8b35bc 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -16,9 +16,12 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ 
+ ページの下が1行以上あくときは、次の順に少しずつ広げます。注のあるページでは、1行より小さい空きも広げて、本文と注の線の間を設定どおりに近づけます。章の最後のページは広げません。
+ 
+-1. 行送りを、最大6%。
+-2. 見出し・図・表・引用・リストの前後を、最大1.5行。
+-3. 段落の間とリストの項目の間を、最大半行。
++1. 行送りを、最大8%。
++2. 見出しの前、図の前後、段落の間を、同じだけ少しずつ（1か所に最大4分の1行）。
++3. 見出しの前と、図・表・引用・リストの前後を、さらに最大1.5行。
++4. 段落の間とリストの項目の間を、さらに最大半行。
++
++見出しのすぐ後は広げません。
+ 
+ ## 字下げや文字の大きさは？
+ 
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 60eedd9..069dc28 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -651,7 +651,7 @@ function spreadPoints(body) {
+     items: [...body.querySelectorAll(":scope > :is(ol, ul) > li + li")] };
+ }
+ 
+-/** The most space, in lines, that fillPageFeet can add to a page. */
++/** The space, in lines, that a page may be expected to absorb. fillPageFeet can add slightly more. */
+ function spreadableLines(body, line) {
+   const { besideBlocks, between, items } = spreadPoints(body);
+   return .06 * (body.clientHeight - spaceBelow(body)) / line + 1.5 * besideBlocks.length + .5 * (between.length + items.length);
+@@ -680,7 +680,7 @@ async function fillPageFeet(pages, isCurrent) {
+     last.style.marginBlockEnd = "0";
+     const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
+     const leading = line / parseFloat(style.fontSize);
+-    let low = 1, high = 1.06;
++    let low = 1, high = 1.08;
+     for (let step = 0; step < 6; step++) {
+       const factor = (low + high) / 2;
+       page.style.setProperty("--body-leading", leading * factor);
+@@ -714,7 +714,11 @@ async function fillPageFeet(pages, isCurrent) {
+       space(low);
+     };
+     const { besideBlocks, between, items } = spreadPoints(body);
+-    spread(besideBlocks, fittedLine * 1.5);
++    // A heading stays as close to its text as the setting says.
++    const beside = besideBlocks.filter(element => !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6"));
++    // A little everywhere first: on a page with one heading, all the space would otherwise gather above it.
++    spread([...beside, ...between], fittedLine / 4);
++    spread(beside, fittedLine * 1.5);
+     spread(between, fittedLine / 2);
+     spread(items, fittedLine / 2);
+   }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 4508e10..1f34f83 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3271,6 +3271,32 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の
+   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
+ });
+ 
++test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下には入らない", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  // A code block that moves to the next page as a whole leaves a few lines empty.
++  const text = Array.from({ length: 12 }, (_, i) => "# 章" + i + "\n\n" + "本文を続けて、行を重ねる。\n\n".repeat(9) + "### 節\n\n" +
++    "本文を続けて、行を重ねる。\n\n".repeat(8 + i) + "```\n" + "code\n".repeat(6) + "```\n\n本文。").join("\n\n");
++  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
++  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 6 && !document.querySelector("#print-button").disabled);
++  const gaps = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].flatMap(sheet => {
++    const heading = sheet.querySelector(".tb > h3");
++    if (!heading || sheet.querySelector(".tb > pre") || !sheet.style.getPropertyValue("--body-leading")) return [];
++    const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
++    // The setting above the heading is 12pt, 16px.
++    return [{ heading: above(heading) - 16, paragraph: above(heading.previousElementSibling),
++      after: above(heading.nextElementSibling) - parseFloat(getComputedStyle(heading).marginBlockEnd) }];
++  }));
++  assert.ok(gaps.some(gap => gap.heading > 1), JSON.stringify(gaps));
++  assert.ok(gaps.every(gap => gap.heading <= 4 || gap.paragraph >= 2), JSON.stringify(gaps));
++  assert.ok(gaps.every(gap => Math.abs(gap.after) <= 1), JSON.stringify(gaps));
++});
++
+ test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");

@@ -16,9 +16,12 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
 
 When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
 
-1. Line spacing, up to 6%.
-2. Around headings, figures, tables, quotes and lists, up to 1.5 lines.
-3. Between paragraphs and between list items, up to half a line.
+1. Line spacing, up to 8%.
+2. Before headings, around figures and between paragraphs, the same small amount everywhere, up to a quarter of a line.
+3. Before headings and around figures, tables, quotes and lists, up to 1.5 lines more.
+4. Between paragraphs and between list items, up to half a line more.
+
+No space is added right after a heading.
 
 ## What are the indents and fixed sizes?
 

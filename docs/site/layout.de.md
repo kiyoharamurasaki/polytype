@@ -16,9 +16,12 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
 
 Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
 
-1. Zeilenabstand, bis zu 6 %.
-2. Um Überschriften, Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 Zeilen.
-3. Zwischen Absätzen und Listenpunkten, bis zu einer halben Zeile.
+1. Zeilenabstand, bis zu 8 %.
+2. Vor Überschriften, um Abbildungen und zwischen Absätzen überall gleich wenig, bis zu einer Viertelzeile.
+3. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, bis zu 1,5 weitere Zeilen.
+4. Zwischen Absätzen und Listenpunkten, bis zu einer weiteren halben Zeile.
+
+Direkt nach einer Überschrift kommt kein Raum hinzu.
 
 ## Welche Einzüge und festen Größen gibt es?
 

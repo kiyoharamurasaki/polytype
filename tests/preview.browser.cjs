@@ -3271,6 +3271,34 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の�
   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
 });
 
+test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下には入らない", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  // A code block that moves to the next page as a whole leaves a few lines empty.
+  const text = Array.from({ length: 12 }, (_, i) => "# 章" + i + "\n\n" + "本文を続けて、行を重ねる。\n\n".repeat(9) + "### 節\n\n" +
+    "本文を続けて、行を重ねる。\n\n".repeat(8 + i) + "```\n" + "code\n".repeat(6) + "```\n\n本文。").join("\n\n");
+  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 6 && !document.querySelector("#print-button").disabled);
+  const gaps = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].flatMap(sheet => {
+    const heading = sheet.querySelector(".tb > h3");
+    if (!heading || sheet.querySelector(".tb > pre") || !sheet.style.getPropertyValue("--body-leading")) return [];
+    const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
+    // The setting above the heading is 12pt, 16px.
+    return [{ heading: above(heading) - 16, paragraph: above(heading.previousElementSibling),
+      after: above(heading.nextElementSibling) - parseFloat(getComputedStyle(heading).marginBlockEnd) }];
+  }));
+  assert.ok(gaps.some(gap => gap.heading > 1), JSON.stringify(gaps));
+  assert.ok(gaps.every(gap => gap.heading <= 4 || gap.paragraph >= 2), JSON.stringify(gaps));
+  assert.ok(gaps.every(gap => Math.abs(gap.after) <= 1), JSON.stringify(gaps));
+  assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
+    elements.filter(element => element.style.marginBlockStart).length), 0);
+});
+
 test("手を入れていないテンプレートは言語に合わせて替わり、変えたものとドイツ語の保存ずみ設定は壊さない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");

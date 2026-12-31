@@ -651,7 +651,7 @@ function spreadPoints(body) {
     items: [...body.querySelectorAll(":scope > :is(ol, ul) > li + li")] };
 }
 
-/** The most space, in lines, that fillPageFeet can add to a page. */
+/** The space, in lines, that a page may be expected to absorb. fillPageFeet can add slightly more. */
 function spreadableLines(body, line) {
   const { besideBlocks, between, items } = spreadPoints(body);
   return .06 * (body.clientHeight - spaceBelow(body)) / line + 1.5 * besideBlocks.length + .5 * (between.length + items.length);
@@ -680,7 +680,7 @@ async function fillPageFeet(pages, isCurrent) {
     last.style.marginBlockEnd = "0";
     const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
     const leading = line / parseFloat(style.fontSize);
-    let low = 1, high = 1.06;
+    let low = 1, high = 1.08;
     for (let step = 0; step < 6; step++) {
       const factor = (low + high) / 2;
       page.style.setProperty("--body-leading", leading * factor);
@@ -714,8 +714,14 @@ async function fillPageFeet(pages, isCurrent) {
       space(low);
     };
     const { besideBlocks, between, items } = spreadPoints(body);
-    spread(besideBlocks, fittedLine * 1.5);
-    spread(between, fittedLine / 2);
+    // A heading stays as close to its text as the setting says.
+    const maySpread = element => !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6");
+    const beside = besideBlocks.filter(maySpread);
+    const betweenBlocks = between.filter(maySpread);
+    // A little everywhere first: on a page with one heading, all the space would otherwise gather above it.
+    spread([...beside, ...betweenBlocks], fittedLine / 4);
+    spread(beside, fittedLine * 1.5);
+    spread(betweenBlocks, fittedLine / 2);
     spread(items, fittedLine / 2);
   }
 }
