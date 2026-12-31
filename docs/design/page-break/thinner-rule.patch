@@ -1,0 +1,82 @@
+--- a/docs/MARKDOWN.md
++++ b/docs/MARKDOWN.md
+@@ -28,7 +28,7 @@
+ | リストの続きの行 | リストの後に半角空白2つ以上かタブで字下げした行 | ○ | 第二章 | 直前の項目の中で改行して続ける |
+ | コード（文中） | `` `code` ``、`` ``a `b` c`` `` | ○ | 第一章第一節 | 等幅、リンク・コードの色 |
+ | コードブロック（字下げ） | 空行の後、行頭に半角スペース4つかタブ | ○ | 第四章 | リストの中では使えない |
+-| 区切り | `---` `***` `___`（間に空白可、4つ以上も可。Ulysses は `----`） | ○ | 第六章 | 中央に20mmの細い線。上下に1行ずつあける。章の直前と原稿の最後では線を出さない（以前は Ulysses に合わせて一行分の空きだけ。要確認） |
++| 区切り | `---` `***` `___`（間に空白可、4つ以上も可。Ulysses は `----`） | ○ | 第六章 | 中央に13mmの細い線。上下に1行ずつあける。章の直前と原稿の最後では線を出さない（以前は Ulysses に合わせて一行分の空きだけ。要確認） |
+ | リンク | `[文字](URL)` | ○ | 第一章第二節 | |
+ | リンク（説明付き） | `[文字](URL "説明")` | ○ | 第一章第二節 | 説明は画面でマウスを重ねたときだけ |
+ | 参照リンク | `[文字][id]`、`[文字][]` と `[id]: URL "説明"`（`'説明'` `(説明)` も可） | ○ | 第一章第二節 | 定義の行は印刷しない |
+--- a/docs/SPEC.md
++++ b/docs/SPEC.md
+@@ -151,7 +151,7 @@
+ - 続けて書いた `>` の行は1つの引用ブロックにまとめ、1行を引用の中の1段落にする（詩などの複数行の引用のため）。
+ - 行全体が `![説明](画像)` なら図。中央に置き、下に説明を付ける（`paragraph-figure`）。ページの途中で切らない。`sample:figure-1` は組み込みの見本の図（ネットワークを使わずその場で描く）。利用者の画像は読み込みが終わって大きさが決まってから組む（試作品は枠だけ表示）。
+ - 数式は KaTeX（MIT）。公開版では KaTeX をリポジトリに同梱し、外部から読み込まない（P章）。Ulysses も `$$` の記法で LaTeX の数式を書けて PDF に書き出せる（Ulysses 31 以降）が、.ulss で数式の見た目を変えられるかは未確認。
+-- 区切り（`---` など）は中央に長さ20mm、太さ0.5ptの線を置き、上下に1行ずつあける（`paragraph-divider`）。章の直前と原稿の最後では線を出さない。
++- 区切り（`---` など）は中央に長さ13mm、太さ0.25ptの線を置き、上下に1行ずつあける（`paragraph-divider`）。章の直前と原稿の最後では線を出さない。
+ - リスト・表・引用は、項目・行・段落の区切りでページをまたげる。表は次のページで見出しの行を繰り返す。段落は行の途中でまたげる（6章）。
+ - 印刷しないもの：Ulysses のコメント（`%%` の段落、`++文字++`）、HTML のコメント、参照リンクと脚注の定義の行、見出しの `{#id}`。
+ 
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -36,7 +36,7 @@
+ - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
+ - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
+ - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
+-- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 20 mm lang und 0,5 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
++- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 13 mm lang und 0,25 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
+ 
+ ## Wie werden Abbildungen und Quellen gesetzt?
+ 
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -36,7 +36,7 @@
+ - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
+ - Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
+ - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
+-- `---` prints a short centered rule that marks a break in the text: 20 mm long and 0.5 pt thick, with one empty line above and below. No rule is printed just before a new chapter (`#`) or at the end of the manuscript.
++- `---` prints a short centered rule that marks a break in the text: 13 mm long and 0.25 pt thick, with one empty line above and below. No rule is printed just before a new chapter (`#`) or at the end of the manuscript.
+ 
+ ## How are figures and sources set?
+ 
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -36,7 +36,7 @@
+ - 表とコードブロックの文字は、本文より1pt 小さくします。通常は表に7pt、コードブロックに8pt の下限があります。表が版面の幅に収まらないときは、列の幅を配り直して長い URL も欄の中で折り返し、必要に応じて字をさらに小さくします。
+ - 図の説明と出典の文字は、本文の86%、行送りは文字の1.4倍です（ルビがあれば1.7倍）。2行以上になるときは、行の長さをそろえて折ります。数式は110%です。
+ - 引用は左右を3字分、リストは左を2.5字分下げます。
+-- `---` は、話の切れ目の線にします。長さ20mm、太さ0.5ptで、行の中央に置き、上下に1行ずつあけます。次が新しい章（`#`）のときと、原稿の最後では、線を出しません。
++- `---` は、話の切れ目の線にします。長さ13mm、太さ0.25ptで、行の中央に置き、上下に1行ずつあけます。次が新しい章（`#`）のときと、原稿の最後では、線を出しません。
+ 
+ ## 図と出典は？
+ 
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -178,7 +178,8 @@
+ .markdown-page .tb th { border-bottom: .5pt solid currentColor; }
+ /* A short rule in the middle of its own row, with an empty row above and below. */
+ .markdown-page .tb .paragraph-divider { display: grid; place-items: center; height: var(--row); margin-block: var(--row); }
+-.markdown-page .tb .paragraph-divider::before { width: 20mm; border-top: .5pt solid currentColor; content: ""; }
++/* Chrome prints no border thinner than 1px (0.75pt). Scale it down to 0.25pt. */
++.markdown-page .tb .paragraph-divider::before { width: 13mm; border-top: 1px solid currentColor; transform: scaleY(.3333); content: ""; }
+ .markdown-page .katex { font-size: 1.1em; }
+ .markdown-page .katex .cjk_fallback { font-size: .91em; }
+ .markdown-page .tb .katex-display { margin: var(--math-gap, 10pt) 0; }
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -3421,10 +3421,11 @@
+       below: next && Math.round((next.offsetTop - divider.offsetTop - divider.offsetHeight) / row * 10) / 10,
+       height: Math.round(divider.offsetHeight / row * 10) / 10,
+       width: Math.round(parseFloat(rule.width) / 96 * 25.4),
++      weight: Math.round(parseFloat(rule.borderTopWidth) * new DOMMatrix(rule.transform).d * .75 * 100) / 100,
+       shown: rule.visibility === "visible",
+     };
+   }));
+-  const rule = { above: 1, below: 1, height: 1, width: 20, shown: true };
++  const rule = { above: 1, below: 1, height: 1, width: 13, weight: .25, shown: true };
+   assert.deepEqual(rules, [rule, rule]);
+   assert.equal(await page.locator("#pages .tb > :only-child.paragraph-divider").count(), 0);
+ });

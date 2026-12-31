@@ -3421,10 +3421,11 @@ test("区切りは中央の短い線で、上下に1行ずつあき、章の直�
       below: next && Math.round((next.offsetTop - divider.offsetTop - divider.offsetHeight) / row * 10) / 10,
       height: Math.round(divider.offsetHeight / row * 10) / 10,
       width: Math.round(parseFloat(rule.width) / 96 * 25.4),
+      weight: Math.round(parseFloat(rule.borderTopWidth) * new DOMMatrix(rule.transform).d * .75 * 100) / 100,
       shown: rule.visibility === "visible",
     };
   }));
-  const rule = { above: 1, below: 1, height: 1, width: 20, shown: true };
+  const rule = { above: 1, below: 1, height: 1, width: 13, weight: .25, shown: true };
   assert.deepEqual(rules, [rule, rule]);
   assert.equal(await page.locator("#pages .tb > :only-child.paragraph-divider").count(), 0);
 });

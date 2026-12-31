@@ -36,7 +36,7 @@ Der Platz bleibt unten auf der Seite, bei Fußnoten über der Linie. Polytype ve
 - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
 - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
 - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
-- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 20 mm lang und 0,5 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
+- `---` druckt eine kurze, zentrierte Linie als Zeichen für einen Einschnitt im Text: 13 mm lang und 0,25 pt stark, mit je einer Leerzeile darüber und darunter. Direkt vor einem neuen Kapitel (`#`) und am Ende des Manuskripts erscheint keine Linie.
 
 ## Wie werden Abbildungen und Quellen gesetzt?
 
