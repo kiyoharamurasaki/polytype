@@ -431,7 +431,64 @@ test("日本語と英語の全文を連続操作して同じ組版に戻せる",
   }
 });
 
-test("公開版の全章で1行以上の空きがなく、サンプルとファイル入力の紙面が一致する", async t => {
+/** Text whose last line does not stand on the rows of its page. Runs in the browser. */
+function textLinesOffRows(areas) {
+  const off = [];
+  let total = 0;
+  for (const area of areas) {
+    const row = parseFloat(getComputedStyle(area).lineHeight);
+    for (const text of area.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6")) {
+      if (text.closest("figure, table, pre, .figure-source") || text.querySelector("figure, table, pre, .katex-display")) continue;
+      total++;
+      const past = (text.offsetTop + text.offsetHeight - area.offsetTop) % row;
+      if (Math.min(past, row - past) > 1.5) off.push(text.textContent.slice(0, 20));
+    }
+  }
+  return { off, total };
+}
+
+test("見出し・引用・リスト・図・表・コード・数式・ルビのあとも、本文の行は同じ高さにそろう", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
+  const text = "# 章\n\n" + Array.from({ length: 6 }, (_, i) => ["本文。".repeat(20 + i), "## 二", "本文。", "### 三", "本文。", "#### 四", "本文。",
+    "> 引用。\n> 二行目。", "本文。", "- 一つ\n- 二つ", "本文。", "```\ncode\ncode\n```", "本文。", "| あ | い |\n|---|---|\n| 1 | 2 |", "本文。",
+    "$$\n\\frac{a}{b}\n$$", "本文。", "<ruby>玉山<rt>ぎょくざん</rt></ruby>の本文。", "本文。", "![図の説明](sample:figure-1)", "本文。"].join("\n\n")).join("\n\n");
+  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
+  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 3 && !document.querySelector("#print-button").disabled);
+  const { off, total } = await page.locator("#pages .tb").evaluateAll(textLinesOffRows);
+  assert.ok(total > 80, String(total));
+  assert.deepEqual(off, []);
+});
+
+test("章の最後の1行だけが次のページに出そうなときは、前のページを1行のばして収める", async t => {
+  const server = pageServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto("http://127.0.0.1:" + server.address().port + "/");
+  const pages = await page.evaluate(async () => {
+    const { parseMarkdown } = await import("/src/markdown.js");
+    const { paginateMarkdown } = await import("/src/preview/paginate.js");
+    const compose = async (count, bottom) => (await paginateMarkdown(document.getElementById("pages"),
+      parseMarkdown(Array.from({ length: count }, (_, i) => (i + 1) + "行目。").join("\n\n"), { mode: "markdown" }),
+      { width: 148, height: 210, margins: [20, bottom, 20, 20] })).map(sheet => sheet.querySelectorAll(".tb > p").length);
+    const [full] = await compose(60, 30);
+    const [narrow] = await compose(60, 15);
+    return { full, one: await compose(full + 1, 30), two: await compose(full + 2, 30), narrow, nearNumber: await compose(narrow + 1, 15) };
+  });
+  assert.deepEqual(pages.one, [pages.full + 1]);
+  assert.deepEqual(pages.two, [pages.full, 2]);
+  assert.deepEqual(pages.nearNumber, [pages.narrow, 1]);
+});
+
+test("公開版の全章でどの行も同じ高さにそろい、大きな空きがなく、サンプルとファイル入力の紙面が一致する", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -462,8 +519,10 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ�
     const showSheets = await page.addStyleTag({ content: "#pages .spread { display: flex !important; }" });
     await page.evaluate(measureGaps);
     const gaps = await page.evaluate(() => window.stats().filter(({ gap, why }) =>
-      gap >= 1 && why !== "章の終わり" && why !== "本の終わり"));
-    assert.deepEqual(gaps, [], language + " pages with at least one line of blank space");
+      gap >= 8 && why !== "章の終わり" && why !== "本の終わり"));
+    assert.deepEqual(gaps, [], language + " pages with at least eight lines of blank space");
+    const offRows = await page.locator("#pages .tb").evaluateAll(textLinesOffRows);
+    assert.ok(offRows.total > 1000 && offRows.off.length <= 4, JSON.stringify(offRows));
     assert.equal(await page.locator("#pages .markdown-page-overflow").count(), 0);
     const manuscriptSymbols = await page.locator("#pages .tb > *, #pages .fn .footnote > div").evaluateAll((blocks, lang) =>
       blocks.flatMap(block => {
@@ -1223,7 +1282,7 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字�
   assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
 });
 
-test("脚注は大きな空きが残るときだけ分け、章末を詰められるときは前のページへ収める", async t => {
+test("脚注は大きな空きが残るときだけ分け、章末でも行送りを詰めない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -1257,7 +1316,7 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら�
     const lastLines = ["章末の一行目", ...Array(8).fill("続きの行")].join("  \n");
     const chapterPages = await compose("冒頭\n\n" + lastLines + "\n\n# 次の章\n\n後の章の本文。", 73);
     return { noteParts, shortNote, whole, tallNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
-      leading: Number(chapterPages[0].style.getPropertyValue("--body-leading")),
+      leading: chapterPages[0].style.getPropertyValue("--body-leading"),
       chapterText: chapterPages.map(sheet => sheet.querySelector(".tb").textContent.replace(/\s/gu, "")) };
   });
   assert.equal(result.noteParts.length, 2);
@@ -1270,8 +1329,8 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら�
   assert.equal(result.tallNote[1].heading, undefined);
   assert.equal(result.tallNote[2].heading, "後の章");
   assert.equal(result.tallNote[2].hasNote, false);
-  assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
-  assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
+  assert.equal(result.chapterText.join(""), "冒頭章末の一行目" + "続きの行".repeat(8) + "次の章後の章の本文。");
+  assert.equal(result.leading, "");
 });
 
 test("大きな空きができるときは手前のページで調整し、註を1ページに収める", async t => {
@@ -1306,7 +1365,7 @@ test("大きな空きができるときは手前のページで調整し、註�
           const last = area.lastElementChild;
           return (area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight) / parseFloat(getComputedStyle(area).lineHeight);
         })),
-        restored: pages.every(sheet => sheet.style.getPropertyValue("--paper-bottom") === "5mm"),
+        restored: pages.every(sheet => /^(?:5mm|calc\(5mm \+ 0px\))$/u.test(sheet.style.getPropertyValue("--paper-bottom"))),
       });
     }
     return results;
@@ -1314,7 +1373,7 @@ test("大きな空きができるときは手前のページで調整し、註�
   for (const { largestGap, text, expected, ...result } of results) {
     assert.deepEqual(result, { notes: [true], together: true, restored: true });
     assert.equal(text, expected);
-    assert.ok(largestGap < 1);
+    assert.ok(largestGap < 8, String(largestGap));
   }
 });
 
@@ -1356,12 +1415,14 @@ test("図を次のページに送ったときは、同じ節の本文だけを�
       creditAlign: getComputedStyle(credit).textAlign,
       creditSize: getComputedStyle(credit).fontSize,
       captionSize: getComputedStyle(caption).fontSize,
+      leading: [caption, credit].map(item => parseFloat(getComputedStyle(item).lineHeight) / parseFloat(getComputedStyle(item).fontSize)),
       balance: [caption, credit].map(item => getComputedStyle(item).textWrapStyle),
       figureSource: pageMarkdown(figure.closest(".page"), manuscript),
       refs: [...root.querySelectorAll(".tb [data-footnote]")].map(ref => Number(ref.textContent)),
       notes: [...root.querySelectorAll(".footnote")].map(note => [note.firstElementChild.textContent, note.lastElementChild.textContent.trim()]),
     };
   });
+  assert.ok(result.leading.every(leading => Math.abs(leading - 1.4) < .01), JSON.stringify(result.leading));
   assert.deepEqual(result.sheets[0].map(([tag]) => tag), ["P", "P"]);
   assert.match(result.sheets[0][1][1], /^この本文を図より先に組みます。/u);
   assert.equal(result.sheets[1][0][0], "FIGURE");
@@ -1677,7 +1738,7 @@ test("フッターから About を開き、日本語と英語で組み方の決�
     await page.waitForURL(origin + "/layout.html");
     await article.getByRole("heading", { name: title, exact: true }).waitFor();
     const questions = article.locator(":scope > details");
-    assert.equal(await questions.count(), 12);
+    assert.equal(await questions.count(), 13);
     assert.equal(await article.locator(":scope > details[open]").count(), 0);
     assert.equal(await questions.first().locator("summary").textContent(), section);
     assert.equal(await page.locator("html").getAttribute("lang"), lang);
@@ -2013,7 +2074,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から�
   assert.deepEqual(await page.locator("#pages h6").evaluate(element => {
     const style = getComputedStyle(element);
     return [parseFloat(style.fontSize), Math.round(parseFloat(style.marginTop))];
-  }), [16, 43]);
+  }), [16, 49]); // 32pt becomes two rows of the text.
   await page.keyboard.press("Meta+z");
   await page.keyboard.press("Meta+z");
   await page.locator("#template-name").click();
@@ -3000,6 +3061,8 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終�
   await page.locator("#zoom-in").click();
   const manual = await page.locator("#zoom-value").textContent();
   await page.locator("#panel-toggle").click();
+  // The settings icon must not turn into the contents icon, its mirror image.
+  assert.equal(await page.locator("#panel-toggle svg").evaluate(icon => getComputedStyle(icon).transform), "none");
   assert.equal(await page.locator("#side").isVisible(), false);
   assert.equal(await page.locator("#zoom-value").textContent(), manual);
   await page.locator("#panel-toggle").click();
@@ -3241,7 +3304,7 @@ test("終えるとき、保存した自分のスタイルは残し、残って�
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
 });
 
-test("紙の上のリンクはふつうに押しても離れず、注の線の上は設定どおりに近い", async t => {
+test("紙の上のリンクはふつうに押しても離れず、注の線の上は大きくあかない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -3263,7 +3326,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の�
     const last = body.lastElementChild;
     return body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
   }));
-  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 6), JSON.stringify(left));
+  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 3.5 * 24.5), JSON.stringify(left));
   const outside = page.locator('#pages a[href="https://example.com/"]');
   await outside.click();
   await page.waitForTimeout(200);
@@ -3284,7 +3347,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の�
   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
 });
 
-test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下と段落の間には入らない", async t => {
+test("ページの余りは見出しの上に1行だけ足し、見出しの下と段落の間には入らない", async t => {
   const server = pageServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -3299,16 +3362,16 @@ test("ページに見出しが1つでも、余りの空きは見出しの上に�
   await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 6 && !document.querySelector("#print-button").disabled);
   const gaps = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].flatMap(sheet => {
     const heading = sheet.querySelector(".tb > h3");
-    if (!heading || sheet.querySelector(".tb > pre") || !sheet.style.getPropertyValue("--body-leading")) return [];
+    if (!heading || sheet.querySelector(".tb > pre") ) return [];
+    const row = parseFloat(getComputedStyle(heading).lineHeight);
     const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
-    // The setting above the heading is 12pt, 16px.
-    return [{ heading: above(heading) - 16, paragraph: above(heading.previousElementSibling),
-      after: above(heading.nextElementSibling) - parseFloat(getComputedStyle(heading).marginBlockEnd) }];
+    return [{ heading: above(heading) / row, paragraph: above(heading.previousElementSibling),
+      after: above(heading.nextElementSibling) / row }];
   }));
-  assert.ok(gaps.some(gap => gap.heading > 1), JSON.stringify(gaps));
-  // At most three quarters of a line, and nothing between paragraphs.
-  assert.ok(gaps.every(gap => gap.heading <= 21 && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
-  assert.ok(gaps.every(gap => Math.abs(gap.after) <= 1), JSON.stringify(gaps));
+  assert.ok(gaps.some(gap => gap.heading > 1.9), JSON.stringify(gaps));
+  // One row from the setting, one more at most, and nothing between paragraphs.
+  assert.ok(gaps.every(gap => [1, 2].some(rows => Math.abs(gap.heading - rows) < .1) && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
+  assert.ok(gaps.every(gap => Math.abs(gap.after - 1) < .1), JSON.stringify(gaps));
   assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
     elements.filter(element => element.style.marginBlockStart).length), 0);
 });

@@ -66,6 +66,9 @@
   overflow-wrap: anywhere;
   font-family: "Polytype ideographic overlay", var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
   font-size: var(--body-size, 10.5pt);
+  /* Every line of text stands on rows of this height. Spaces around text are whole rows; paginate.js brings the
+     text back to a row after a figure, a table, code or a formula. */
+  --row: calc(var(--body-size, 10.5pt) * var(--body-leading, 1.75));
   line-height: var(--body-leading, 1.75);
   text-align: var(--body-align, justify);
 }
@@ -82,7 +85,7 @@
 .markdown-page .tb:lang(ja) { font-kerning: none; }
 .markdown-page ruby { ruby-position: over; white-space: nowrap; }
 .markdown-page rt { font-size: .5em; line-height: 1; }
-.markdown-page[data-ruby-layout] .tb { line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
+.markdown-page[data-ruby-layout] .tb { --row: calc(var(--body-size, 10.5pt) * max(1.55, var(--body-leading, 1.75))); line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
 .markdown-page .fn:has(ruby) { line-height: max(1.55em, var(--note-leading, 12pt)); }
 
 .markdown-page .tb > p {
@@ -101,26 +104,27 @@
 .markdown-page .page-break-hyphen::after { content: "\2010"; }
 
 .markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
-  line-height: 1.5;
+  line-height: round(up, 1.15em, var(--row));
   text-align: left;
 }
 
-.markdown-page .tb h1 { margin: 36pt 0 8pt; font-size: 20pt; text-align: center; }
-.markdown-page .tb h2 { margin: 18pt 0 13pt; font-size: 13pt; }
-.markdown-page .tb h3 { margin: 12pt 0 11pt; font-size: 11pt; }
-.markdown-page .tb :is(h4, h5, h6) { margin: 24pt 0 0; font-size: 1em; }
+.markdown-page .tb h1 { margin: round(up, 36pt - .4 * var(--row), var(--row)) 0 round(up, 8pt - .4 * var(--row), var(--row)); font-size: 20pt; text-align: center; }
+.markdown-page .tb h2 { margin: round(up, 18pt - .4 * var(--row), var(--row)) 0 round(up, 13pt - .4 * var(--row), var(--row)); font-size: 13pt; }
+.markdown-page .tb h3 { margin: round(up, 12pt - .4 * var(--row), var(--row)) 0 round(up, 11pt - .4 * var(--row), var(--row)); font-size: 11pt; }
+.markdown-page .tb :is(h4, h5, h6) { margin: round(up, 24pt - .4 * var(--row), var(--row)) 0 0; font-size: 1em; }
 .markdown-page .tb h1 { color: var(--heading-1-ink, currentColor); }
 .markdown-page .tb h2 { color: var(--heading-2-ink, currentColor); }
 .markdown-page .tb h3 { color: var(--heading-3-ink, currentColor); }
-.markdown-page .tb h4 { color: var(--heading-4-ink, currentColor); font-size: var(--h4-size, 1em); margin-top: var(--h4-before, 24pt); }
-.markdown-page .tb h5 { color: var(--heading-5-ink, currentColor); font-size: var(--h5-size, 1em); margin-top: var(--h5-before, 24pt); }
-.markdown-page .tb h6 { color: var(--heading-6-ink, currentColor); font-size: var(--h6-size, 1em); margin-top: var(--h6-before, 24pt); }
+.markdown-page .tb h4 { color: var(--heading-4-ink, currentColor); font-size: var(--h4-size, 1em); margin-top: round(up, var(--h4-before, 24pt) - .4 * var(--row), var(--row)); }
+.markdown-page .tb h5 { color: var(--heading-5-ink, currentColor); font-size: var(--h5-size, 1em); margin-top: round(up, var(--h5-before, 24pt) - .4 * var(--row), var(--row)); }
+.markdown-page .tb h6 { color: var(--heading-6-ink, currentColor); font-size: var(--h6-size, 1em); margin-top: round(up, var(--h6-before, 24pt) - .4 * var(--row), var(--row)); }
 .markdown-page .tb > :first-child:not(h1) { margin-top: 0; }
+.markdown-page .tb > :last-child { margin-bottom: 0; }
 
-.markdown-page .tb blockquote { margin: 12pt 3em; }
+.markdown-page .tb blockquote { margin: var(--row) 3em; }
 .markdown-page .tb blockquote blockquote { margin-right: 0; }
 .markdown-page .tb blockquote p { margin: 0; }
-.markdown-page .tb :is(ul, ol) { margin: 12pt 0; padding-inline-start: 2.5em; }
+.markdown-page .tb :is(ul, ol) { margin: var(--row) 0; padding-inline-start: 2.5em; }
 .markdown-page .tb li :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }
 .markdown-page .tb ul { list-style-type: "-  "; }
 .markdown-page .tb li.task-list-item { list-style: none; }
@@ -142,7 +146,7 @@
 .markdown-page .tb .printed-toc-leader { overflow: hidden; white-space: nowrap; text-align: end; letter-spacing: .16em; }
 .markdown-page .tb .printed-toc-leader::before { content: attr(data-dots); }
 .markdown-page .tb .printed-toc-page { text-align: right; }
-.markdown-page .tb dt { margin-top: 6pt; font-weight: bold; }
+.markdown-page .tb dt { margin-top: 0; font-weight: bold; }
 .markdown-page .tb dd { margin: 0 0 0 2em; }
 .markdown-page .tb em { font-style: normal; font-weight: bold; }
 .markdown-page .tb del { text-decoration: line-through; }
@@ -188,6 +192,9 @@
 
 .markdown-page .tb figcaption { margin-top: 4pt; font-size: .86em; }
 .markdown-page .tb :is(figcaption, p.figure-source) { text-wrap: balance; }
+/* Two or three short lines hold together with less leading than the text. */
+.markdown-page .tb :is(figcaption, .figure-source) { line-height: 1.4; }
+.markdown-page .tb :is(figcaption, .figure-source):has(ruby) { line-height: 1.7; }
 .markdown-page .tb .figure-source { margin-block: 2pt 0; font-size: .86em; text-align: center; text-indent: 0; }
 .markdown-page .tb .list-item-continuation::marker { content: ""; }
 

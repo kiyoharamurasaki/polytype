@@ -75,8 +75,6 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
 /* 目次・枠線・設定：3つとも違う絵を大きめに。出ているものに地を付ける（作者、2026-12-30） */
 :is(#toc-toggle, #guides-toggle, #panel-toggle) { min-width: 34px; min-height: 30px; padding: 0; border-radius: var(--radius-s); }
 :is(#toc-toggle, #panel-toggle)[aria-expanded="true"], #guides-toggle[aria-pressed="true"] { color: var(--tx); background: var(--ui); }
-/* 設定：出ているときは右矢印（右へしまう）、隠れているときは左矢印 */
-#panel-toggle[aria-expanded="false"] svg { transform: scaleX(-1); }
 .btn[aria-current], #zoom-fit[aria-pressed="true"], #zoom-real[aria-pressed="true"] { color: var(--accent); }
 /* Nothing changes colour under the pointer (docs/DESIGN.md). */
 .btn.primary, #export-button { background: var(--primary); color: var(--on-primary); }
@@ -178,10 +176,10 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
   background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--flexoki-blue-400) 36%, transparent) 5px 6px);
 }
 #pages .markdown-page .tb { font-weight: var(--body-weight, normal); hyphens: var(--body-hyphens, manual); }
-#pages .markdown-page .tb > p + p { margin-block-start: var(--paragraph-gap, 0); }
-#pages .markdown-page .tb h1 { font-size: var(--h1-size, 20pt); margin-block: var(--h1-before, 36pt) var(--h1-after, 8pt); text-align: var(--h1-align, center); }
-#pages .markdown-page .tb h2 { font-size: var(--h2-size, 13pt); margin-block: var(--h2-before, 18pt) var(--h2-size, 13pt); }
-#pages .markdown-page .tb h3 { font-size: var(--h3-size, 11pt); margin-block: var(--h3-before, 12pt) var(--h3-size, 11pt); }
+#pages .markdown-page .tb > p + p { margin-block-start: round(up, var(--paragraph-gap, 0pt), var(--row)); }
+#pages .markdown-page .tb h1 { font-size: var(--h1-size, 20pt); margin-block: round(up, var(--h1-before, 36pt) - .4 * var(--row), var(--row)) round(up, var(--h1-after, 8pt) - .4 * var(--row), var(--row)); text-align: var(--h1-align, center); }
+#pages .markdown-page .tb h2 { font-size: var(--h2-size, 13pt); margin-block: round(up, var(--h2-before, 18pt) - .4 * var(--row), var(--row)) round(up, var(--h2-size, 13pt) - .4 * var(--row), var(--row)); }
+#pages .markdown-page .tb h3 { font-size: var(--h3-size, 11pt); margin-block: round(up, var(--h3-before, 12pt) - .4 * var(--row), var(--row)) round(up, var(--h3-size, 11pt) - .4 * var(--row), var(--row)); }
 #pages .markdown-page .tb :is(h2, h3):first-child { margin-block-start: 0; }
 #pages .markdown-page :is(.tb, .fn) strong { color: var(--strong-ink, currentColor); }
 #pages .markdown-page .tb em, #pages .markdown-page .fn em {

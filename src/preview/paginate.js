@@ -107,6 +107,57 @@ function spaceBelow(body) {
   return last ? body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight : body.clientHeight;
 }
 
+function resetSpace(node) {
+  node.style.removeProperty("margin-block-start");
+  node.previousElementSibling?.style.removeProperty("margin-block-end");
+}
+
+/** Move a block away from the one before it. */
+function addSpace(node, distance) {
+  const previous = node.previousElementSibling;
+  const margins = [0, parseFloat(getComputedStyle(previous).marginBlockEnd), parseFloat(getComputedStyle(node).marginBlockStart)];
+  // Touching margins collapse, so leave the whole space to one of them.
+  const space = Math.max(...margins) + Math.min(...margins);
+  previous.style.marginBlockEnd = "0";
+  node.style.marginBlockStart = space + distance + "px";
+}
+
+/**
+ * Every line of text stands on the same rows, counted from the top of the page, so that the lines of facing pages
+ * and of both sides of a sheet meet. The styles give headings, quotes and lists whole rows. After blocks of another
+ * height (a figure, a table, code, a formula), move the next text down to the next row.
+ */
+function alignToRows(body, element = body.lastElementChild) {
+  if (!element || element.matches(offRows)) return;
+  resetSpace(element);
+  if (!element.previousElementSibling) return;
+  // A figure and its credit, or two tables, stay as close to each other as they are.
+  let block = element;
+  while (block.previousElementSibling?.matches(offRows)) block = block.previousElementSibling;
+  if (block !== element) resetSpace(block);
+  const row = parseFloat(getComputedStyle(body).lineHeight);
+  // Layout offsets, unlike client rectangles, are the same at every zoom.
+  const top = node => node.offsetTop - body.offsetTop;
+  // A reading over the first line pushes that line down a little.
+  const ruby = element.querySelector("ruby") ? Math.max(0, (element.offsetHeight + .6) % row - .6) : 0;
+  const past = (top(element) + (ruby < row * .25 ? ruby : 0)) % row;
+  if (past < .6 || row - past < .6) return;
+  // Go back a little when that is nearer: a line with a formula may be a hair taller than a row.
+  const rest = past < row * (block === element ? .25 : .4) ? -past : row - past;
+  // Share the rest between the space above and below the blocks.
+  const above = block !== element && block.previousElementSibling ? rest / 2 : 0;
+  if (above) addSpace(block, above);
+  addSpace(element, rest - above);
+}
+
+/** Text that did not fit may have moved the figure or table before it: without that text, move it back. */
+function resetLastBlock(body) {
+  let block = body.lastElementChild;
+  if (!block?.matches(offRows)) return;
+  while (block.previousElementSibling?.matches(offRows)) block = block.previousElementSibling;
+  resetSpace(block);
+}
+
 function fitsPage({ body, notes }) {
   return body.scrollHeight <= body.clientHeight + 1 &&
     (!notes.childElementCount || notes.getBoundingClientRect().bottom <= body.parentElement.getBoundingClientRect().bottom + 1);
@@ -153,6 +204,7 @@ function fitNote(page, note) {
 }
 
 function drawNotes(page, createNote) {
+  resetLastBlock(page.body);
   const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
   const sameKeys = keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index]);
   // Even with the same references, a longer body may leave less room for the last note.
@@ -233,8 +285,7 @@ function renumberNotes(pages) {
 /**
  * Fill the pages of one chapter. When keeping a note whole would leave too large a gap, stop and return
  * { divided: page index, pages, starts }, unless plan.divided allows that page to divide its note.
- * plan.short and plan.tight give some pages fewer or closer lines. kept has the pages that stay as they are,
- * and what follows them.
+ * plan.short gives some pages fewer lines, or one more (-1). plan.loose lets a page keep a larger gap. kept has the pages that stay as they are, and what follows them.
  */
 async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan, kept) {
   const pages = [...kept.pages];
@@ -254,12 +305,12 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     page.index = pages.length;
     page.short = plan.short.get(page.index) ?? 0;
     pages.push(page.page);
-    const { lineHeight, fontSize } = getComputedStyle(page.body);
-    // Every adjustment starts from this leading, so that none adds to another.
-    page.leading = parseFloat(lineHeight) / parseFloat(fontSize);
-    if (page.short || plan.tight.has(page.index)) {
-      if (page.short) page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * parseFloat(lineHeight)}px)`);
-      if (plan.tight.has(page.index)) page.page.style.setProperty("--body-leading", page.leading * .96);
+    if (page.short) {
+      const row = parseFloat(getComputedStyle(page.body).lineHeight);
+      const footer = parseFloat(getComputedStyle(page.page).getPropertyValue("--page-number-bottom")) || 12;
+      // One row more must stay clear of the page number.
+      if (page.short < 0 && options.margins[1] - row * 25.4 / 96 < footer + 5) page.short = 0;
+      page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * row}px)`);
     }
     page.carried = carried;
     page.wholeNotes = true;
@@ -278,6 +329,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
       if (element.matches("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(element);
       else for (const p of element.querySelectorAll("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(p);
     }
+    alignToRows(page.body, element);
     drawNotes(page, notes);
     if (fitsPage(page)) return true;
     element.remove();
@@ -285,42 +337,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     return false;
   };
   const take = () => deferred.shift() ?? content[position++];
-  // Tighten the leading a little rather than send the last few lines of a chapter to a page of their own.
-  function finishChapter(element) {
-    const upcoming = [...deferred, ...content.slice(position, position + 4)];
-    const end = upcoming.findIndex(next => next.matches("h1, [data-start-page]"));
-    const last = position + 4 >= content.length;
-    if ((end < 0 && !last) || !page.body.childElementCount) return false;
-    const rest = [element, ...(end < 0 ? upcoming : upcoming.slice(0, end))];
-    if (rest.some(next => next.matches("figure, table"))) return false;
-    const originalLeading = page.page.style.getPropertyValue("--body-leading");
-    const attempt = factor => {
-      page.page.style.setProperty("--body-leading", page.leading * factor);
-      const added = [];
-      for (const next of rest) {
-        if (!append(next)) break;
-        added.push(next);
-      }
-      if (added.length === rest.length && !page.remaining) return true;
-      for (const next of added) next.remove();
-      // A page that is already closer keeps its leading: its lines fit only that way.
-      page.page.style.setProperty("--body-leading", originalLeading);
-      drawNotes(page, notes);
-      return false;
-    };
-    if (!attempt(.96)) return false;
-    for (const factor of [.995, .99, .985, .98, .975, .97, .965, .96]) {
-      for (const next of rest) next.remove();
-      if (attempt(factor)) {
-        // The look-ahead includes deferred figure text before any untouched blocks.
-        const deferredCount = Math.min(deferred.length, rest.length - 1);
-        deferred.splice(0, deferredCount);
-        position += rest.length - 1 - deferredCount;
-        return true;
-      }
-    }
-    return false;
-  }
   const leavesLargeGap = () => {
     const last = page.body.lastElementChild;
     // A heading at the foot moves to the next page with its text.
@@ -328,8 +344,8 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     const line = parseFloat(getComputedStyle(page.body).lineHeight);
     const lines = (spaceBelow(page.body) + (kept === last ? 0 : last.offsetTop + last.offsetHeight - kept.offsetTop - kept.offsetHeight)) /
       line + page.short;
-    // Less than one line may remain after fillPageFeet has spread the gap.
-    return lines > Math.min(plan.loose.has(page.index) ? 4.5 : 3.5, spreadableLines(page.body, line) + .9);
+    const most = Math.max(3.5, page.body.parentElement.clientHeight / line / 4);
+    return lines > Math.min(plan.loose.get(page.index) ?? 3.5, most);
   };
   const stopAtNote = (index = page.index) => {
     plan.effort.pages += pages.length - kept.pages.length;
@@ -378,6 +394,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
           const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
           if (parts) {
             page.body.append(parts[0]);
+            alignToRows(page.body);
             drawNotes(page, notes);
             next = parts[1] ?? take();
             break;
@@ -396,6 +413,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
       const parts = splitToFit(next, fits, { hasMultipleLines, measureLines }) ?? splitInsideBlock(next, fits, measureLines);
       if (parts) {
         page.body.append(parts[0]);
+        alignToRows(page.body);
         drawNotes(page, notes);
         next = parts[1] ?? take();
       }
@@ -416,7 +434,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     }
     let element = original;
     while (element && !append(element)) {
-      if (finishChapter(element)) break;
       const fits = candidate => {
         const fits = append(candidate);
         if (fits) {
@@ -456,30 +473,21 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
         });
       };
       const splitOptions = { hasMultipleLines, allowOneLine: emptyPage, allowShortContinuation, measureLines };
-      let between = splitToFit(element, fits, splitOptions);
-      if (!between && page.body.childElementCount > 1 && page.body.lastElementChild.matches("h2, h3, h4, h5, h6") &&
-          element.matches("p") && hasRoomForText()) {
-        // Fit the start of the paragraph with its heading when a small change in leading makes room.
-        const originalLeading = page.page.style.getPropertyValue("--body-leading");
-        page.page.style.setProperty("--body-leading", page.leading * .96);
-        if (append(element)) break;
-        between = splitToFit(element, fits, splitOptions);
-        if (!between) {
-          page.page.style.setProperty("--body-leading", originalLeading);
-          drawNotes(page, notes);
-        }
-      }
+      const between = splitToFit(element, fits, splitOptions);
       const listOrQuote = element.matches("ol, ul, blockquote");
       const inside = (listOrQuote || (emptyPage && !between)) &&
         splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
       const parts = inside || between;
       if (page.wholeNotes) {
-        // A note stays whole on one page, with the line that refers to it. fillPageFeet spreads a small gap
-        // over the page; for a large one, fillPages first tries to rearrange the pages before.
-        if (parts) page.body.append(parts[0]);
+        // A note stays whole on one page, with the line that refers to it. A small gap stays above the notes;
+        // for a large one, fillPages first tries to rearrange the pages before.
+        if (parts) {
+          page.body.append(parts[0]);
+          alignToRows(page.body);
+        }
         drawNotes(page, notes);
         // Without a note, only pages after a rearranged one need this check.
-        const concerned = page.notes.childElementCount || element.querySelector("[data-footnote]") || plan.short.size || plan.tight.size;
+        const concerned = page.notes.childElementCount || element.querySelector("[data-footnote]") || plan.short.size;
         const largeGap = concerned && leavesLargeGap();
         if (parts) parts[0].remove();
         const tooLong = emptyPage && !parts;
@@ -495,6 +503,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
       }
       if (parts) {
         page.body.append(parts[0]);
+        alignToRows(page.body);
         drawNotes(page, notes);
         element = parts[1];
         if (element) {
@@ -525,7 +534,10 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
           drawNotes(page, notes);
         }
         page = newPage(page.remaining, ...carried, element);
-        page.body.append(...carried);
+        for (const block of carried) {
+          page.body.append(block);
+          alignToRows(page.body);
+        }
       } else {
         // A block that needs the full page rules this plan out.
         if (page.short) return stopAtNote(-1);
@@ -539,14 +551,13 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
     }
   }
   while (page.remaining) page = newPage(page.remaining);
-  for (const index of plan.short.keys()) pages[index]?.style.setProperty("--paper-bottom", options.margins[1] + "mm");
+  for (const [index, lines] of plan.short) if (lines > 0) pages[index]?.style.setProperty("--paper-bottom", options.margins[1] + "mm");
   return { pages };
 }
 
 /** Small changes on the pages up to the one at index that may let its last note stay whole. */
 function notePlans(index) {
   const pages = count => Array.from({ length: count }, (_, i) => index - i);
-  const tighter = count => ({ tight: pages(count) });
   const shorter = (count, lines) => ({ short: pages(count + 1).slice(1).map(page => [page, lines]) });
   // A different number of lines on each of the three pages before, the smallest changes first.
   const uneven = [];
@@ -556,20 +567,24 @@ function notePlans(index) {
         const third = total - first - second;
         if (third < 0 || third > 3) continue;
         const short = [[index - 1, first], [index - 2, second], [index - 3, third]].filter(([, lines]) => lines);
-        uneven.push({ short }, { short, tight: [index] });
+        uneven.push({ short });
       }
     }
   }
-  return [tighter(1), shorter(1, 1), shorter(1, 2), tighter(2), shorter(1, 3), shorter(2, 2), shorter(2, 3), tighter(3),
-    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] },
-    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven]
-    .filter(({ tight = [], short = [] }) => [...tight, ...short.map(([page]) => page)].every(page => page >= 0));
+  return [shorter(1, 1), shorter(1, 2), shorter(1, 3), shorter(2, 2), shorter(2, 3),
+    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [[index, 5.5]] },
+    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven,
+    // One row more, in the margin below.
+    ...[1, 2, 3].map(count => ({ short: pages(count).map(page => [page, -1]) })),
+    // Rather than divide a note, leave a larger gap above it.
+    ...[{}, ...uneven.filter(({ short }) => short.reduce((sum, [, lines]) => sum + lines, 0) % 3 === 2)].map(plan =>
+      ({ ...plan, loose: [[index, 8], [index - 1, 5.5], [index - 2, 5.5], [index - 3, 5.5]], last: true }))]
+    .filter(({ short = [] }) => short.every(([page]) => page >= 0));
 }
 
 // The most pages before a note that a plan changes.
 const plannedPagesBefore = 6;
 // Pages filled while looking for a plan: for each chapter, and beyond that for the whole manuscript.
-// Plurality needs at most 400 of the shared ones, in the English A4 template.
 const maxPlannedPages = 60;
 const sharedPlannedPages = 500;
 
@@ -592,7 +607,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
       root.append(...result.pages.slice(kept.pages.length, count));
       kept = { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
     };
-    const unadjusted = { short: new Map(), tight: new Set(), loose: new Set(), divided: new Set(), resized: new Set(), effort };
+    const unadjusted = { short: new Map(), loose: new Map(), divided: new Set(), resized: new Set(), effort };
     let plan = unadjusted;
     let result = await fill(plan);
     while (result && "divided" in result) {
@@ -602,16 +617,18 @@ async function fillPages(root, content, notes, options, isCurrent) {
         // Finish this chapter with its normal page heights instead of retrying that plan.
         for (const sheet of kept.pages) sheet.remove();
         kept = { pages: [], starts: [] };
-        result = await fill({ ...unadjusted, divided: { has: () => true } });
+        plan = { ...unadjusted, divided: { has: () => true } };
+        result = await fill(plan);
         break;
       }
       keepPages(result);
       const before = plan;
       result = undefined;
-      for (const { tight = [], short = [], loose = [] } of notePlans(divided)) {
-        if (effort.pages > maxPlannedPages + reserve) break;
-        plan = { ...before, short: new Map([...before.short, ...short]), tight: new Set([...before.tight, ...tight]),
-          loose: new Set([...before.loose, ...loose]) };
+      for (const { short = [], loose = [], last } of notePlans(divided)) {
+        // The last few plans always get their turn: they keep almost every note whole.
+        if (effort.pages > maxPlannedPages + reserve && !last) continue;
+        plan = { ...before, short: new Map([...before.short, ...short]),
+          loose: new Map([...before.loose, ...loose]) };
         const attempt = await fill(plan);
         if (!attempt) return null;
         if (!("divided" in attempt) || attempt.divided > divided) { result = attempt; break; }
@@ -624,6 +641,19 @@ async function fillPages(root, content, notes, options, isCurrent) {
       }
     }
     if (!result) return null;
+    // One line alone on the last page of a chapter: give it a row in the margin below the page before.
+    const last = result.pages.length - 1;
+    const end = result.pages[last]?.querySelector(".tb");
+    if (last > kept.pages.length && end.childElementCount === 1 && end.lastElementChild.matches("p") &&
+        end.lastElementChild.offsetHeight < 1.5 * parseFloat(getComputedStyle(end).lineHeight)) {
+      const refill = async plan => {
+        for (const sheet of result.pages.slice(kept.pages.length)) sheet.remove();
+        result = await fill(plan);
+        return result?.pages && !("divided" in result) ? result.pages.length : Infinity;
+      };
+      if (await refill({ ...plan, short: new Map([...plan.short, [last - 1, -1]]) }) > last) await refill(plan);
+      if (!result) return null;
+    }
     reserve -= Math.max(0, effort.pages - maxPlannedPages);
     pages.push(...result.pages);
   }
@@ -653,95 +683,29 @@ function hasMarkedLines(paragraph) {
   return lines.length > 1 && lines.every(line => lineMarker.test(line));
 }
 
-const structural = "h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol";
-
-function spreadPoints(body) {
-  const inner = [...body.children].slice(1);
-  const besideBlocks = inner.filter(element => element.matches(structural) || element.previousElementSibling.matches(structural));
-  return { besideBlocks, between: inner.filter(element => !besideBlocks.includes(element)),
-    items: [...body.querySelectorAll(":scope > :is(ol, ul) > li + li")] };
+/** Blocks that may have another empty row above. A heading keeps its distance to the text below it. */
+function roomyBlocks(body) {
+  return [...body.children].slice(1).filter(element =>
+    element.matches("h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol") &&
+    !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6"));
 }
 
-/** The space, in lines, that a page may be expected to absorb. fillPageFeet can add slightly more. */
-function spreadableLines(body, line) {
-  const { besideBlocks, between, items } = spreadPoints(body);
-  return .06 * (body.clientHeight - spaceBelow(body)) / line + 1.5 * besideBlocks.length + .5 * (between.length + items.length);
-}
-
-/** Distribute residual space without moving content or notes to another page. */
-async function fillPageFeet(pages, isCurrent) {
-  let deadline = performance.now() + 25;
+/** Put empty rows at the foot of a page above its headings, figures, quotes and lists, one for each at most. */
+function fillPageFeet(pages) {
   for (const [index, page] of pages.entries()) {
-    if (performance.now() >= deadline) {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      if (!isCurrent()) return;
-      deadline = performance.now() + 25;
-    }
     const following = pages[index + 1]?.querySelector(".tb > :first-child");
     if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
     const body = page.querySelector(".tb");
-    const last = body.lastElementChild;
-    if (!last) continue;
-    const style = getComputedStyle(body);
-    const line = parseFloat(style.lineHeight);
-    const room = () => spaceBelow(body);
-    // Above notes, even part of a line shows as a gap that the setting for the space above the rule does not explain.
-    if (room() < (page.querySelector(".fn")?.childElementCount ? 2 : line - 1)) continue;
-    // A page ends at its last block. Its margin after that block does not need space on the paper.
-    last.style.marginBlockEnd = "0";
-    const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
-    const leading = line / parseFloat(style.fontSize);
-    const stretchLines = (low, high) => {
-      for (let step = 0; step < 6; step++) {
-        const factor = (low + high) / 2;
-        page.style.setProperty("--body-leading", leading * factor);
-        if (fits()) low = factor; else high = factor;
-      }
-      page.style.setProperty("--body-leading", leading * low);
-      return low;
-    };
-    const fittedStretch = stretchLines(1, 1.08);
-    // Express the following spacing limits in lines of the adjusted page.
-    const fittedLine = parseFloat(getComputedStyle(body).lineHeight);
-    const spread = (elements, limit) => {
-      const left = room();
-      if (left < line / 4 || !elements.length) return;
-      const share = Math.min((left - 1) / elements.length, limit);
-      const saved = elements.map(element => element.style.marginBlockStart);
-      // Adjacent block margins can collapse. Increase the visible gap, including the preceding block's margin.
-      const margins = elements.map(element => {
-        const previous = element.previousElementSibling;
-        const gap = element.offsetTop - previous.offsetTop - previous.offsetHeight;
-        return Math.max(parseFloat(getComputedStyle(element).marginBlockStart), gap);
-      });
-      const space = amount => elements.forEach((element, i) => {
-        element.style.marginBlockStart = amount ? margins[i] + amount + "px" : saved[i];
-      });
-      space(share);
-      if (fits()) return;
-      let low = 0, high = share;
-      for (let step = 0; step < 5; step++) {
-        const amount = (low + high) / 2;
-        space(amount);
-        if (fits()) low = amount; else high = amount;
-      }
-      space(low);
-    };
-    const { besideBlocks, between, items } = spreadPoints(body);
-    // A heading stays as close to its text as the setting says.
-    const maySpread = element => !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6");
-    const beside = besideBlocks.filter(maySpread);
-    // Paragraphs are told apart by their indent. A gap on some pages only would look like a different kind of break.
-    const betweenBlocks = between.filter(element => maySpread(element) && !(element.matches("p") && element.previousElementSibling.matches("p")));
-    // A little everywhere first: on a page with one heading, all the space would otherwise gather above it.
-    spread([...beside, ...betweenBlocks], fittedLine / 4);
-    spread(beside, fittedLine / 2);
-    spread(beside.filter(element => !element.matches("h2, h3, h4, h5, h6")), fittedLine);
-    spread(betweenBlocks, fittedLine / 2);
-    spread(items, fittedLine / 2);
-    if (room() >= 2) stretchLines(fittedStretch, 1.12);
+    const row = parseFloat(getComputedStyle(body).lineHeight);
+    for (const block of roomyBlocks(body)) {
+      if (spaceBelow(body) < row + 1) break;
+      addSpace(block, row);
+    }
   }
 }
+
+// Blocks whose height is not a whole number of rows.
+const offRows = "figure, .figure-source, table, pre, .katex-display";
 
 function revokeURLs(urls = []) {
   for (const url of urls) URL.revokeObjectURL(url);
@@ -845,8 +809,7 @@ export async function paginateMarkdown(container, manuscript, {
     }
     if (hasEntries) numberPrintedContents(pages);
     renumberNotes(pages);
-    await fillPageFeet(pages, isCurrent);
-    if (!isCurrent()) return null;
+    fillPageFeet(pages);
     install(pages);
     revokeURLs(imageURLs.get(container));
     imageURLs.set(container, urls);

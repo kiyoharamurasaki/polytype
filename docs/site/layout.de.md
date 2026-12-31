@@ -7,43 +7,47 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
 - Eine Überschrift mit `#` beginnt eine neue Seite. Die Fußnoten zählen dort wieder ab 1.
 - Überschriften am Seitenende wandern möglichst gemeinsam mit dem folgenden Absatz auf die nächste Seite.
 - Läuft ein Absatz über die Seite, wird er so geteilt, dass keine einzelne Zeile auf der nächsten Seite steht. Im Japanischen darf eine Zeile stehen bleiben, wenn sie länger als ein Drittel der Satzbreite ist. Auch wenn sonst eine große Lücke entstünde, kann eine kurze Zeile bleiben.
-- Würden nur die letzten Zeilen eines Kapitels überlaufen, wird der Zeilenabstand der Seite um bis zu 4 % verringert. Dieselben 4 % können eine Überschrift und den Anfang ihres Absatzes zusammenhalten.
+- Würde nur die letzte Zeile eines Kapitels überlaufen, erhält die Seite davor eine Zeile mehr im unteren Rand, sofern die Seitenzahl dafür genug Platz lässt.
 - Tabellen werden zwischen Zeilen, Listen zwischen Punkten geteilt. Eine fortgesetzte Tabelle wiederholt ihre Kopfzeile.
 - Codeblöcke ab 13 Zeilen können zwischen zwei Zeilen auf der nächsten Seite fortgesetzt werden. Kürzere Blöcke bleiben auf einer Seite, auf der sie Platz finden.
 - Oben auf der Seite entfällt der Abstand über einer Überschrift, außer bei `#`.
 
+## Wie stehen die Zeilen auf gleicher Höhe?
+
+Textzeilen stehen auf gegenüberliegenden Seiten und auf Vorder- und Rückseite eines Blatts auf gleicher Höhe.
+
+- Eine Rasterzeile entspricht dem Zeilenabstand des Textes. Überschriften, Text, Zitate und Listen stehen auf denselben Zeilen, gezählt vom oberen Rand der Seite.
+- Eine Überschrift nimmt je nach Größe eine, zwei oder mehr ganze Zeilen ein.
+- Der Raum um Überschriften, Zitate und Listen beträgt ganze Zeilen. Liegt eine Einstellung dazwischen, entfällt ein Rest bis zu vier Zehntel einer Zeile, ein größerer wird zu einer ganzen Zeile. Der Abstand zwischen Absätzen wird immer aufgerundet, außer bei 0.
+- Abbildungen, Tabellen, Codeblöcke und Formeln haben eigene Höhen. Der Raum um sie wird größer oder kleiner, damit der folgende Text wieder auf einer Zeile steht.
+- Der Zeilenabstand ist auf allen Seiten gleich.
+
+Bildunterschriften und Quellen, der Inhalt von Tabellen und Codeblöcken sowie Fußnoten folgen diesem Raster nicht. Eine hohe Formel im Satz verschiebt die Zeilen danach bis zum Ende des Absatzes. Ruby in der ersten Zeile einer Seite rückt diesen Absatz leicht nach unten.
+
 ## Was passiert, wenn unten Platz bleibt?
 
-Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
-
-1. Zeilenabstand, bis zu 8 %.
-2. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, jeweils bis zu einer Dreiviertelzeile.
-3. Um Abbildungen, Tabellen, Zitate und Listen, bis zu einer weiteren Zeile.
-4. Zwischen Listenpunkten, bis zu einer halben Zeile.
-5. Bleibt noch Platz, etwas mehr Zeilenabstand, insgesamt bis zu 12 %.
-
-Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
+Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung, Tabelle, Liste und jedes Zitat eine Zeile hinzu. Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu. Der Rest bleibt unten auf der Seite, bei Fußnoten über der Linie. Die letzte Seite eines Kapitels bleibt, wie sie ist.
 
 ## Welche Einzüge und festen Größen gibt es?
 
 - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
 - Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
-- Der Abstand unter `##` und `###` entspricht ihrer Schriftgröße. Ab `####` gibt es keinen Abstand darunter.
+- Der Abstand unter `##` und `###` richtet sich nach ihrer Schriftgröße, in ganzen Zeilen. Ab `####` gibt es keinen Abstand darunter.
 - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
-- Bildunterschriften und Quellen haben 86 % der Schriftgröße, Formeln 110 %.
+- Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
 - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
 - `---` druckt keine Linie, sondern lässt eine Zeile frei.
 
 ## Wie werden Abbildungen und Quellen gesetzt?
 
-- Abbildungen sind höchstens 120 mm breit.
+- Abbildungen sind höchstens 120 mm breit und mindestens 20 mm niedriger als der Satzspiegel.
 - Passt eine Abbildung nicht mehr auf die Seite und ist noch Platz für Text, versucht Polytype, die Abbildung um bis zu 10 % zu verkleinern. Reicht das nicht, zieht Polytype nach Möglichkeit den folgenden Text vor. Bleibt noch Platz, versucht Polytype, die Abbildung um bis zu 30 % zu verkleinern.
 - Ein Absatz, der mit „Quelle:“, „Source:“ oder „出典：“ beginnt, wird als Bildquelle klein und zentriert gesetzt. Direkt nach einer Abbildung bleibt er auf derselben Seite. Nur diese drei Wörter wirken, und der Doppelpunkt ist nötig.
 
 ## Wie werden Fußnoten gesetzt?
 
 - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
-- Bliebe dabei eine große Lücke, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
+- Bliebe dabei eine Lücke von mehr als dreieinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, damit die Fußnote auf einer Seite bleibt. Reicht das nicht, erhält eine Seite eine Zeile mehr im unteren Rand. Danach bleibt eher eine Lücke von bis zu acht Zeilen (auf kleinem Papier ein Viertel der Seite), als dass die Fußnote geteilt wird.
 - Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
 - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
 - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
@@ -62,10 +66,11 @@ Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
 - „――“ und „……“ werden am Zeilenende nicht getrennt.
 - Reißt ein langes Wort oder eine URL große Lücken in eine Zeile, wird anders umbrochen, wenn es dadurch besser wird.
 - In Manuskripten mit Ruby beträgt der Zeilenabstand mindestens das 1,55-Fache der Schriftgröße.
+- Haben zwei bis vier Zeichen hintereinander je eigenes Ruby, werden sie zu einem Wort verbunden und die Lesung gleichmäßig darüber verteilt.
 
 ## Wie entsteht das Inhaltsverzeichnis?
 
-- Eine Liste oder kurze Zeilen unter einer Überschrift namens „Inhalt“, „Inhaltsverzeichnis“, „Contents“, „Table of Contents“, „目次“ oder „もくじ“ gelten als Inhaltsverzeichnis. Zeilen, die einer Überschrift entsprechen, erhalten deren Seitenzahl. Alte Zahlen werden ersetzt.
+- Eine Liste oder kurze Zeilen (bis 100 Zeichen) unter einer Überschrift namens „Inhalt“, „Inhaltsverzeichnis“, „Contents“, „Table of Contents“, „目次“ oder „もくじ“ gelten als Inhaltsverzeichnis. Zeilen, die einer Überschrift entsprechen, erhalten deren Seitenzahl. Alte Zahlen werden ersetzt.
 - Auch eine Liste, die nur aus Links zu Überschriften im Manuskript besteht, gilt als Inhaltsverzeichnis.
 - Mit „Inhalt“ unter „Bindung“ entsteht es aus den Überschriften mit `#` und `##`, aber nur, wenn das Manuskript keines hat.
 

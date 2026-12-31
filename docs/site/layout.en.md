@@ -7,43 +7,47 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
 - A `#` heading starts a new page, and note numbers start again at 1.
 - Headings left at the foot of a page move together to the next page with the following paragraph whenever possible.
 - When a paragraph runs over the page, it is cut so that no single line is left on the next page. In Japanese, one line may stay if it is longer than a third of the measure. A short line may also stay when moving it would leave a large gap.
-- When only the last few lines of a chapter would run over, the line spacing of that page is reduced by up to 4% to fit them. The same 4% may be used to keep a heading with the start of its paragraph.
+- When only the last line of a chapter would run over, the page before it takes one more row from the bottom margin, unless that comes too close to the page number.
 - Tables break between rows and lists between items. A continued table repeats its header row.
 - Code blocks of 13 or more lines can continue on the next page at a line break. Shorter blocks stay together on a page where they fit.
 - A heading at the top of a page loses the space above it, except `#`.
 
+## How do lines align?
+
+Lines of text stand at the same height on facing pages, and on both sides of a sheet.
+
+- One row is the line spacing of the body text. Headings, body text, quotes and lists stand on the same rows, counted from the top of the page.
+- A heading takes one, two or more whole rows, depending on its size.
+- The space around headings, quotes and lists is a whole number of rows. If a setting falls between two, a remainder of up to four tenths of a row is dropped and a larger one becomes a full row. Space between paragraphs, unless it is 0, is always rounded up.
+- Figures, tables, code blocks and formulas have heights of their own. The space around them grows or shrinks to bring the next text back to a row.
+- Line spacing never changes from page to page.
+
+Captions and sources, the insides of tables and code blocks, and notes don’t follow the rows. A tall formula within a sentence moves the lines after it until the paragraph ends. Ruby on the first line of a page lowers that paragraph slightly.
+
 ## What if a page ends short?
 
-When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
-
-1. Line spacing, up to 8%.
-2. Before headings and around figures, tables, quotes and lists, up to three quarters of a line each.
-3. Around figures, tables, quotes and lists, up to one line more.
-4. Between list items, up to half a line.
-5. If space is still left, a little more line spacing, up to 12% in all.
-
-No space is added right after a heading or between paragraphs.
+When a page would end a line or more short, one row is added before each heading, figure, table, quote and list. No space is added right after a heading or between paragraphs. What is left stays at the foot of the page, or above the rule on a page with notes. The last page of a chapter is left as it is.
 
 ## What are the indents and fixed sizes?
 
 - A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
 - A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
-- The space below `##` and `###` equals their own text size. `####` and below have no space after them.
+- The space below `##` and `###` is based on their own text size, in whole rows. `####` and below have no space after them.
 - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
-- Captions and sources are 86% of the text size, formulas 110%.
+- Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
 - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
 - `---` prints no rule. It leaves one empty line.
 
 ## How are figures and sources set?
 
-- Figures are at most 120 mm wide.
+- Figures are at most 120 mm wide, and at least 20 mm lower than the text area.
 - When a figure is too tall for the remaining space and there is room for text, Polytype tries shrinking it by up to 10%. If it still doesn’t fit, Polytype tries placing the following text first. If space remains, it tries shrinking the figure by up to 30%.
 - A paragraph that starts with “Source:”, “出典：” or “Quelle:” is set small and centered as the source of a figure. Straight after a figure, it stays on the same page. Only these three words work, and the colon is required.
 
 ## How are notes set?
 
 - Notes go at the foot of the page that refers to them. If a note doesn’t fit, it moves to the next page together with the line that refers to it.
-- If that would leave a large gap, up to six pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
+- If that would leave a gap of more than three and a half lines, up to six pages before it each pass on one to three lines, so that the note stays on one page. If needed, a page takes one more row from the bottom margin. After that, a gap of up to eight lines (a quarter of the page on small paper) is left rather than dividing the note.
 - A note continues on the next page only if none of this works.
 - A single note that can’t be divided and doesn’t fit the page is made smaller.
 - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
@@ -62,10 +66,11 @@ No space is added right after a heading or between paragraphs.
 - “――” and “……” are never split between lines.
 - When a long English word or URL leaves wide gaps in a line, the line breaks are changed if that helps.
 - In a manuscript with ruby, line spacing is never less than 1.55 times the text size.
+- When two to four characters in a row each have their own ruby, they are joined into one word and the reading is spread evenly over it.
 
 ## How are the contents made?
 
-- A list or short lines under a heading named “Contents”, “Table of Contents”, “目次”, “もくじ”, “Inhalt” or “Inhaltsverzeichnis” are read as the contents. Lines that match a heading get its page number, replacing any old number.
+- A list or short lines (up to 100 characters) under a heading named “Contents”, “Table of Contents”, “目次”, “もくじ”, “Inhalt” or “Inhaltsverzeichnis” are read as the contents. Lines that match a heading get its page number, replacing any old number.
 - A list made up only of links to headings in the manuscript is read as contents too.
 - If you include contents under “Binding” in the settings, they are made from the `#` and `##` headings, but only when the manuscript has none.
 

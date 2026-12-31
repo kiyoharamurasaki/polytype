@@ -1,0 +1,923 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index 4b42b78..fce54f6 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -7,28 +7,32 @@ Alles, was Polytype von selbst tut, bei jedem Manuskript gleich. Wo es eine Eins
+ - Eine Überschrift mit `#` beginnt eine neue Seite. Die Fußnoten zählen dort wieder ab 1.
+ - Überschriften am Seitenende wandern möglichst gemeinsam mit dem folgenden Absatz auf die nächste Seite.
+ - Läuft ein Absatz über die Seite, wird er so geteilt, dass keine einzelne Zeile auf der nächsten Seite steht. Im Japanischen darf eine Zeile stehen bleiben, wenn sie länger als ein Drittel der Satzbreite ist. Auch wenn sonst eine große Lücke entstünde, kann eine kurze Zeile bleiben.
+-- Würden nur die letzten Zeilen eines Kapitels überlaufen, wird der Zeilenabstand der Seite um bis zu 4 % verringert. Dieselben 4 % können eine Überschrift und den Anfang ihres Absatzes zusammenhalten.
++- Würde nur die letzte Zeile eines Kapitels überlaufen, erhält die Seite davor eine Zeile mehr im unteren Rand, sofern die Seitenzahl dafür genug Platz lässt.
+ - Tabellen werden zwischen Zeilen, Listen zwischen Punkten geteilt. Eine fortgesetzte Tabelle wiederholt ihre Kopfzeile.
+ - Codeblöcke ab 13 Zeilen können zwischen zwei Zeilen auf der nächsten Seite fortgesetzt werden. Kürzere Blöcke bleiben auf einer Seite, auf der sie Platz finden.
+ - Oben auf der Seite entfällt der Abstand über einer Überschrift, außer bei `#`.
+ 
+-## Was passiert, wenn unten Platz bleibt?
++## Wie stehen die Zeilen auf gleicher Höhe?
++
++Textzeilen stehen auf gegenüberliegenden Seiten und auf Vorder- und Rückseite eines Blatts auf gleicher Höhe.
+ 
+-Fehlt am Seitenende eine Zeile oder mehr, wird in dieser Reihenfolge Raum verteilt. Auf Seiten mit Fußnoten gilt das auch für weniger als eine Zeile, damit der Abstand über der Linie der Einstellung nahekommt. Die letzte Seite eines Kapitels bleibt, wie sie ist.
++- Eine Rasterzeile entspricht dem Zeilenabstand des Textes. Überschriften, Text, Zitate und Listen stehen auf denselben Zeilen, gezählt vom oberen Rand der Seite.
++- Eine Überschrift nimmt je nach Größe eine, zwei oder mehr ganze Zeilen ein.
++- Der Raum um Überschriften, Zitate und Listen beträgt ganze Zeilen. Liegt eine Einstellung dazwischen, entfällt ein Rest bis zu vier Zehntel einer Zeile, ein größerer wird zu einer ganzen Zeile. Der Abstand zwischen Absätzen wird immer aufgerundet, außer bei 0.
++- Abbildungen, Tabellen, Codeblöcke und Formeln haben eigene Höhen. Der Raum um sie wird größer oder kleiner, damit der folgende Text wieder auf einer Zeile steht.
++- Der Zeilenabstand ist auf allen Seiten gleich.
+ 
+-1. Zeilenabstand, bis zu 8 %.
+-2. Vor Überschriften und um Abbildungen, Tabellen, Zitate und Listen, jeweils bis zu einer Dreiviertelzeile.
+-3. Um Abbildungen, Tabellen, Zitate und Listen, bis zu einer weiteren Zeile.
+-4. Zwischen Listenpunkten, bis zu einer halben Zeile.
+-5. Bleibt noch Platz, etwas mehr Zeilenabstand, insgesamt bis zu 12 %.
++Bildunterschriften und Quellen, der Inhalt von Tabellen und Codeblöcken sowie Fußnoten folgen diesem Raster nicht. Eine hohe Formel im Satz verschiebt die Zeilen danach bis zum Ende des Absatzes. Ruby in der ersten Zeile einer Seite rückt diesen Absatz leicht nach unten.
++
++## Was passiert, wenn unten Platz bleibt?
+ 
+-Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
++Fehlt am Seitenende eine Zeile oder mehr, kommt vor jede Überschrift, Abbildung, Tabelle, Liste und jedes Zitat eine Zeile hinzu. Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu. Der Rest bleibt unten auf der Seite, bei Fußnoten über der Linie. Die letzte Seite eines Kapitels bleibt, wie sie ist.
+ 
+ ## Welche Einzüge und festen Größen gibt es?
+ 
+ - Beginnt oben auf einer Seite ein neuer Absatz, gilt der eingestellte Texteinzug. Absätze direkt nach einer Überschrift auf derselben Seite und Fortsetzungen von der Vorseite beginnen bündig.
+ - Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
+-- Der Abstand unter `##` und `###` entspricht ihrer Schriftgröße. Ab `####` gibt es keinen Abstand darunter.
++- Der Abstand unter `##` und `###` richtet sich nach ihrer Schriftgröße, in ganzen Zeilen. Ab `####` gibt es keinen Abstand darunter.
+ - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
+ - Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
+ - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
+@@ -43,7 +47,7 @@ Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
+ ## Wie werden Fußnoten gesetzt?
+ 
+ - Fußnoten stehen unten auf der Seite mit ihrem Zeichen. Passt eine Fußnote nicht, wandert sie mit der Zeile, in der ihr Zeichen steht, auf die nächste Seite.
+-- Bliebe dabei eine große Lücke, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, oder ihre Zeilen rücken um bis zu 4 % zusammen, damit die Fußnote auf einer Seite bleibt.
++- Bliebe dabei eine Lücke von mehr als dreieinhalb Zeilen, geben bis zu sechs Seiten davor je ein bis drei Zeilen weiter, damit die Fußnote auf einer Seite bleibt. Reicht das nicht, erhält eine Seite eine Zeile mehr im unteren Rand. Danach bleibt eher eine Lücke von bis zu acht Zeilen (auf kleinem Papier ein Viertel der Seite), als dass die Fußnote geteilt wird.
+ - Nur wenn das alles nicht reicht, läuft sie unten auf der nächsten Seite weiter.
+ - Eine einzelne Fußnote, die sich nicht teilen lässt und nicht auf die Seite passt, wird verkleinert.
+ - Ändert sich durch eine verschobene Abbildung die Reihenfolge, werden die Fußnoten im Kapitel neu nummeriert.
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 19fceb3..aa50bac 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -7,28 +7,32 @@ Everything Polytype does on its own, in the same way for every manuscript. Where
+ - A `#` heading starts a new page, and note numbers start again at 1.
+ - Headings left at the foot of a page move together to the next page with the following paragraph whenever possible.
+ - When a paragraph runs over the page, it is cut so that no single line is left on the next page. In Japanese, one line may stay if it is longer than a third of the measure. A short line may also stay when moving it would leave a large gap.
+-- When only the last few lines of a chapter would run over, the line spacing of that page is reduced by up to 4% to fit them. The same 4% may be used to keep a heading with the start of its paragraph.
++- When only the last line of a chapter would run over, the page before it takes one more row from the bottom margin, unless that comes too close to the page number.
+ - Tables break between rows and lists between items. A continued table repeats its header row.
+ - Code blocks of 13 or more lines can continue on the next page at a line break. Shorter blocks stay together on a page where they fit.
+ - A heading at the top of a page loses the space above it, except `#`.
+ 
+-## What if a page ends short?
++## How do lines align?
++
++Lines of text stand at the same height on facing pages, and on both sides of a sheet.
+ 
+-When a page would end a line or more short, space is added in this order. On a page with notes, a gap of less than a line is filled too, so that the space above the rule stays close to its setting. The last page of a chapter is left as it is.
++- One row is the line spacing of the body text. Headings, body text, quotes and lists stand on the same rows, counted from the top of the page.
++- A heading takes one, two or more whole rows, depending on its size.
++- The space around headings, quotes and lists is a whole number of rows. If a setting falls between two, a remainder of up to four tenths of a row is dropped and a larger one becomes a full row. Space between paragraphs, unless it is 0, is always rounded up.
++- Figures, tables, code blocks and formulas have heights of their own. The space around them grows or shrinks to bring the next text back to a row.
++- Line spacing never changes from page to page.
+ 
+-1. Line spacing, up to 8%.
+-2. Before headings and around figures, tables, quotes and lists, up to three quarters of a line each.
+-3. Around figures, tables, quotes and lists, up to one line more.
+-4. Between list items, up to half a line.
+-5. If space is still left, a little more line spacing, up to 12% in all.
++Captions and sources, the insides of tables and code blocks, and notes don’t follow the rows. A tall formula within a sentence moves the lines after it until the paragraph ends. Ruby on the first line of a page lowers that paragraph slightly.
++
++## What if a page ends short?
+ 
+-No space is added right after a heading or between paragraphs.
++When a page would end a line or more short, one row is added before each heading, figure, table, quote and list. No space is added right after a heading or between paragraphs. What is left stays at the foot of the page, or above the rule on a page with notes. The last page of a chapter is left as it is.
+ 
+ ## What are the indents and fixed sizes?
+ 
+ - A new paragraph at the top of a page uses the body indent setting. Polytype omits the indent when a paragraph follows a heading on the same page or continues from the previous page.
+ - A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
+-- The space below `##` and `###` equals their own text size. `####` and below have no space after them.
++- The space below `##` and `###` is based on their own text size, in whole rows. `####` and below have no space after them.
+ - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
+ - Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
+ - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
+@@ -43,7 +47,7 @@ No space is added right after a heading or between paragraphs.
+ ## How are notes set?
+ 
+ - Notes go at the foot of the page that refers to them. If a note doesn’t fit, it moves to the next page together with the line that refers to it.
+-- If that would leave a large gap, up to six pages before it each pass on one to three lines, or set their lines up to 4% closer, so that the note stays on one page.
++- If that would leave a gap of more than three and a half lines, up to six pages before it each pass on one to three lines, so that the note stays on one page. If needed, a page takes one more row from the bottom margin. After that, a gap of up to eight lines (a quarter of the page on small paper) is left rather than dividing the note.
+ - A note continues on the next page only if none of this works.
+ - A single note that can’t be divided and doesn’t fit the page is made smaller.
+ - If a figure moves and the order of the notes changes, they are renumbered within the chapter.
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index d2500f5..c52a784 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -7,28 +7,32 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ - `#` の見出しは、新しいページから始めます。注の番号も1に戻ります。
+ - 見出しだけがページの下に残るときは、続いている見出しをまとめて、できるだけ次の段落と一緒に次のページへ送ります。
+ - 段落がページをまたぐときは、次のページに1行だけ残らないように切ります。日本語では、行の3分の1より長ければ1行でも残します。場所が大きくあくときは、短い行を残すことがあります。
+-- 章の最後の数行だけが次のページに出そうなときは、そのページの行送りを最大4%詰めて収めます。見出しと段落の始まりを同じページに置くためにも、4%詰めることがあります。
++- 章の最後の1行だけが次のページに出そうなときは、前のページを下の余白へ1行分のばして収めます。ページ番号に近づきすぎるときは、のばしません。
+ - 表は行の間で、リストは項目の間で分けます。表の続きには、見出しの行をもう一度入れます。
+ - 13行以上のコードブロックは、行の切れ目で次のページに続けます。短いコードは、収まるページにまとめて置きます。
+ - ページの一番上に来た見出しは、前の空きをなくします（`#` は残します）。
+ 
+-## ページの下があいたら？
++## 行はどうそろえる？
++
++見開きの左右でも、紙の表と裏でも、文字の行は同じ高さにそろえます。
+ 
+-ページの下が1行以上あくときは、次の順に少しずつ広げます。注のあるページでは、1行より小さい空きも広げて、本文と注の線の間を設定どおりに近づけます。章の最後のページは広げません。
++- 1行の高さは、本文の行送りです。見出し・本文・引用・リストを、ページの上から数えた同じ行に置きます。
++- 見出しは、大きさに合わせて1行分、2行分…の高さを取ります。
++- 見出し・引用・リストの前後の空きは、1行の倍数にします。設定がちょうど倍数でないときは、1行の4割までの端数を切り捨て、それより大きい端数を切り上げます。「段落の間」は、0でなければ切り上げます。
++- 図・表・コードブロック・数式の高さは、行の倍数になりません。その前後の空きを増やすか減らすかして、次の文を行に戻します。
++- 行送りは、ページごとに変えません。
+ 
+-1. 行送りを、最大8%。
+-2. 見出しの前と、図・表・引用・リストの前後を、それぞれ最大4分の3行。
+-3. 図・表・引用・リストの前後を、さらに最大1行。
+-4. リストの項目の間を、最大半行。
+-5. それでも残れば、行送りをもう少し（合わせて最大12%）。
++次の文字は、本文の行にはそろえません。図の説明と出典、表とコードブロックの中、注です。文の途中に背の高い数式があると、その段落の終わりまでずれます。ページの1行目にルビがあると、その段落がわずかに（A4 の初めの設定で1.5pt ほど）下がります。
++
++## ページの下があいたら？
+ 
+-見出しのすぐ後と、段落の間は広げません。
++ページの下が1行以上あくときは、見出し・図・表・引用・リストの前に、1行ずつ足します。見出しのすぐ後と、段落の間には足しません。残った空きは、そのままページの下（注があれば注の線の上）に残します。章の最後のページには足しません。
+ 
+ ## 字下げや文字の大きさは？
+ 
+ - ページの一番上で始まる段落にも、本文の設定どおり字下げを入れます。同じページで見出しに続く段落と、前のページから続く段落は字下げしません。
+ - ①②③や「・」で始まる行が、改行で並んでいる段落も字下げしません。どの行も同じ位置から始まります。
+-- `##` と `###` の後の空きは、その見出しの文字の大きさと同じです。`####` から下は、後の空きがありません。
++- `##` と `###` の後の空きは、その見出しの文字の大きさをもとに、行の倍数にします。`####` から下は、後の空きがありません。
+ - 表とコードブロックの文字は、本文より1pt 小さくします。通常は表に7pt、コードブロックに8pt の下限があります。表が版面の幅に収まらないときは、列の幅を配り直して長い URL も欄の中で折り返し、必要に応じて字をさらに小さくします。
+ - 図の説明と出典の文字は、本文の86%、行送りは文字の1.4倍です（ルビがあれば1.7倍）。2行以上になるときは、行の長さをそろえて折ります。数式は110%です。
+ - 引用は左右を3字分、リストは左を2.5字分下げます。
+@@ -43,7 +47,7 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ ## 注は？
+ 
+ - 注は、印のあるページの下に置きます。入りきらないときは、印のある行と一緒に次のページへ送ります。
+-- 前のページの空きが大きくなるときは、手前の最大6ページから1〜3行ずつ送るか、行送りを最大4%詰めて、注が1ページに収まるようにします。
++- 前のページの空きが3行半を超えるときは、手前の最大6ページから1〜3行ずつ送って、注が1ページに収まるようにします。足りなければ、ページを下の余白へ1行分のばします。それでも足りなければ、注を分ける代わりに、最大8行（小さい用紙では紙の4分の1）まで空きを残します。
+ - それでも収まらない注だけ、続きを次のページの下に送ります。
+ - 分けられない注が1つだけで紙に入りきらないときは、縮めます。
+ - 図が動いて注の順番が変わったら、番号を章の中で付け直します。
+diff --git a/src/preview/paginate.js b/src/preview/paginate.js
+index 6f004c5..0f16c47 100644
+--- a/src/preview/paginate.js
++++ b/src/preview/paginate.js
+@@ -107,6 +107,57 @@ function spaceBelow(body) {
+   return last ? body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight : body.clientHeight;
+ }
+ 
++function resetSpace(node) {
++  node.style.removeProperty("margin-block-start");
++  node.previousElementSibling?.style.removeProperty("margin-block-end");
++}
++
++/** Move a block away from the one before it. */
++function addSpace(node, distance) {
++  const previous = node.previousElementSibling;
++  const margins = [0, parseFloat(getComputedStyle(previous).marginBlockEnd), parseFloat(getComputedStyle(node).marginBlockStart)];
++  // Touching margins collapse, so leave the whole space to one of them.
++  const space = Math.max(...margins) + Math.min(...margins);
++  previous.style.marginBlockEnd = "0";
++  node.style.marginBlockStart = space + distance + "px";
++}
++
++/**
++ * Every line of text stands on the same rows, counted from the top of the page, so that the lines of facing pages
++ * and of both sides of a sheet meet. The styles give headings, quotes and lists whole rows. After blocks of another
++ * height (a figure, a table, code, a formula), move the next text down to the next row.
++ */
++function alignToRows(body, element = body.lastElementChild) {
++  if (!element || element.matches(offRows)) return;
++  resetSpace(element);
++  if (!element.previousElementSibling) return;
++  // A figure and its credit, or two tables, stay as close to each other as they are.
++  let block = element;
++  while (block.previousElementSibling?.matches(offRows)) block = block.previousElementSibling;
++  if (block !== element) resetSpace(block);
++  const row = parseFloat(getComputedStyle(body).lineHeight);
++  // Layout offsets, unlike client rectangles, are the same at every zoom.
++  const top = node => node.offsetTop - body.offsetTop;
++  // A reading over the first line pushes that line down a little.
++  const ruby = element.querySelector("ruby") ? Math.max(0, (element.offsetHeight + .6) % row - .6) : 0;
++  const past = (top(element) + (ruby < row * .25 ? ruby : 0)) % row;
++  if (past < .6 || row - past < .6) return;
++  // Go back a little when that is nearer: a line with a formula may be a hair taller than a row.
++  const rest = past < row * (block === element ? .25 : .4) ? -past : row - past;
++  // Share the rest between the space above and below the blocks.
++  const above = block !== element && block.previousElementSibling ? rest / 2 : 0;
++  if (above) addSpace(block, above);
++  addSpace(element, rest - above);
++}
++
++/** Text that did not fit may have moved the figure or table before it: without that text, move it back. */
++function resetLastBlock(body) {
++  let block = body.lastElementChild;
++  if (!block?.matches(offRows)) return;
++  while (block.previousElementSibling?.matches(offRows)) block = block.previousElementSibling;
++  resetSpace(block);
++}
++
+ function fitsPage({ body, notes }) {
+   return body.scrollHeight <= body.clientHeight + 1 &&
+     (!notes.childElementCount || notes.getBoundingClientRect().bottom <= body.parentElement.getBoundingClientRect().bottom + 1);
+@@ -153,6 +204,7 @@ function fitNote(page, note) {
+ }
+ 
+ function drawNotes(page, createNote) {
++  resetLastBlock(page.body);
+   const keys = [...new Set(Array.from(page.body.querySelectorAll("[data-footnote]"), ref => ref.dataset.footnote))];
+   const sameKeys = keys.length === page.noteKeys?.length && keys.every((key, index) => key === page.noteKeys[index]);
+   // Even with the same references, a longer body may leave less room for the last note.
+@@ -233,8 +285,7 @@ function renumberNotes(pages) {
+ /**
+  * Fill the pages of one chapter. When keeping a note whole would leave too large a gap, stop and return
+  * { divided: page index, pages, starts }, unless plan.divided allows that page to divide its note.
+- * plan.short and plan.tight give some pages fewer or closer lines. kept has the pages that stay as they are,
+- * and what follows them.
++ * plan.short gives some pages fewer lines, or one more (-1). plan.loose lets a page keep a larger gap. kept has the pages that stay as they are, and what follows them.
+  */
+ async function fillChapter(root, content, notes, options, isCurrent, firstIndex, plan, kept) {
+   const pages = [...kept.pages];
+@@ -254,12 +305,12 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     page.index = pages.length;
+     page.short = plan.short.get(page.index) ?? 0;
+     pages.push(page.page);
+-    const { lineHeight, fontSize } = getComputedStyle(page.body);
+-    // Every adjustment starts from this leading, so that none adds to another.
+-    page.leading = parseFloat(lineHeight) / parseFloat(fontSize);
+-    if (page.short || plan.tight.has(page.index)) {
+-      if (page.short) page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * parseFloat(lineHeight)}px)`);
+-      if (plan.tight.has(page.index)) page.page.style.setProperty("--body-leading", page.leading * .96);
++    if (page.short) {
++      const row = parseFloat(getComputedStyle(page.body).lineHeight);
++      const footer = parseFloat(getComputedStyle(page.page).getPropertyValue("--page-number-bottom")) || 12;
++      // One row more must stay clear of the page number.
++      if (page.short < 0 && options.margins[1] - row * 25.4 / 96 < footer + 5) page.short = 0;
++      page.page.style.setProperty("--paper-bottom", `calc(${options.margins[1]}mm + ${page.short * row}px)`);
+     }
+     page.carried = carried;
+     page.wholeNotes = true;
+@@ -278,6 +329,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+       if (element.matches("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(element);
+       else for (const p of element.querySelectorAll("p, li:not(:has(p, li))")) relaxLooseJapaneseLines(p);
+     }
++    alignToRows(page.body, element);
+     drawNotes(page, notes);
+     if (fitsPage(page)) return true;
+     element.remove();
+@@ -285,42 +337,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     return false;
+   };
+   const take = () => deferred.shift() ?? content[position++];
+-  // Tighten the leading a little rather than send the last few lines of a chapter to a page of their own.
+-  function finishChapter(element) {
+-    const upcoming = [...deferred, ...content.slice(position, position + 4)];
+-    const end = upcoming.findIndex(next => next.matches("h1, [data-start-page]"));
+-    const last = position + 4 >= content.length;
+-    if ((end < 0 && !last) || !page.body.childElementCount) return false;
+-    const rest = [element, ...(end < 0 ? upcoming : upcoming.slice(0, end))];
+-    if (rest.some(next => next.matches("figure, table"))) return false;
+-    const originalLeading = page.page.style.getPropertyValue("--body-leading");
+-    const attempt = factor => {
+-      page.page.style.setProperty("--body-leading", page.leading * factor);
+-      const added = [];
+-      for (const next of rest) {
+-        if (!append(next)) break;
+-        added.push(next);
+-      }
+-      if (added.length === rest.length && !page.remaining) return true;
+-      for (const next of added) next.remove();
+-      // A page that is already closer keeps its leading: its lines fit only that way.
+-      page.page.style.setProperty("--body-leading", originalLeading);
+-      drawNotes(page, notes);
+-      return false;
+-    };
+-    if (!attempt(.96)) return false;
+-    for (const factor of [.995, .99, .985, .98, .975, .97, .965, .96]) {
+-      for (const next of rest) next.remove();
+-      if (attempt(factor)) {
+-        // The look-ahead includes deferred figure text before any untouched blocks.
+-        const deferredCount = Math.min(deferred.length, rest.length - 1);
+-        deferred.splice(0, deferredCount);
+-        position += rest.length - 1 - deferredCount;
+-        return true;
+-      }
+-    }
+-    return false;
+-  }
+   const leavesLargeGap = () => {
+     const last = page.body.lastElementChild;
+     // A heading at the foot moves to the next page with its text.
+@@ -328,8 +344,8 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     const line = parseFloat(getComputedStyle(page.body).lineHeight);
+     const lines = (spaceBelow(page.body) + (kept === last ? 0 : last.offsetTop + last.offsetHeight - kept.offsetTop - kept.offsetHeight)) /
+       line + page.short;
+-    // Less than one line may remain after fillPageFeet has spread the gap.
+-    return lines > Math.min(plan.loose.has(page.index) ? 4.5 : 3.5, spreadableLines(page.body, line) + .9);
++    const most = Math.max(3.5, page.body.parentElement.clientHeight / line / 4);
++    return lines > Math.min(plan.loose.get(page.index) ?? 3.5, most);
+   };
+   const stopAtNote = (index = page.index) => {
+     plan.effort.pages += pages.length - kept.pages.length;
+@@ -378,6 +394,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+           const parts = splitToFit(next, fits, { hasMultipleLines, measureLines });
+           if (parts) {
+             page.body.append(parts[0]);
++            alignToRows(page.body);
+             drawNotes(page, notes);
+             next = parts[1] ?? take();
+             break;
+@@ -396,6 +413,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+       const parts = splitToFit(next, fits, { hasMultipleLines, measureLines }) ?? splitInsideBlock(next, fits, measureLines);
+       if (parts) {
+         page.body.append(parts[0]);
++        alignToRows(page.body);
+         drawNotes(page, notes);
+         next = parts[1] ?? take();
+       }
+@@ -416,7 +434,6 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     }
+     let element = original;
+     while (element && !append(element)) {
+-      if (finishChapter(element)) break;
+       const fits = candidate => {
+         const fits = append(candidate);
+         if (fits) {
+@@ -456,30 +473,21 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+         });
+       };
+       const splitOptions = { hasMultipleLines, allowOneLine: emptyPage, allowShortContinuation, measureLines };
+-      let between = splitToFit(element, fits, splitOptions);
+-      if (!between && page.body.childElementCount > 1 && page.body.lastElementChild.matches("h2, h3, h4, h5, h6") &&
+-          element.matches("p") && hasRoomForText()) {
+-        // Fit the start of the paragraph with its heading when a small change in leading makes room.
+-        const originalLeading = page.page.style.getPropertyValue("--body-leading");
+-        page.page.style.setProperty("--body-leading", page.leading * .96);
+-        if (append(element)) break;
+-        between = splitToFit(element, fits, splitOptions);
+-        if (!between) {
+-          page.page.style.setProperty("--body-leading", originalLeading);
+-          drawNotes(page, notes);
+-        }
+-      }
++      const between = splitToFit(element, fits, splitOptions);
+       const listOrQuote = element.matches("ol, ul, blockquote");
+       const inside = (listOrQuote || (emptyPage && !between)) &&
+         splitInsideBlock(element, fits, measureLines, between?.[0].childElementCount ?? 0);
+       const parts = inside || between;
+       if (page.wholeNotes) {
+-        // A note stays whole on one page, with the line that refers to it. fillPageFeet spreads a small gap
+-        // over the page; for a large one, fillPages first tries to rearrange the pages before.
+-        if (parts) page.body.append(parts[0]);
++        // A note stays whole on one page, with the line that refers to it. A small gap stays above the notes;
++        // for a large one, fillPages first tries to rearrange the pages before.
++        if (parts) {
++          page.body.append(parts[0]);
++          alignToRows(page.body);
++        }
+         drawNotes(page, notes);
+         // Without a note, only pages after a rearranged one need this check.
+-        const concerned = page.notes.childElementCount || element.querySelector("[data-footnote]") || plan.short.size || plan.tight.size;
++        const concerned = page.notes.childElementCount || element.querySelector("[data-footnote]") || plan.short.size;
+         const largeGap = concerned && leavesLargeGap();
+         if (parts) parts[0].remove();
+         const tooLong = emptyPage && !parts;
+@@ -495,6 +503,7 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+       }
+       if (parts) {
+         page.body.append(parts[0]);
++        alignToRows(page.body);
+         drawNotes(page, notes);
+         element = parts[1];
+         if (element) {
+@@ -525,7 +534,10 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+           drawNotes(page, notes);
+         }
+         page = newPage(page.remaining, ...carried, element);
+-        page.body.append(...carried);
++        for (const block of carried) {
++          page.body.append(block);
++          alignToRows(page.body);
++        }
+       } else {
+         // A block that needs the full page rules this plan out.
+         if (page.short) return stopAtNote(-1);
+@@ -539,14 +551,13 @@ async function fillChapter(root, content, notes, options, isCurrent, firstIndex,
+     }
+   }
+   while (page.remaining) page = newPage(page.remaining);
+-  for (const index of plan.short.keys()) pages[index]?.style.setProperty("--paper-bottom", options.margins[1] + "mm");
++  for (const [index, lines] of plan.short) if (lines > 0) pages[index]?.style.setProperty("--paper-bottom", options.margins[1] + "mm");
+   return { pages };
+ }
+ 
+ /** Small changes on the pages up to the one at index that may let its last note stay whole. */
+ function notePlans(index) {
+   const pages = count => Array.from({ length: count }, (_, i) => index - i);
+-  const tighter = count => ({ tight: pages(count) });
+   const shorter = (count, lines) => ({ short: pages(count + 1).slice(1).map(page => [page, lines]) });
+   // A different number of lines on each of the three pages before, the smallest changes first.
+   const uneven = [];
+@@ -556,20 +567,24 @@ function notePlans(index) {
+         const third = total - first - second;
+         if (third < 0 || third > 3) continue;
+         const short = [[index - 1, first], [index - 2, second], [index - 3, third]].filter(([, lines]) => lines);
+-        uneven.push({ short }, { short, tight: [index] });
++        uneven.push({ short });
+       }
+     }
+   }
+-  return [tighter(1), shorter(1, 1), shorter(1, 2), tighter(2), shorter(1, 3), shorter(2, 2), shorter(2, 3), tighter(3),
+-    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [index] },
+-    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven]
+-    .filter(({ tight = [], short = [] }) => [...tight, ...short.map(([page]) => page)].every(page => page >= 0));
++  return [shorter(1, 1), shorter(1, 2), shorter(1, 3), shorter(2, 2), shorter(2, 3),
++    shorter(3, 2), shorter(3, 3), shorter(4, 3), { loose: [[index, 5.5]] },
++    shorter(3, 1), shorter(4, 1), shorter(4, 2), shorter(5, 2), shorter(5, 3), shorter(6, 3), ...uneven,
++    // One row more, in the margin below.
++    ...[1, 2, 3].map(count => ({ short: pages(count).map(page => [page, -1]) })),
++    // Rather than divide a note, leave a larger gap above it.
++    ...[{}, ...uneven.filter(({ short }) => short.reduce((sum, [, lines]) => sum + lines, 0) % 3 === 2)].map(plan =>
++      ({ ...plan, loose: [[index, 8], [index - 1, 5.5], [index - 2, 5.5], [index - 3, 5.5]], last: true }))]
++    .filter(({ short = [] }) => short.every(([page]) => page >= 0));
+ }
+ 
+ // The most pages before a note that a plan changes.
+ const plannedPagesBefore = 6;
+ // Pages filled while looking for a plan: for each chapter, and beyond that for the whole manuscript.
+-// Plurality needs at most 400 of the shared ones, in the English A4 template.
+ const maxPlannedPages = 60;
+ const sharedPlannedPages = 500;
+ 
+@@ -592,7 +607,7 @@ async function fillPages(root, content, notes, options, isCurrent) {
+       root.append(...result.pages.slice(kept.pages.length, count));
+       kept = { pages: result.pages.slice(0, count), starts: result.starts.slice(0, count), start: result.starts[count] };
+     };
+-    const unadjusted = { short: new Map(), tight: new Set(), loose: new Set(), divided: new Set(), resized: new Set(), effort };
++    const unadjusted = { short: new Map(), loose: new Map(), divided: new Set(), resized: new Set(), effort };
+     let plan = unadjusted;
+     let result = await fill(plan);
+     while (result && "divided" in result) {
+@@ -602,16 +617,18 @@ async function fillPages(root, content, notes, options, isCurrent) {
+         // Finish this chapter with its normal page heights instead of retrying that plan.
+         for (const sheet of kept.pages) sheet.remove();
+         kept = { pages: [], starts: [] };
+-        result = await fill({ ...unadjusted, divided: { has: () => true } });
++        plan = { ...unadjusted, divided: { has: () => true } };
++        result = await fill(plan);
+         break;
+       }
+       keepPages(result);
+       const before = plan;
+       result = undefined;
+-      for (const { tight = [], short = [], loose = [] } of notePlans(divided)) {
+-        if (effort.pages > maxPlannedPages + reserve) break;
+-        plan = { ...before, short: new Map([...before.short, ...short]), tight: new Set([...before.tight, ...tight]),
+-          loose: new Set([...before.loose, ...loose]) };
++      for (const { short = [], loose = [], last } of notePlans(divided)) {
++        // The last few plans always get their turn: they keep almost every note whole.
++        if (effort.pages > maxPlannedPages + reserve && !last) continue;
++        plan = { ...before, short: new Map([...before.short, ...short]),
++          loose: new Map([...before.loose, ...loose]) };
+         const attempt = await fill(plan);
+         if (!attempt) return null;
+         if (!("divided" in attempt) || attempt.divided > divided) { result = attempt; break; }
+@@ -624,6 +641,19 @@ async function fillPages(root, content, notes, options, isCurrent) {
+       }
+     }
+     if (!result) return null;
++    // One line alone on the last page of a chapter: give it a row in the margin below the page before.
++    const last = result.pages.length - 1;
++    const end = result.pages[last]?.querySelector(".tb");
++    if (last > kept.pages.length && end.childElementCount === 1 && end.lastElementChild.matches("p") &&
++        end.lastElementChild.offsetHeight < 1.5 * parseFloat(getComputedStyle(end).lineHeight)) {
++      const refill = async plan => {
++        for (const sheet of result.pages.slice(kept.pages.length)) sheet.remove();
++        result = await fill(plan);
++        return result?.pages && !("divided" in result) ? result.pages.length : Infinity;
++      };
++      if (await refill({ ...plan, short: new Map([...plan.short, [last - 1, -1]]) }) > last) await refill(plan);
++      if (!result) return null;
++    }
+     reserve -= Math.max(0, effort.pages - maxPlannedPages);
+     pages.push(...result.pages);
+   }
+@@ -653,96 +683,30 @@ function hasMarkedLines(paragraph) {
+   return lines.length > 1 && lines.every(line => lineMarker.test(line));
+ }
+ 
+-const structural = "h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol";
+-
+-function spreadPoints(body) {
+-  const inner = [...body.children].slice(1);
+-  const besideBlocks = inner.filter(element => element.matches(structural) || element.previousElementSibling.matches(structural));
+-  return { besideBlocks, between: inner.filter(element => !besideBlocks.includes(element)),
+-    items: [...body.querySelectorAll(":scope > :is(ol, ul) > li + li")] };
++/** Blocks that may have another empty row above. A heading keeps its distance to the text below it. */
++function roomyBlocks(body) {
++  return [...body.children].slice(1).filter(element =>
++    element.matches("h2, h3, h4, h5, h6, figure, table, blockquote, ul, ol") &&
++    !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6"));
+ }
+ 
+-/** The space, in lines, that a page may be expected to absorb. fillPageFeet can add slightly more. */
+-function spreadableLines(body, line) {
+-  const { besideBlocks, between, items } = spreadPoints(body);
+-  return .06 * (body.clientHeight - spaceBelow(body)) / line + 1.5 * besideBlocks.length + .5 * (between.length + items.length);
+-}
+-
+-/** Distribute residual space without moving content or notes to another page. */
+-async function fillPageFeet(pages, isCurrent) {
+-  let deadline = performance.now() + 25;
++/** Put empty rows at the foot of a page above its headings, figures, quotes and lists, one for each at most. */
++function fillPageFeet(pages) {
+   for (const [index, page] of pages.entries()) {
+-    if (performance.now() >= deadline) {
+-      await new Promise(resolve => setTimeout(resolve, 0));
+-      if (!isCurrent()) return;
+-      deadline = performance.now() + 25;
+-    }
+     const following = pages[index + 1]?.querySelector(".tb > :first-child");
+     if (!following || following.matches("h1, [data-start-page]") || page.classList.contains("markdown-page-overflow")) continue;
+     const body = page.querySelector(".tb");
+-    const last = body.lastElementChild;
+-    if (!last) continue;
+-    const style = getComputedStyle(body);
+-    const line = parseFloat(style.lineHeight);
+-    const room = () => spaceBelow(body);
+-    // Above notes, even part of a line shows as a gap that the setting for the space above the rule does not explain.
+-    if (room() < (page.querySelector(".fn")?.childElementCount ? 2 : line - 1)) continue;
+-    // A page ends at its last block. Its margin after that block does not need space on the paper.
+-    last.style.marginBlockEnd = "0";
+-    const fits = () => room() >= 0 && body.scrollHeight <= body.clientHeight + 1;
+-    const leading = line / parseFloat(style.fontSize);
+-    const stretchLines = (low, high) => {
+-      for (let step = 0; step < 6; step++) {
+-        const factor = (low + high) / 2;
+-        page.style.setProperty("--body-leading", leading * factor);
+-        if (fits()) low = factor; else high = factor;
+-      }
+-      page.style.setProperty("--body-leading", leading * low);
+-      return low;
+-    };
+-    const fittedStretch = stretchLines(1, 1.08);
+-    // Express the following spacing limits in lines of the adjusted page.
+-    const fittedLine = parseFloat(getComputedStyle(body).lineHeight);
+-    const spread = (elements, limit) => {
+-      const left = room();
+-      if (left < line / 4 || !elements.length) return;
+-      const share = Math.min((left - 1) / elements.length, limit);
+-      const saved = elements.map(element => element.style.marginBlockStart);
+-      // Adjacent block margins can collapse. Increase the visible gap, including the preceding block's margin.
+-      const margins = elements.map(element => {
+-        const previous = element.previousElementSibling;
+-        const gap = element.offsetTop - previous.offsetTop - previous.offsetHeight;
+-        return Math.max(parseFloat(getComputedStyle(element).marginBlockStart), gap);
+-      });
+-      const space = amount => elements.forEach((element, i) => {
+-        element.style.marginBlockStart = amount ? margins[i] + amount + "px" : saved[i];
+-      });
+-      space(share);
+-      if (fits()) return;
+-      let low = 0, high = share;
+-      for (let step = 0; step < 5; step++) {
+-        const amount = (low + high) / 2;
+-        space(amount);
+-        if (fits()) low = amount; else high = amount;
+-      }
+-      space(low);
+-    };
+-    const { besideBlocks, between, items } = spreadPoints(body);
+-    // A heading stays as close to its text as the setting says.
+-    const maySpread = element => !element.previousElementSibling.matches("h1, h2, h3, h4, h5, h6");
+-    const beside = besideBlocks.filter(maySpread);
+-    // Paragraphs are told apart by their indent. A gap on some pages only would look like a different kind of break.
+-    const betweenBlocks = between.filter(element => maySpread(element) && !(element.matches("p") && element.previousElementSibling.matches("p")));
+-    // A little everywhere first: on a page with one heading, all the space would otherwise gather above it.
+-    spread([...beside, ...betweenBlocks], fittedLine / 4);
+-    spread(beside, fittedLine / 2);
+-    spread(beside.filter(element => !element.matches("h2, h3, h4, h5, h6")), fittedLine);
+-    spread(betweenBlocks, fittedLine / 2);
+-    spread(items, fittedLine / 2);
+-    if (room() >= 2) stretchLines(fittedStretch, 1.12);
++    const row = parseFloat(getComputedStyle(body).lineHeight);
++    for (const block of roomyBlocks(body)) {
++      if (spaceBelow(body) < row + 1) break;
++      addSpace(block, row);
++    }
+   }
+ }
+ 
++// Blocks whose height is not a whole number of rows.
++const offRows = "figure, .figure-source, table, pre, .katex-display";
++
+ function revokeURLs(urls = []) {
+   for (const url of urls) URL.revokeObjectURL(url);
+ }
+@@ -845,8 +809,7 @@ export async function paginateMarkdown(container, manuscript, {
+     }
+     if (hasEntries) numberPrintedContents(pages);
+     renumberNotes(pages);
+-    await fillPageFeet(pages, isCurrent);
+-    if (!isCurrent()) return null;
++    fillPageFeet(pages);
+     install(pages);
+     revokeURLs(imageURLs.get(container));
+     imageURLs.set(container, urls);
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 333d468..d3c87af 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -176,10 +176,10 @@ body[data-dragging] .drop-area { border-color: var(--accent); }
+   background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--flexoki-blue-400) 36%, transparent) 5px 6px);
+ }
+ #pages .markdown-page .tb { font-weight: var(--body-weight, normal); hyphens: var(--body-hyphens, manual); }
+-#pages .markdown-page .tb > p + p { margin-block-start: var(--paragraph-gap, 0); }
+-#pages .markdown-page .tb h1 { font-size: var(--h1-size, 20pt); margin-block: var(--h1-before, 36pt) var(--h1-after, 8pt); text-align: var(--h1-align, center); }
+-#pages .markdown-page .tb h2 { font-size: var(--h2-size, 13pt); margin-block: var(--h2-before, 18pt) var(--h2-size, 13pt); }
+-#pages .markdown-page .tb h3 { font-size: var(--h3-size, 11pt); margin-block: var(--h3-before, 12pt) var(--h3-size, 11pt); }
++#pages .markdown-page .tb > p + p { margin-block-start: round(up, var(--paragraph-gap, 0pt), var(--row)); }
++#pages .markdown-page .tb h1 { font-size: var(--h1-size, 20pt); margin-block: round(up, var(--h1-before, 36pt) - .4 * var(--row), var(--row)) round(up, var(--h1-after, 8pt) - .4 * var(--row), var(--row)); text-align: var(--h1-align, center); }
++#pages .markdown-page .tb h2 { font-size: var(--h2-size, 13pt); margin-block: round(up, var(--h2-before, 18pt) - .4 * var(--row), var(--row)) round(up, var(--h2-size, 13pt) - .4 * var(--row), var(--row)); }
++#pages .markdown-page .tb h3 { font-size: var(--h3-size, 11pt); margin-block: round(up, var(--h3-before, 12pt) - .4 * var(--row), var(--row)) round(up, var(--h3-size, 11pt) - .4 * var(--row), var(--row)); }
+ #pages .markdown-page .tb :is(h2, h3):first-child { margin-block-start: 0; }
+ #pages .markdown-page :is(.tb, .fn) strong { color: var(--strong-ink, currentColor); }
+ #pages .markdown-page .tb em, #pages .markdown-page .fn em {
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index 4a7fe80..a530298 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -66,6 +66,9 @@
+   overflow-wrap: anywhere;
+   font-family: "Polytype ideographic overlay", var(--body-font, "Hiragino Mincho ProN", "YuMincho", serif);
+   font-size: var(--body-size, 10.5pt);
++  /* Every line of text stands on rows of this height. Spaces around text are whole rows; paginate.js brings the
++     text back to a row after a figure, a table, code or a formula. */
++  --row: calc(var(--body-size, 10.5pt) * var(--body-leading, 1.75));
+   line-height: var(--body-leading, 1.75);
+   text-align: var(--body-align, justify);
+ }
+@@ -82,7 +85,7 @@
+ .markdown-page .tb:lang(ja) { font-kerning: none; }
+ .markdown-page ruby { ruby-position: over; white-space: nowrap; }
+ .markdown-page rt { font-size: .5em; line-height: 1; }
+-.markdown-page[data-ruby-layout] .tb { line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
++.markdown-page[data-ruby-layout] .tb { --row: calc(var(--body-size, 10.5pt) * max(1.55, var(--body-leading, 1.75))); line-height: max(1.55em, calc(var(--body-leading, 1.75) * 1em)); }
+ .markdown-page .fn:has(ruby) { line-height: max(1.55em, var(--note-leading, 12pt)); }
+ 
+ .markdown-page .tb > p {
+@@ -101,26 +104,27 @@
+ .markdown-page .page-break-hyphen::after { content: "\2010"; }
+ 
+ .markdown-page .tb :is(h1, h2, h3, h4, h5, h6) {
+-  line-height: 1.5;
++  line-height: round(up, 1.15em, var(--row));
+   text-align: left;
+ }
+ 
+-.markdown-page .tb h1 { margin: 36pt 0 8pt; font-size: 20pt; text-align: center; }
+-.markdown-page .tb h2 { margin: 18pt 0 13pt; font-size: 13pt; }
+-.markdown-page .tb h3 { margin: 12pt 0 11pt; font-size: 11pt; }
+-.markdown-page .tb :is(h4, h5, h6) { margin: 24pt 0 0; font-size: 1em; }
++.markdown-page .tb h1 { margin: round(up, 36pt - .4 * var(--row), var(--row)) 0 round(up, 8pt - .4 * var(--row), var(--row)); font-size: 20pt; text-align: center; }
++.markdown-page .tb h2 { margin: round(up, 18pt - .4 * var(--row), var(--row)) 0 round(up, 13pt - .4 * var(--row), var(--row)); font-size: 13pt; }
++.markdown-page .tb h3 { margin: round(up, 12pt - .4 * var(--row), var(--row)) 0 round(up, 11pt - .4 * var(--row), var(--row)); font-size: 11pt; }
++.markdown-page .tb :is(h4, h5, h6) { margin: round(up, 24pt - .4 * var(--row), var(--row)) 0 0; font-size: 1em; }
+ .markdown-page .tb h1 { color: var(--heading-1-ink, currentColor); }
+ .markdown-page .tb h2 { color: var(--heading-2-ink, currentColor); }
+ .markdown-page .tb h3 { color: var(--heading-3-ink, currentColor); }
+-.markdown-page .tb h4 { color: var(--heading-4-ink, currentColor); font-size: var(--h4-size, 1em); margin-top: var(--h4-before, 24pt); }
+-.markdown-page .tb h5 { color: var(--heading-5-ink, currentColor); font-size: var(--h5-size, 1em); margin-top: var(--h5-before, 24pt); }
+-.markdown-page .tb h6 { color: var(--heading-6-ink, currentColor); font-size: var(--h6-size, 1em); margin-top: var(--h6-before, 24pt); }
++.markdown-page .tb h4 { color: var(--heading-4-ink, currentColor); font-size: var(--h4-size, 1em); margin-top: round(up, var(--h4-before, 24pt) - .4 * var(--row), var(--row)); }
++.markdown-page .tb h5 { color: var(--heading-5-ink, currentColor); font-size: var(--h5-size, 1em); margin-top: round(up, var(--h5-before, 24pt) - .4 * var(--row), var(--row)); }
++.markdown-page .tb h6 { color: var(--heading-6-ink, currentColor); font-size: var(--h6-size, 1em); margin-top: round(up, var(--h6-before, 24pt) - .4 * var(--row), var(--row)); }
+ .markdown-page .tb > :first-child:not(h1) { margin-top: 0; }
++.markdown-page .tb > :last-child { margin-bottom: 0; }
+ 
+-.markdown-page .tb blockquote { margin: 12pt 3em; }
++.markdown-page .tb blockquote { margin: var(--row) 3em; }
+ .markdown-page .tb blockquote blockquote { margin-right: 0; }
+ .markdown-page .tb blockquote p { margin: 0; }
+-.markdown-page .tb :is(ul, ol) { margin: 12pt 0; padding-inline-start: 2.5em; }
++.markdown-page .tb :is(ul, ol) { margin: var(--row) 0; padding-inline-start: 2.5em; }
+ .markdown-page .tb li :is(ul, ol) { margin: 0; padding-inline-start: 1.5em; }
+ .markdown-page .tb ul { list-style-type: "-  "; }
+ .markdown-page .tb li.task-list-item { list-style: none; }
+@@ -142,7 +146,7 @@
+ .markdown-page .tb .printed-toc-leader { overflow: hidden; white-space: nowrap; text-align: end; letter-spacing: .16em; }
+ .markdown-page .tb .printed-toc-leader::before { content: attr(data-dots); }
+ .markdown-page .tb .printed-toc-page { text-align: right; }
+-.markdown-page .tb dt { margin-top: 6pt; font-weight: bold; }
++.markdown-page .tb dt { margin-top: 0; font-weight: bold; }
+ .markdown-page .tb dd { margin: 0 0 0 2em; }
+ .markdown-page .tb em { font-style: normal; font-weight: bold; }
+ .markdown-page .tb del { text-decoration: line-through; }
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index f5228e3..1d3244e 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -431,7 +431,64 @@ test("日本語と英語の全文を連続操作して同じ組版に戻せる",
+   }
+ });
+ 
+-test("公開版の全章で1行以上の空きがなく、サンプルとファイル入力の紙面が一致する", async t => {
++/** Text whose last line does not stand on the rows of its page. Runs in the browser. */
++function textLinesOffRows(areas) {
++  const off = [];
++  let total = 0;
++  for (const area of areas) {
++    const row = parseFloat(getComputedStyle(area).lineHeight);
++    for (const text of area.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6")) {
++      if (text.closest("figure, table, pre, .figure-source") || text.querySelector("figure, table, pre, .katex-display")) continue;
++      total++;
++      const past = (text.offsetTop + text.offsetHeight - area.offsetTop) % row;
++      if (Math.min(past, row - past) > 1.5) off.push(text.textContent.slice(0, 20));
++    }
++  }
++  return { off, total };
++}
++
++test("見出し・引用・リスト・図・表・コード・数式・ルビのあとも、本文の行は同じ高さにそろう", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
++  await page.goto("http://127.0.0.1:" + server.address().port + "/index.html");
++  const text = "# 章\n\n" + Array.from({ length: 6 }, (_, i) => ["本文。".repeat(20 + i), "## 二", "本文。", "### 三", "本文。", "#### 四", "本文。",
++    "> 引用。\n> 二行目。", "本文。", "- 一つ\n- 二つ", "本文。", "```\ncode\ncode\n```", "本文。", "| あ | い |\n|---|---|\n| 1 | 2 |", "本文。",
++    "$$\n\\frac{a}{b}\n$$", "本文。", "<ruby>玉山<rt>ぎょくざん</rt></ruby>の本文。", "本文。", "![図の説明](sample:figure-1)", "本文。"].join("\n\n")).join("\n\n");
++  await page.locator("#file-input").setInputFiles({ name: "a.md", mimeType: "text/markdown", buffer: Buffer.from(text) });
++  await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 3 && !document.querySelector("#print-button").disabled);
++  const { off, total } = await page.locator("#pages .tb").evaluateAll(textLinesOffRows);
++  assert.ok(total > 80, String(total));
++  assert.deepEqual(off, []);
++});
++
++test("章の最後の1行だけが次のページに出そうなときは、前のページを1行のばして収める", async t => {
++  const server = pageServer().listen(0, "127.0.0.1");
++  await once(server, "listening");
++  t.after(() => server.close());
++  const browser = await chromium.launch({ executablePath: process.env.POLYTYPE_CHROME });
++  t.after(() => browser.close());
++  const page = await browser.newPage();
++  await page.goto("http://127.0.0.1:" + server.address().port + "/");
++  const pages = await page.evaluate(async () => {
++    const { parseMarkdown } = await import("/src/markdown.js");
++    const { paginateMarkdown } = await import("/src/preview/paginate.js");
++    const compose = async (count, bottom) => (await paginateMarkdown(document.getElementById("pages"),
++      parseMarkdown(Array.from({ length: count }, (_, i) => (i + 1) + "行目。").join("\n\n"), { mode: "markdown" }),
++      { width: 148, height: 210, margins: [20, bottom, 20, 20] })).map(sheet => sheet.querySelectorAll(".tb > p").length);
++    const [full] = await compose(60, 30);
++    const [narrow] = await compose(60, 15);
++    return { full, one: await compose(full + 1, 30), two: await compose(full + 2, 30), narrow, nearNumber: await compose(narrow + 1, 15) };
++  });
++  assert.deepEqual(pages.one, [pages.full + 1]);
++  assert.deepEqual(pages.two, [pages.full, 2]);
++  assert.deepEqual(pages.nearNumber, [pages.narrow, 1]);
++});
++
++test("公開版の全章でどの行も同じ高さにそろい、大きな空きがなく、サンプルとファイル入力の紙面が一致する", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -462,8 +519,10 @@ test("公開版の全章で1行以上の空きがなく、サンプルとファ
+     const showSheets = await page.addStyleTag({ content: "#pages .spread { display: flex !important; }" });
+     await page.evaluate(measureGaps);
+     const gaps = await page.evaluate(() => window.stats().filter(({ gap, why }) =>
+-      gap >= 1 && why !== "章の終わり" && why !== "本の終わり"));
+-    assert.deepEqual(gaps, [], language + " pages with at least one line of blank space");
++      gap >= 8 && why !== "章の終わり" && why !== "本の終わり"));
++    assert.deepEqual(gaps, [], language + " pages with at least eight lines of blank space");
++    const offRows = await page.locator("#pages .tb").evaluateAll(textLinesOffRows);
++    assert.ok(offRows.total > 1000 && offRows.off.length <= 4, JSON.stringify(offRows));
+     assert.equal(await page.locator("#pages .markdown-page-overflow").count(), 0);
+     const manuscriptSymbols = await page.locator("#pages .tb > *, #pages .fn .footnote > div").evaluateAll((blocks, lang) =>
+       blocks.flatMap(block => {
+@@ -1223,7 +1282,7 @@ test("ルビは半分の大きさで親字の上に組み、目次には親字
+   assert.doesNotMatch(await page.locator("[data-generated-contents]").innerText(), /ちず/u);
+ });
+ 
+-test("脚注は大きな空きが残るときだけ分け、章末を詰められるときは前のページへ収める", async t => {
++test("脚注は大きな空きが残るときだけ分け、章末でも行送りを詰めない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -1257,7 +1316,7 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら
+     const lastLines = ["章末の一行目", ...Array(8).fill("続きの行")].join("  \n");
+     const chapterPages = await compose("冒頭\n\n" + lastLines + "\n\n# 次の章\n\n後の章の本文。", 73);
+     return { noteParts, shortNote, whole, tallNote, firstPageHasReference: Boolean(notePages[0].querySelector(".tb [data-footnote]")),
+-      leading: Number(chapterPages[0].style.getPropertyValue("--body-leading")),
++      leading: chapterPages[0].style.getPropertyValue("--body-leading"),
+       chapterText: chapterPages.map(sheet => sheet.querySelector(".tb").textContent.replace(/\s/gu, "")) };
+   });
+   assert.equal(result.noteParts.length, 2);
+@@ -1270,8 +1329,8 @@ test("脚注は大きな空きが残るときだけ分け、章末を詰めら
+   assert.equal(result.tallNote[1].heading, undefined);
+   assert.equal(result.tallNote[2].heading, "後の章");
+   assert.equal(result.tallNote[2].hasNote, false);
+-  assert.deepEqual(result.chapterText, ["冒頭章末の一行目" + "続きの行".repeat(8), "次の章後の章の本文。"]);
+-  assert.ok(result.leading >= 1.75 * .96 && result.leading < 1.75);
++  assert.equal(result.chapterText.join(""), "冒頭章末の一行目" + "続きの行".repeat(8) + "次の章後の章の本文。");
++  assert.equal(result.leading, "");
+ });
+ 
+ test("大きな空きができるときは手前のページで調整し、註を1ページに収める", async t => {
+@@ -1306,7 +1365,7 @@ test("大きな空きができるときは手前のページで調整し、註
+           const last = area.lastElementChild;
+           return (area.offsetTop + area.clientHeight - last.offsetTop - last.offsetHeight) / parseFloat(getComputedStyle(area).lineHeight);
+         })),
+-        restored: pages.every(sheet => sheet.style.getPropertyValue("--paper-bottom") === "5mm"),
++        restored: pages.every(sheet => /^(?:5mm|calc\(5mm \+ 0px\))$/u.test(sheet.style.getPropertyValue("--paper-bottom"))),
+       });
+     }
+     return results;
+@@ -1314,7 +1373,7 @@ test("大きな空きができるときは手前のページで調整し、註
+   for (const { largestGap, text, expected, ...result } of results) {
+     assert.deepEqual(result, { notes: [true], together: true, restored: true });
+     assert.equal(text, expected);
+-    assert.ok(largestGap < 1);
++    assert.ok(largestGap < 8, String(largestGap));
+   }
+ });
+ 
+@@ -1679,7 +1738,7 @@ test("フッターから About を開き、日本語と英語で組み方の決
+     await page.waitForURL(origin + "/layout.html");
+     await article.getByRole("heading", { name: title, exact: true }).waitFor();
+     const questions = article.locator(":scope > details");
+-    assert.equal(await questions.count(), 12);
++    assert.equal(await questions.count(), 13);
+     assert.equal(await article.locator(":scope > details[open]").count(), 0);
+     assert.equal(await questions.first().locator("summary").textContent(), section);
+     assert.equal(await page.locator("html").getAttribute("lang"), lang);
+@@ -2015,7 +2074,7 @@ test("設定を一つずつ取り消し、テンプレートとの差分から
+   assert.deepEqual(await page.locator("#pages h6").evaluate(element => {
+     const style = getComputedStyle(element);
+     return [parseFloat(style.fontSize), Math.round(parseFloat(style.marginTop))];
+-  }), [16, 43]);
++  }), [16, 49]); // 32pt becomes two rows of the text.
+   await page.keyboard.press("Meta+z");
+   await page.keyboard.press("Meta+z");
+   await page.locator("#template-name").click();
+@@ -3245,7 +3304,7 @@ test("終えるとき、保存した自分のスタイルは残し、残って
+   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("polytype.styles.v1")).styles.length), 1);
+ });
+ 
+-test("紙の上のリンクはふつうに押しても離れず、注の線の上は設定どおりに近い", async t => {
++test("紙の上のリンクはふつうに押しても離れず、注の線の上は大きくあかない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -3267,7 +3326,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の
+     const last = body.lastElementChild;
+     return body.offsetTop + body.clientHeight - last.offsetTop - last.offsetHeight;
+   }));
+-  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 6), JSON.stringify(left));
++  assert.ok(left.length > 1 && left.every(room => room >= -1 && room < 3.5 * 24.5), JSON.stringify(left));
+   const outside = page.locator('#pages a[href="https://example.com/"]');
+   await outside.click();
+   await page.waitForTimeout(200);
+@@ -3288,7 +3347,7 @@ test("紙の上のリンクはふつうに押しても離れず、注の線の
+   await page.waitForFunction(() => document.querySelector("#view").scrollTop > 100);
+ });
+ 
+-test("ページに見出しが1つでも、余りの空きは見出しの上に集まらず、見出しの下と段落の間には入らない", async t => {
++test("ページの余りは見出しの上に1行だけ足し、見出しの下と段落の間には入らない", async t => {
+   const server = pageServer().listen(0, "127.0.0.1");
+   await once(server, "listening");
+   t.after(() => server.close());
+@@ -3303,16 +3362,16 @@ test("ページに見出しが1つでも、余りの空きは見出しの上に
+   await page.waitForFunction(() => document.querySelectorAll("#pages .tb").length > 6 && !document.querySelector("#print-button").disabled);
+   const gaps = await page.evaluate(() => [...document.querySelectorAll("#pages .markdown-page")].flatMap(sheet => {
+     const heading = sheet.querySelector(".tb > h3");
+-    if (!heading || sheet.querySelector(".tb > pre") || !sheet.style.getPropertyValue("--body-leading")) return [];
++    if (!heading || sheet.querySelector(".tb > pre") ) return [];
++    const row = parseFloat(getComputedStyle(heading).lineHeight);
+     const above = element => element.offsetTop - element.previousElementSibling.offsetTop - element.previousElementSibling.offsetHeight;
+-    // The setting above the heading is 12pt, 16px.
+-    return [{ heading: above(heading) - 16, paragraph: above(heading.previousElementSibling),
+-      after: above(heading.nextElementSibling) - parseFloat(getComputedStyle(heading).marginBlockEnd) }];
++    return [{ heading: above(heading) / row, paragraph: above(heading.previousElementSibling),
++      after: above(heading.nextElementSibling) / row }];
+   }));
+-  assert.ok(gaps.some(gap => gap.heading > 1), JSON.stringify(gaps));
+-  // At most three quarters of a line, and nothing between paragraphs.
+-  assert.ok(gaps.every(gap => gap.heading <= 21 && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
+-  assert.ok(gaps.every(gap => Math.abs(gap.after) <= 1), JSON.stringify(gaps));
++  assert.ok(gaps.some(gap => gap.heading > 1.9), JSON.stringify(gaps));
++  // One row from the setting, one more at most, and nothing between paragraphs.
++  assert.ok(gaps.every(gap => [1, 2].some(rows => Math.abs(gap.heading - rows) < .1) && Math.abs(gap.paragraph) <= 1), JSON.stringify(gaps));
++  assert.ok(gaps.every(gap => Math.abs(gap.after - 1) < .1), JSON.stringify(gaps));
+   assert.equal(await page.locator("#pages .tb > h1 + *").evaluateAll(elements =>
+     elements.filter(element => element.style.marginBlockStart).length), 0);
+ });

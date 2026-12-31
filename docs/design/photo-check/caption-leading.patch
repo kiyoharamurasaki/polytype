@@ -1,0 +1,167 @@
+diff --git a/docs/site/layout.de.md b/docs/site/layout.de.md
+index 0561157..4b42b78 100644
+--- a/docs/site/layout.de.md
++++ b/docs/site/layout.de.md
+@@ -30,13 +30,13 @@ Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
+ - Absätze, in denen jede Zeile mit einem Zeichen wie ①②③ oder ・ beginnt, haben ebenfalls keinen Einzug. So beginnen alle Zeilen an derselben Stelle.
+ - Der Abstand unter `##` und `###` entspricht ihrer Schriftgröße. Ab `####` gibt es keinen Abstand darunter.
+ - Tabellen und Codeblöcke sind 1 pt kleiner als der Text. Die Mindestgröße beträgt normalerweise 7 pt für Tabellen und 8 pt für Codeblöcke. Ist eine Tabelle zu breit, verteilt Polytype die Spaltenbreiten neu, bricht lange URLs in den Zellen um und verkleinert bei Bedarf die Schrift weiter.
+-- Bildunterschriften und Quellen haben 86 % der Schriftgröße, Formeln 110 %.
++- Bildunterschriften und Quellen haben 86 % der Schriftgröße und einen Zeilenabstand von 1,4 (mit Ruby 1,7). Mehrere Zeilen werden etwa gleich lang umbrochen. Formeln haben 110 %.
+ - Zitate sind auf beiden Seiten um 3 em eingerückt, Listen links um 2,5 em.
+ - `---` druckt keine Linie, sondern lässt eine Zeile frei.
+ 
+ ## Wie werden Abbildungen und Quellen gesetzt?
+ 
+-- Abbildungen sind höchstens 120 mm breit.
++- Abbildungen sind höchstens 120 mm breit und mindestens 20 mm niedriger als der Satzspiegel.
+ - Passt eine Abbildung nicht mehr auf die Seite und ist noch Platz für Text, versucht Polytype, die Abbildung um bis zu 10 % zu verkleinern. Reicht das nicht, zieht Polytype nach Möglichkeit den folgenden Text vor. Bleibt noch Platz, versucht Polytype, die Abbildung um bis zu 30 % zu verkleinern.
+ - Ein Absatz, der mit „Quelle:“, „Source:“ oder „出典：“ beginnt, wird als Bildquelle klein und zentriert gesetzt. Direkt nach einer Abbildung bleibt er auf derselben Seite. Nur diese drei Wörter wirken, und der Doppelpunkt ist nötig.
+ 
+@@ -62,10 +62,11 @@ Direkt nach einer Überschrift und zwischen Absätzen kommt kein Raum hinzu.
+ - „――“ und „……“ werden am Zeilenende nicht getrennt.
+ - Reißt ein langes Wort oder eine URL große Lücken in eine Zeile, wird anders umbrochen, wenn es dadurch besser wird.
+ - In Manuskripten mit Ruby beträgt der Zeilenabstand mindestens das 1,55-Fache der Schriftgröße.
++- Haben zwei bis vier Zeichen hintereinander je eigenes Ruby, werden sie zu einem Wort verbunden und die Lesung gleichmäßig darüber verteilt.
+ 
+ ## Wie entsteht das Inhaltsverzeichnis?
+ 
+-- Eine Liste oder kurze Zeilen unter einer Überschrift namens „Inhalt“, „Inhaltsverzeichnis“, „Contents“, „Table of Contents“, „目次“ oder „もくじ“ gelten als Inhaltsverzeichnis. Zeilen, die einer Überschrift entsprechen, erhalten deren Seitenzahl. Alte Zahlen werden ersetzt.
++- Eine Liste oder kurze Zeilen (bis 100 Zeichen) unter einer Überschrift namens „Inhalt“, „Inhaltsverzeichnis“, „Contents“, „Table of Contents“, „目次“ oder „もくじ“ gelten als Inhaltsverzeichnis. Zeilen, die einer Überschrift entsprechen, erhalten deren Seitenzahl. Alte Zahlen werden ersetzt.
+ - Auch eine Liste, die nur aus Links zu Überschriften im Manuskript besteht, gilt als Inhaltsverzeichnis.
+ - Mit „Inhalt“ unter „Bindung“ entsteht es aus den Überschriften mit `#` und `##`, aber nur, wenn das Manuskript keines hat.
+ 
+diff --git a/docs/site/layout.en.md b/docs/site/layout.en.md
+index 9dc4d57..19fceb3 100644
+--- a/docs/site/layout.en.md
++++ b/docs/site/layout.en.md
+@@ -30,13 +30,13 @@ No space is added right after a heading or between paragraphs.
+ - A paragraph whose lines each start with a mark such as ①②③ or ・ is not indented either, so every line starts at the same place.
+ - The space below `##` and `###` equals their own text size. `####` and below have no space after them.
+ - Tables and code blocks are 1 pt smaller than the body, normally with a minimum of 7 pt for tables and 8 pt for code blocks. If a table is too wide, Polytype redistributes column widths, wraps long URLs within their cells, and reduces the type size further if needed.
+-- Captions and sources are 86% of the text size, formulas 110%.
++- Captions and sources are 86% of the text size, with a line spacing of 1.4 (1.7 with ruby). When they need more than one line, the lines are made about equally long. Formulas are 110%.
+ - Quotes are indented 3 em on both sides, lists 2.5 em on the left.
+ - `---` prints no rule. It leaves one empty line.
+ 
+ ## How are figures and sources set?
+ 
+-- Figures are at most 120 mm wide.
++- Figures are at most 120 mm wide, and at least 20 mm lower than the text area.
+ - When a figure is too tall for the remaining space and there is room for text, Polytype tries shrinking it by up to 10%. If it still doesn’t fit, Polytype tries placing the following text first. If space remains, it tries shrinking the figure by up to 30%.
+ - A paragraph that starts with “Source:”, “出典：” or “Quelle:” is set small and centered as the source of a figure. Straight after a figure, it stays on the same page. Only these three words work, and the colon is required.
+ 
+@@ -62,10 +62,11 @@ No space is added right after a heading or between paragraphs.
+ - “――” and “……” are never split between lines.
+ - When a long English word or URL leaves wide gaps in a line, the line breaks are changed if that helps.
+ - In a manuscript with ruby, line spacing is never less than 1.55 times the text size.
++- When two to four characters in a row each have their own ruby, they are joined into one word and the reading is spread evenly over it.
+ 
+ ## How are the contents made?
+ 
+-- A list or short lines under a heading named “Contents”, “Table of Contents”, “目次”, “もくじ”, “Inhalt” or “Inhaltsverzeichnis” are read as the contents. Lines that match a heading get its page number, replacing any old number.
++- A list or short lines (up to 100 characters) under a heading named “Contents”, “Table of Contents”, “目次”, “もくじ”, “Inhalt” or “Inhaltsverzeichnis” are read as the contents. Lines that match a heading get its page number, replacing any old number.
+ - A list made up only of links to headings in the manuscript is read as contents too.
+ - If you include contents under “Binding” in the settings, they are made from the `#` and `##` headings, but only when the manuscript has none.
+ 
+diff --git a/docs/site/layout.ja.md b/docs/site/layout.ja.md
+index c0ea6ce..d2500f5 100644
+--- a/docs/site/layout.ja.md
++++ b/docs/site/layout.ja.md
+@@ -30,13 +30,13 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ - ①②③や「・」で始まる行が、改行で並んでいる段落も字下げしません。どの行も同じ位置から始まります。
+ - `##` と `###` の後の空きは、その見出しの文字の大きさと同じです。`####` から下は、後の空きがありません。
+ - 表とコードブロックの文字は、本文より1pt 小さくします。通常は表に7pt、コードブロックに8pt の下限があります。表が版面の幅に収まらないときは、列の幅を配り直して長い URL も欄の中で折り返し、必要に応じて字をさらに小さくします。
+-- 図の説明と出典の文字は、本文の86%です。数式は110%です。
++- 図の説明と出典の文字は、本文の86%、行送りは文字の1.4倍です（ルビがあれば1.7倍）。2行以上になるときは、行の長さをそろえて折ります。数式は110%です。
+ - 引用は左右を3字分、リストは左を2.5字分下げます。
+ - `---` は線にせず、1行分あけます。
+ 
+ ## 図と出典は？
+ 
+-- 図は、幅120mm までの大きさで置きます。
++- 図は、幅120mm まで、高さは本文の場所より20mm 低いところまでの大きさで置きます。
+ - 図がページに入りきらず、本文を置く余地があるときは、図を90%まで縮めて収まるか試します。それでも入らなければ、後ろの文を先に置けるか試します。空きが残るときは、図を最大30%縮めて収まるか試します。
+ - 「出典：」「Source:」「Quelle:」で始まる段落は、図の出典として小さく中央に組みます。図のすぐ後にあれば、図と同じページに置きます。反応するのはこの3つの言葉だけで、後ろにコロン（：か :）が要ります。
+ 
+@@ -62,10 +62,11 @@ Polytype が自動でしていることの一覧です。どの原稿でも同
+ - 「――」や「……」は、行の終わりで分けません。
+ - 長い英単語や URL のせいで字の間が大きくあいた行は、改行の場所を変えて、よくなるときだけ直します。
+ - ルビのある原稿は、行送りを文字の大きさの1.55倍より狭くしません。
++- 1文字ずつに付けたルビが2〜4文字続くときは、1つの言葉としてまとめ、読みを均等に置きます。
+ 
+ ## 目次はどう作られる？
+ 
+-- 「目次」「もくじ」「Contents」「Table of Contents」「Inhalt」「Inhaltsverzeichnis」という見出しの後のリストや短い行は、目次として読みます。見出しと同じ言葉の行に、ページ番号を付けます。元の番号があれば置き換えます。
++- 「目次」「もくじ」「Contents」「Table of Contents」「Inhalt」「Inhaltsverzeichnis」という見出しの後のリストや短い行（100字まで）は、目次として読みます。見出しと同じ言葉の行に、ページ番号を付けます。元の番号があれば置き換えます。
+ - 原稿の中の見出しへのリンクだけでできたリストも、目次として読みます。
+ - 設定の「製本」で目次を入れると、原稿に目次がないときだけ、`#` と `##` の見出しから作ります。
+ 
+diff --git a/index.html b/index.html
+index 602250a..b6cbec5 100644
+--- a/index.html
++++ b/index.html
+@@ -134,7 +134,7 @@
+   <main id="workbench" hidden>
+     <section id="stage" data-label="preview">
+       <div id="zoom" class="preview-toolbar">
+-        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M7 5.5h10M7 10.5h10M7 15.5h10M3 5.5h1.5M3 10.5h1.5M3 15.5h1.5"/></svg></button>
++        <button class="btn icon-button" type="button" id="toc-toggle" aria-controls="toc" aria-expanded="false" data-label="toc"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 3.5h17v14h-17zM7.5 3.5v14M3.5 7.5h2M3.5 10.5h2M3.5 13.5h2"/></svg></button>
+         <button class="btn" type="button" id="page-source" aria-haspopup="dialog" data-text="viewSource" disabled>ページの原文</button>
+         <div class="zoom-controls">
+           <button class="btn icon-button" type="button" id="zoom-out" data-label="zoomOut">−</button>
+diff --git a/src/styles/app.css b/src/styles/app.css
+index 700e0a1..333d468 100644
+--- a/src/styles/app.css
++++ b/src/styles/app.css
+@@ -75,8 +75,6 @@ select { appearance: none; background: var(--chevron-down) right 10px center no-
+ /* 目次・枠線・設定：3つとも違う絵を大きめに。出ているものに地を付ける（作者、2026-12-30） */
+ :is(#toc-toggle, #guides-toggle, #panel-toggle) { min-width: 34px; min-height: 30px; padding: 0; border-radius: var(--radius-s); }
+ :is(#toc-toggle, #panel-toggle)[aria-expanded="true"], #guides-toggle[aria-pressed="true"] { color: var(--tx); background: var(--ui); }
+-/* 設定：出ているときは右矢印（右へしまう）、隠れているときは左矢印 */
+-#panel-toggle[aria-expanded="false"] svg { transform: scaleX(-1); }
+ .btn[aria-current], #zoom-fit[aria-pressed="true"], #zoom-real[aria-pressed="true"] { color: var(--accent); }
+ /* Nothing changes colour under the pointer (docs/DESIGN.md). */
+ .btn.primary, #export-button { background: var(--primary); color: var(--on-primary); }
+diff --git a/src/styles/markdown-preview.css b/src/styles/markdown-preview.css
+index 41e6cbd..4a7fe80 100644
+--- a/src/styles/markdown-preview.css
++++ b/src/styles/markdown-preview.css
+@@ -188,6 +188,9 @@
+ 
+ .markdown-page .tb figcaption { margin-top: 4pt; font-size: .86em; }
+ .markdown-page .tb :is(figcaption, p.figure-source) { text-wrap: balance; }
++/* Two or three short lines hold together with less leading than the text. */
++.markdown-page .tb :is(figcaption, .figure-source) { line-height: 1.4; }
++.markdown-page .tb :is(figcaption, .figure-source):has(ruby) { line-height: 1.7; }
+ .markdown-page .tb .figure-source { margin-block: 2pt 0; font-size: .86em; text-align: center; text-indent: 0; }
+ .markdown-page .tb .list-item-continuation::marker { content: ""; }
+ 
+diff --git a/tests/preview.browser.cjs b/tests/preview.browser.cjs
+index 101bf9f..f5228e3 100644
+--- a/tests/preview.browser.cjs
++++ b/tests/preview.browser.cjs
+@@ -1356,12 +1356,14 @@ test("図を次のページに送ったときは、同じ節の本文だけを
+       creditAlign: getComputedStyle(credit).textAlign,
+       creditSize: getComputedStyle(credit).fontSize,
+       captionSize: getComputedStyle(caption).fontSize,
++      leading: [caption, credit].map(item => parseFloat(getComputedStyle(item).lineHeight) / parseFloat(getComputedStyle(item).fontSize)),
+       balance: [caption, credit].map(item => getComputedStyle(item).textWrapStyle),
+       figureSource: pageMarkdown(figure.closest(".page"), manuscript),
+       refs: [...root.querySelectorAll(".tb [data-footnote]")].map(ref => Number(ref.textContent)),
+       notes: [...root.querySelectorAll(".footnote")].map(note => [note.firstElementChild.textContent, note.lastElementChild.textContent.trim()]),
+     };
+   });
++  assert.ok(result.leading.every(leading => Math.abs(leading - 1.4) < .01), JSON.stringify(result.leading));
+   assert.deepEqual(result.sheets[0].map(([tag]) => tag), ["P", "P"]);
+   assert.match(result.sheets[0][1][1], /^この本文を図より先に組みます。/u);
+   assert.equal(result.sheets[1][0][0], "FIGURE");
+@@ -3000,6 +3002,8 @@ test("公開画面から原稿を開き、調整・印刷・書き出し・終
+   await page.locator("#zoom-in").click();
+   const manual = await page.locator("#zoom-value").textContent();
+   await page.locator("#panel-toggle").click();
++  // The settings icon must not turn into the contents icon, its mirror image.
++  assert.equal(await page.locator("#panel-toggle svg").evaluate(icon => getComputedStyle(icon).transform), "none");
+   assert.equal(await page.locator("#side").isVisible(), false);
+   assert.equal(await page.locator("#zoom-value").textContent(), manual);
+   await page.locator("#panel-toggle").click();
