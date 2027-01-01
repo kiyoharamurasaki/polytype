@@ -5,7 +5,7 @@ const metadataText = value => String(value ?? "").replace(/[\r\n\u2028\u2029]/gu
 const block = (selector, properties) => selector + " {\n" +
   Object.entries(properties).map(([name, value]) => "  " + name + ": " + value).join("\n") + "\n}";
 const linkStyle = { "font-color": "$cool-blue", underline: "single", "underline-color": "$cool-blue" };
-export const generator = "Polytype 0.1";
+export const generator = "Polytype 0.1.0 Preview";
 const metadataSettings = { paper: "paper", unit: "unit", binding: "binding", weight: "weight", latinFont: "latin-font", mathGap: "math-gap" };
 // People who open the file can see which settings belong to Polytype alone.
 const polytypeNote = "// Ulysses にない設定です。Polytype で開くと使われます。 / Not in Ulysses. Polytype reads these settings.";

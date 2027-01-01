@@ -7,7 +7,7 @@ import { mountHeaderPreferences } from "./header-preferences.js";
 import { contactKey, publicURL, showPublicLinks, supportContact } from "./public-links.js";
 
 // The release script turns this on, so the changelog link appears with v0.1.0.
-const released = false;
+const released = true;
 
 const parser = new MarkdownIt({ html: false }).use(deflist);
 const article = document.querySelector("[data-info-page]");

@@ -1,4 +1,6 @@
-# Polytype
+# Polytype Preview
+
+**v0.1.0 Preview**（2027-01-01）
 
 [polytype.ink](https://polytype.ink)
 
